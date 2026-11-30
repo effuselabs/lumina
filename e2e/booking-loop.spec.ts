@@ -1,8 +1,9 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { DateTime } from 'luxon';
+import { waitForEmail } from './support/outbox';
 import { seededBusiness } from './support/seeded-business';
-import { signInAsOwner } from './support/sign-in';
+import { DEMO_OWNER_EMAIL, signInAsOwner } from './support/sign-in';
 
 /**
  * THE DEFINITION OF DONE.
@@ -19,11 +20,10 @@ import { signInAsOwner } from './support/sign-in';
  * salon, because owner onboarding is a separate flow with its own spec. What
  * this proves is the loop that earns money: a stranger can book an appointment.
  *
- * Deliberately NOT asserted here:
- *   - Email delivery. Resend is a third party and the domain is still
- *     verifying; asserting on a real inbox would make this spec flaky for
- *     reasons unrelated to the product. Covered separately once the queue
- *     records are wired up.
+ * Both emails — the client's confirmation and the salon's new-booking alert —
+ * are asserted through the test outbox (e2e/support/outbox.ts), never a real
+ * inbox. Real delivery through Resend is checked on staging once the sending
+ * domain is verified (#120).
  *
  * All four tests pass. The KNOWN FAILURES list that stood here — availability
  * hanging, and the UI test blocked behind it — is resolved; see the commits
@@ -123,6 +123,35 @@ test.describe('booking loop', () => {
     expect(services, 'seeded active services').toBeGreaterThan(0);
     expect(staff, 'seeded active staff').toBeGreaterThan(0);
     expect(hours, 'seeded business hours').toBeGreaterThan(0);
+
+    // Staging is seeded and the app emails stylists and clients, so a seeded
+    // address must never be somebody's real inbox. The factory used to pick
+    // gmail.com and hotmail.com. The fixed demo accounts are the one exception.
+    const reserved = /@(example\.(com|net|org)|lumina-demo\.com)$/i;
+    const [users, clients] = await Promise.all([
+      prisma.user.findMany({
+        where: {
+          OR: [
+            { businesses: { some: { businessId: business.id } } },
+            { staffProfile: { businessId: business.id } },
+          ],
+        },
+        select: { email: true },
+      }),
+      prisma.client.findMany({
+        where: { businessId: business.id, email: { not: null } },
+        select: { email: true },
+      }),
+    ]);
+    const deliverable = [...users, ...clients]
+      .map(row => row.email ?? '')
+      .filter(email => !reserved.test(email))
+      // Clients this suite books are on example.test, and may be mid-run.
+      .filter(email => !email.endsWith('@example.test'));
+    expect(
+      deliverable,
+      'seeded addresses that could reach a real inbox'
+    ).toEqual([]);
   });
 
   test('public booking API exposes the salon and its services', async ({
@@ -1032,6 +1061,58 @@ test.describe('booking loop', () => {
     ).toBeGreaterThan(0);
     expect(appointment!.totalDuration, 'has a duration').toBeGreaterThan(0);
     expect(appointment!.client?.email).toBe(client.email);
+
+    /*
+     * Both parties are emailed — the clause of the definition of done that
+     * nothing checked, because the only way to check was a real inbox (#165).
+     * Times are asserted in the salon's zone: the server runs in Halifax and
+     * the salon is in Los Angeles, so a server-zone time would differ.
+     */
+    const salonClock = DateTime.fromJSDate(appointment!.startTime)
+      .setZone(business.timezone)
+      .toFormat('h:mm a');
+    const salonDate = DateTime.fromJSDate(appointment!.startTime)
+      .setZone(business.timezone)
+      .toFormat('cccc, LLLL d, yyyy');
+    // The client's address is unique to this run, so it identifies the
+    // confirmation on its own. That email carries the confirmation number,
+    // which then ties each salon alert to this same booking.
+    const confirmation = await waitForEmail({
+      to: client.email,
+      templateType: 'booking_confirmation',
+    });
+    const confirmationNumber = String(confirmation.metadata.appointmentId);
+    await expect(
+      page.getByText(confirmationNumber),
+      'the email carries the number the client was shown'
+    ).toBeVisible();
+    expect(confirmation.subject).toContain(business.name);
+    expect(confirmation.text).toContain(
+      `Confirmation ID: ${confirmationNumber}`
+    );
+    expect(confirmation.text, 'the client is told salon time').toContain(
+      `Time: ${salonClock}`
+    );
+    expect(confirmation.text).toContain(`Date: ${salonDate}`);
+
+    const stylist = await prisma.staff.findUniqueOrThrow({
+      where: { id: appointment!.staffId },
+      select: { user: { select: { email: true } } },
+    });
+    for (const to of new Set([stylist.user.email, DEMO_OWNER_EMAIL])) {
+      const alert = await waitForEmail({
+        to,
+        templateType: 'staff_booking_alert',
+        where: email =>
+          email.metadata.appointmentId === appointment!.id &&
+          email.metadata.confirmationNumber === confirmationNumber,
+      });
+      expect(alert.subject).toContain(business.name);
+      expect(alert.text).toContain(`${client.firstName} ${client.lastName}`);
+      expect(alert.text, 'the salon is told salon time').toContain(
+        `Time: ${salonClock}`
+      );
+    }
 
     /*
      * And it is on the owner's calendar — the last clause of the milestone's
