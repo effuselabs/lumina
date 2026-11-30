@@ -36,7 +36,7 @@ built the same way. An issue without a milestone is parked, and carries the
 | End to end            | 19 tests, Chromium and Mobile Safari, green in CI                                                                                                         |
 | Screenshots           | Home, sign-in, sign-up, booking, dashboard, design system; both themes; desktop, tablet and phone width                                                   |
 | Staging               | `staging.uselumina.app`, auto-deploys on green `main`, healthy                                                                                            |
-| Production advisories | 0 high or critical; 7 moderate, three of them in Next.js with a patch out ([#189](https://github.com/effuselabs/lumina/issues/189), for Jeremy)           |
+| Production advisories | 0 high or critical; 3 moderate (`qs`, `glob`, `minimatch`), waiting for Phase 8                                                                           |
 | Unused code (`knip`)  | None; CI fails on any ([#152](https://github.com/effuselabs/lumina/issues/152))                                                                           |
 | Size budgets          | `/book` 152.2 of 153 KB first-load JS, dashboard 141.8 of 142, CSS 27.8 of 28 KB; CI fails over ([#152](https://github.com/effuselabs/lumina/issues/152)) |
 
@@ -104,7 +104,6 @@ before the budget gets tight.
 | Move DNS to Cloudflare, verify the domain in Resend, set the key on Railway | Every email, password reset, the launch | [#120](https://github.com/effuselabs/lumina/issues/120) |
 | Create the Sentry project, set `SENTRY_DSN` on Railway                      | Error reporting                         | [#100](https://github.com/effuselabs/lumina/issues/100) |
 | Set up CLA Assistant with the approved text                                 | The CLA pull request                    | [#77](https://github.com/effuselabs/lumina/issues/77)   |
-| Take Next.js 15.5.29 now, ahead of Phase 8, for three moderate advisories   | Session cookies on Edge routes covered  | [#189](https://github.com/effuselabs/lumina/issues/189) |
 | Agree the first-release checklist                                           | Phase 7's definition of done            | [#167](https://github.com/effuselabs/lumina/issues/167) |
 
 None of these touches Phase 6. Decided in October 2026: Tailwind 4 moves to
@@ -353,8 +352,11 @@ Two triggers, and only two:
    each verified by the five gates.
 
 Everything else waits: a version bump has no observable outcome, which is
-exactly the kind of work that consumed this project the first time. The one
-exception is Tailwind 4 (#154), approved on rework rather than on the version. Build-time packages belong in `devDependencies`, or the production
+exactly the kind of work that consumed this project the first time. Two
+exceptions, each approved by Jeremy: Tailwind 4 (#154), on rework rather than
+the version, and Next.js 15.5.29 (#189) in November 2026, for three moderate
+advisories, one of them a session-cookie leak on Edge routes, which is where
+`middleware.ts` runs. Build-time packages belong in `devDependencies`, or the production
 audit counts them. No release candidates: Prisma's CLI advertises `8.0.0-rc`,
 which waits for stable, in Phase 8.
 
