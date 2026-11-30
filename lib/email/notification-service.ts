@@ -12,7 +12,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { templateEngine } from './template-engine';
-import { ResendEmailProvider } from './resend-provider';
+import { createEmailProvider } from './provider';
 import type { EmailProvider, EmailTemplateType } from './types';
 import type {
   AppointmentReminderData,
@@ -161,11 +161,9 @@ class NotificationService {
     }
 
     if (!this.lazyProvider) {
-      this.lazyProvider = new ResendEmailProvider({
-        apiKey: process.env.RESEND_API_KEY || '',
-        fromEmail: this.config?.fromEmail || process.env.EMAIL_FROM,
-        fromName:
-          this.config?.fromName || process.env.EMAIL_FROM_NAME || 'Lumina',
+      this.lazyProvider = createEmailProvider({
+        fromEmail: this.config?.fromEmail,
+        fromName: this.config?.fromName,
       });
     }
 
