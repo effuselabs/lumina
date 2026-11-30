@@ -7,8 +7,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { format } from 'date-fns';
-import { DollarSign, TrendingUp } from 'lucide-react';
+import type { RevenuePoint } from '@/lib/services/analytics-report';
+import { DollarSign } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -18,151 +18,42 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { brand, neutral, status } from '@/lib/design/tokens';
-
-interface RevenueData {
-  date: string;
-  revenue: number;
-  target?: number;
-  appointments?: number;
-}
+import { neutral, status } from '@/lib/design/tokens';
 
 interface RevenueChartProps {
-  data: RevenueData[];
-  period: 'daily' | 'weekly' | 'monthly';
-  totalRevenue: number;
-  growth: number;
-  isLoading?: boolean;
-  className?: string;
+  /** Labelled on the salon's calendar by the server. */
+  data: RevenuePoint[];
+  bucket: 'day' | 'week';
+  total: number;
+  note: string;
+  money: (value: number) => string;
 }
 
-function RevenueChartSkeleton() {
+export function RevenueChart({
+  data,
+  bucket,
+  total,
+  note,
+  money,
+}: RevenueChartProps) {
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <div className="bg-surface-strong mb-2 h-6 w-32 animate-pulse rounded" />
-            <div className="bg-surface-strong h-4 w-48 animate-pulse rounded" />
-          </div>
-          <div className="bg-surface-strong h-8 w-8 animate-pulse rounded" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="bg-surface-sunken h-80 animate-pulse rounded" />
-      </CardContent>
-    </Card>
-  );
-}
-
-export function RevenueChart({
-  data,
-  period,
-  totalRevenue,
-  growth,
-  isLoading,
-  className,
-}: RevenueChartProps) {
-  if (isLoading) {
-    return <RevenueChartSkeleton />;
-  }
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    switch (period) {
-      case 'daily':
-        return format(date, 'MMM dd');
-      case 'weekly':
-        return format(date, 'MMM dd');
-      case 'monthly':
-        return format(date, 'MMM yyyy');
-      default:
-        return format(date, 'MMM dd');
-    }
-  };
-
-  const CustomTooltip = ({
-    active,
-    payload,
-    label,
-  }: {
-    active?: boolean;
-    payload?: any[];
-    label?: string;
-  }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="border-line bg-surface rounded-lg border p-3 shadow-lg">
-          <p className="text-ink-strong mb-2 font-medium">
-            {formatDate(label || '')}
-          </p>
-          {payload.map(
-            (
-              entry: { color: string; name: string; value: number },
-              index: number
-            ) => (
-              <div key={index} className="flex items-center gap-2">
-                <div
-                  className="h-3 w-3 rounded-full"
-                  style={{ backgroundColor: entry.color }}
-                />
-                <span className="text-ink-soft text-sm">{entry.name}:</span>
-                <span className="text-ink-strong text-sm font-medium">
-                  {formatCurrency(entry.value)}
-                </span>
-              </div>
-            )
-          )}
-        </div>
-      );
-    }
-    return null;
-  };
-
-  return (
-    <Card className={className}>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
             <CardTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-green-600" />
-              Revenue Trend
+              <DollarSign className="text-ink-gold h-5 w-5" />
+              Revenue
             </CardTitle>
             <CardDescription>
-              {period === 'daily'
-                ? 'Daily'
-                : period === 'weekly'
-                  ? 'Weekly'
-                  : 'Monthly'}{' '}
-              revenue performance
+              Payments less refunds, by {bucket === 'day' ? 'day' : 'week'}
             </CardDescription>
           </div>
           <div className="text-right">
-            <div className="text-2xl font-bold text-green-600">
-              {formatCurrency(totalRevenue)}
+            <div className="text-ink-strong text-2xl font-bold">
+              {money(total)}
             </div>
-            <div
-              className={`flex items-center gap-1 text-sm ${
-                growth > 0
-                  ? 'text-green-600'
-                  : growth < 0
-                    ? 'text-red-600'
-                    : 'text-ink-soft'
-              }`}
-            >
-              <TrendingUp className="h-3 w-3" />
-              {growth > 0 ? '+' : ''}
-              {growth}% vs last period
-            </div>
+            <div className="text-ink-soft text-sm">{note}</div>
           </div>
         </div>
       </CardHeader>
@@ -181,43 +72,29 @@ export function RevenueChart({
                 />
                 <stop offset="95%" stopColor={status.success} stopOpacity={0} />
               </linearGradient>
-              <linearGradient id="targetGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={brand.gold} stopOpacity={0.3} />
-                <stop offset="95%" stopColor={brand.gold} stopOpacity={0} />
-              </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke={neutral[200]} />
-            <XAxis
-              dataKey="date"
-              stroke={neutral[500]}
-              fontSize={12}
-              tickFormatter={formatDate}
-            />
+            <XAxis dataKey="label" stroke={neutral[500]} fontSize={12} />
             <YAxis
               stroke={neutral[500]}
               fontSize={12}
-              tickFormatter={formatCurrency}
+              tickFormatter={money}
+              allowDecimals={false}
             />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip
+              formatter={value => [money(Number(value)), 'Revenue']}
+              labelFormatter={label =>
+                bucket === 'week' ? `Week of ${label}` : String(label)
+              }
+            />
             <Area
-              type="monotone"
-              dataKey="revenue"
+              type="linear"
+              dataKey="amount"
               stroke={status.success}
               strokeWidth={3}
               fill="url(#revenueGradient)"
               name="Revenue"
             />
-            {data.some(d => d.target) && (
-              <Area
-                type="monotone"
-                dataKey="target"
-                stroke={brand.gold}
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                fill="url(#targetGradient)"
-                name="Target"
-              />
-            )}
           </AreaChart>
         </ResponsiveContainer>
       </CardContent>

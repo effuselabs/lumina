@@ -5,332 +5,215 @@ import { RevenueChart } from '@/components/dashboard/charts/revenue-chart';
 import { StaffPerformanceChart } from '@/components/dashboard/charts/staff-performance-chart';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useDashboardCharts } from '@/hooks/use-dashboard-data';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  BarChart3,
-  Calendar,
-  Download,
-  RefreshCw,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
-import { useState } from 'react';
-import { gradients, neutral } from '@/lib/design/tokens';
 import { PageHeader } from '@/components/ui/page-header';
+import {
+  ANALYTICS_RANGES,
+  type AnalyticsRange,
+} from '@/lib/services/analytics-ranges';
+import type { AnalyticsReport } from '@/lib/services/analytics-report';
+import { cn } from '@/lib/utils';
+import { Ban, Calendar, TrendingUp, Users } from 'lucide-react';
+import Link from 'next/link';
+import type { ComponentType } from 'react';
 
 interface AnalyticsDashboardProps {
-  business: {
-    id: string;
-    name: string;
-  };
+  businessName: string;
+  currency: string;
+  report: AnalyticsReport;
   userRole: string;
   userName: string;
   businessSlug: string;
 }
 
+/**
+ * Analytics & Reports. Every figure is computed on the server from the
+ * salon's records, in the salon's timezone, and passed in
+ * (`lib/services/analytics-report.ts`).
+ */
 export function AnalyticsDashboard({
-  business,
+  businessName,
+  currency,
+  report,
   userRole,
   userName,
   businessSlug,
 }: AnalyticsDashboardProps) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 5 * 60 * 1000, // 5 minutes
-            refetchOnWindowFocus: false,
-            retry: 3,
-          },
-        },
-      })
-  );
-
   return (
-    <QueryClientProvider client={queryClient}>
-      <DashboardLayout
+    <DashboardLayout
+      businessSlug={businessSlug}
+      userRole={userRole}
+      userName={userName}
+      businessName={businessName}
+    >
+      <AnalyticsContent
         businessSlug={businessSlug}
-        userRole={userRole}
-        userName={userName}
-        businessName={business.name}
-      >
-        <AnalyticsContent business={business} businessSlug={businessSlug} />
-      </DashboardLayout>
-    </QueryClientProvider>
+        currency={currency}
+        report={report}
+      />
+    </DashboardLayout>
   );
 }
 
-interface AnalyticsContentProps {
-  business: {
-    id: string;
-    name: string;
-  };
-  businessSlug: string;
+function moneyFormatter(currency: string) {
+  const format = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  });
+  return (value: number) => format.format(value);
 }
 
-function AnalyticsContent({ business }: AnalyticsContentProps) {
-  const [period, setPeriod] = useState('weekly');
-  const {
-    data: chartData,
-    isLoading,
-    error,
-    refetch,
-  } = useDashboardCharts(business.id, period);
+/** "+12% vs the previous 30 days", or why there is no comparison. */
+function revenueChange(report: AnalyticsReport) {
+  const { total, previous } = report.revenue;
+  const days = ANALYTICS_RANGES[report.range].label;
+  if (previous <= 0) return `Nothing to compare in the ${days} before`;
+  const value = Math.round(((total - previous) / previous) * 100);
+  return `${value > 0 ? '+' : ''}${value}% vs the previous ${days}`;
+}
 
-  const handleExport = () => {
-    // TODO: Implement export functionality
-    // eslint-disable-next-line no-console
-    console.log('Exporting analytics data...');
-  };
+function percent(rate: number) {
+  return `${Math.round(rate * 100)}%`;
+}
 
-  const handleRefresh = () => {
-    refetch();
-  };
-
-  // Calculate summary metrics
-  const totalRevenue =
-    chartData?.revenue.reduce(
-      (sum: number, item: any) => sum + item.revenue,
-      0
-    ) || 0;
-  const revenueGrowth =
-    chartData?.revenue.length >= 2
-      ? Math.round(
-          ((chartData.revenue[chartData.revenue.length - 1].revenue -
-            chartData.revenue[0].revenue) /
-            chartData.revenue[0].revenue) *
-            100
-        )
-      : 0;
-
-  const totalAppointments =
-    chartData?.appointments.reduce(
-      (sum: number, item: any) =>
-        sum + item.scheduled + item.completed + item.cancelled + item.noShow,
-      0
-    ) || 0;
-  const completedAppointments =
-    chartData?.appointments.reduce(
-      (sum: number, item: any) => sum + item.completed,
-      0
-    ) || 0;
-  const completionRate =
-    totalAppointments > 0
-      ? Math.round((completedAppointments / totalAppointments) * 100)
-      : 0;
-
-  const topPerformer = chartData?.staff[0];
-  const averageUtilization =
-    chartData?.staff.length > 0
-      ? Math.round(
-          chartData.staff.reduce(
-            (sum: number, staff: any) => sum + staff.utilization,
-            0
-          ) / chartData.staff.length
-        )
-      : 0;
+function AnalyticsContent({
+  businessSlug,
+  currency,
+  report,
+}: {
+  businessSlug: string;
+  currency: string;
+  report: AnalyticsReport;
+}) {
+  const money = moneyFormatter(currency);
+  const { appointments, revenue, staff } = report;
+  const topEarner = staff.find(member => member.revenue > 0);
+  const allBookings = appointments.booked + appointments.cancelled;
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
           title="Analytics & Reports"
-          description="Comprehensive business insights and performance analytics"
+          description={`Revenue, appointments, services and staff over ${report.rangeLabel}, on your salon's calendar.`}
         />
-
-        <div className="flex items-center gap-3">
-          <Select value={period} onValueChange={setPeriod}>
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="daily">Daily</SelectItem>
-              <SelectItem value="weekly">Weekly</SelectItem>
-              <SelectItem value="monthly">Monthly</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <button
-            onClick={handleRefresh}
-            className="border-line-strong bg-surface hover:bg-surface-muted inline-flex h-10 items-center justify-center rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
-            style={{ color: 'var(--ui-ink-brand)' }}
-          >
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </button>
-
-          <button
-            onClick={handleExport}
-            className="inline-flex h-10 items-center justify-center rounded-md px-4 py-2 text-sm font-medium text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
-            style={{
-              background: gradients.radiant,
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.background = gradients.radiantPressed;
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.background = gradients.radiant;
-            }}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Export
-          </button>
-        </div>
+        <RangePicker businessSlug={businessSlug} current={report.range} />
       </div>
 
-      {/* Error State - Moved to top for visibility */}
-      {error && (
-        <Card className="border-red-200 bg-red-50">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-red-500">
-                <span className="text-sm font-bold text-white">!</span>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-red-800">
-                  Failed to Load Analytics Data
-                </h3>
-                <p className="mt-1 text-sm text-red-700">
-                  There was an error loading your analytics. Please try
-                  refreshing the page.
-                </p>
-              </div>
-              <button
-                onClick={handleRefresh}
-                className="ml-auto inline-flex h-8 items-center justify-center rounded-md px-3 py-1 text-sm font-medium text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
-                style={{
-                  background: gradients.radiant,
-                }}
-              >
-                Try Again
-              </button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Key Metrics Overview - Dashboard Style */}
       <div className="dashboard-stats-grid">
-        <Card className="border-line bg-surface border shadow-xs">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lumina-primary flex items-center gap-2 text-sm font-medium">
-              <TrendingUp className="text-ink-gold h-4 w-4" />
-              Total Revenue
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-lumina-primary text-2xl font-bold">
-              ${totalRevenue.toLocaleString()}
-            </div>
-            <div
-              className={`mt-1 flex items-center gap-1 text-sm ${revenueGrowth > 0 ? 'text-green-600' : revenueGrowth < 0 ? 'text-red-600' : ''}`}
-              style={{
-                color: revenueGrowth === 0 ? neutral[500] : undefined,
-              }}
-            >
-              {revenueGrowth > 0 ? '+' : ''}
-              {revenueGrowth}% vs last period
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-line bg-surface border shadow-xs">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lumina-primary flex items-center gap-2 text-sm font-medium">
-              <Calendar className="text-ink-gold h-4 w-4" />
-              Appointments
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-lumina-primary text-2xl font-bold">
-              {totalAppointments}
-            </div>
-            <div className="mt-1 text-sm" style={{ color: neutral[500] }}>
-              {completionRate}% completion rate
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-line bg-surface border shadow-xs">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lumina-primary flex items-center gap-2 text-sm font-medium">
-              <Users className="text-ink-gold h-4 w-4" />
-              Top Performer
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-lumina-primary text-2xl font-bold">
-              {topPerformer?.name || 'N/A'}
-            </div>
-            <div className="mt-1 text-sm" style={{ color: neutral[500] }}>
-              ${topPerformer?.revenue.toLocaleString() || 0} revenue
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-line bg-surface border shadow-xs">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lumina-primary flex items-center gap-2 text-sm font-medium">
-              <BarChart3 className="text-ink-gold h-4 w-4" />
-              Avg Utilization
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-lumina-primary text-2xl font-bold">
-              {averageUtilization}%
-            </div>
-            <div className="mt-1 text-sm" style={{ color: neutral[500] }}>
-              Staff efficiency
-            </div>
-          </CardContent>
-        </Card>
+        <Figure
+          icon={TrendingUp}
+          title="Revenue"
+          value={money(revenue.total)}
+          note={revenueChange(report)}
+        />
+        <Figure
+          icon={Calendar}
+          title="Appointments"
+          value={appointments.booked.toLocaleString('en-US')}
+          note={
+            appointments.completionRate === null
+              ? 'None finished yet'
+              : `${percent(appointments.completionRate)} of finished ones completed`
+          }
+        />
+        <Figure
+          icon={Users}
+          title="Top earner"
+          value={topEarner?.name ?? 'No revenue yet'}
+          note={
+            topEarner
+              ? `${money(topEarner.revenue)} revenue`
+              : 'No payments attributed to staff'
+          }
+        />
+        <Figure
+          icon={Ban}
+          title="Cancellations"
+          value={appointments.cancelled.toLocaleString('en-US')}
+          note={
+            allBookings === 0
+              ? 'No bookings in this range'
+              : `${percent(appointments.cancelled / allBookings)} of bookings`
+          }
+        />
       </div>
 
-      {/* Revenue Chart */}
       <RevenueChart
-        data={chartData?.revenue || []}
-        period={period as 'daily' | 'weekly' | 'monthly'}
-        totalRevenue={totalRevenue}
-        growth={revenueGrowth}
-        isLoading={isLoading}
+        data={revenue.series}
+        bucket={report.bucket}
+        total={revenue.total}
+        note={revenueChange(report)}
+        money={money}
       />
 
-      {/* Appointment Analytics */}
       <AppointmentChart
-        data={chartData?.appointments || []}
-        serviceData={chartData?.services || []}
-        totalAppointments={totalAppointments}
-        completionRate={completionRate}
-        isLoading={isLoading}
+        data={appointments.series}
+        bucket={report.bucket}
+        services={report.services}
+        money={money}
       />
 
-      {/* Staff Performance */}
-      <StaffPerformanceChart
-        staffData={chartData?.staff || []}
-        topPerformer={
-          topPerformer || {
-            name: 'N/A',
-            revenue: 0,
-            appointments: 0,
-            utilization: 0,
-            rating: 0,
-            commissionEarned: 0,
-            employmentType: 'COMMISSION',
-          }
-        }
-        averageUtilization={averageUtilization}
-        isLoading={isLoading}
-      />
+      <StaffPerformanceChart staff={staff} money={money} />
     </div>
+  );
+}
+
+function RangePicker({
+  businessSlug,
+  current,
+}: {
+  businessSlug: string;
+  current: AnalyticsRange;
+}) {
+  return (
+    <nav
+      aria-label="Range"
+      className="border-line bg-surface inline-flex rounded-md border p-1"
+    >
+      {(Object.keys(ANALYTICS_RANGES) as AnalyticsRange[]).map(range => (
+        <Link
+          key={range}
+          href={`/dashboard/${businessSlug}/analytics?range=${range}`}
+          aria-current={range === current ? 'page' : undefined}
+          className={cn(
+            'rounded px-3 py-1.5 text-sm font-medium',
+            range === current
+              ? 'bg-surface-strong text-ink-strong'
+              : 'text-ink-soft hover:text-ink-strong'
+          )}
+        >
+          {ANALYTICS_RANGES[range].label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function Figure({
+  icon: Icon,
+  title,
+  value,
+  note,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  title: string;
+  value: string;
+  note: string;
+}) {
+  return (
+    <Card className="border-line bg-surface border shadow-xs">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-ink-strong flex items-center gap-2 text-sm font-medium">
+          <Icon className="text-ink-gold h-4 w-4" />
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="text-ink-strong text-2xl font-bold">{value}</div>
+        <div className="text-ink-soft mt-1 text-sm">{note}</div>
+      </CardContent>
+    </Card>
   );
 }
