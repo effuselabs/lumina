@@ -93,9 +93,9 @@ the navigation until they are), and stage 1. The guardrails are in CI
 budgets, unused code, and screenshots at three widths.
 
 **Next — stage 3, components** ([#156](https://github.com/effuselabs/lumina/issues/156)).
-Stage 2's palette costs `/book` about 0.4 KB of JavaScript, because `tokens.ts`
-reaches the browser whole; [#184](https://github.com/effuselabs/lumina/issues/184) fixes that
-before the budget gets tight.
+`/book` no longer downloads `tokens.ts`, and the dashboard downloads only the tokens it
+uses, so stage 2's palette costs `/book` nothing
+([#184](https://github.com/effuselabs/lumina/issues/184)).
 
 **Waiting on Jeremy**, each with what it unblocks:
 
