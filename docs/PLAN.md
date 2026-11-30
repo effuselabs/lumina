@@ -58,6 +58,24 @@ email, so the sign-up and email halves have never been proven.
 [#165](https://github.com/effuselabs/lumina/issues/165) closes that gap, and is
 a launch gate.
 
+**Where #165 stands.** Both emails are now proven on every run: the client's
+confirmation and a new-booking email to the stylist and owners, which did not
+exist before, read back from a test mailbox (`EMAIL_TRANSPORT=outbox`, see
+`lib/email/provider.ts`). Building the sign-up half showed that **a salon that
+signs up today cannot be booked at all**:
+
+- its opening hours are saved where availability does not read them
+  ([#193](https://github.com/effuselabs/lumina/issues/193));
+- it has no way to make anyone bookable: staff arrive only by an invitation
+  whose email is never sent, and nothing sets a stylist's hours or services
+  ([#194](https://github.com/effuselabs/lumina/issues/194), how is Jeremy's
+  call);
+- separately, queued emails (reminders, and bookings made through
+  `AppointmentService`) are never sent, because no worker runs
+  ([#195](https://github.com/effuselabs/lumina/issues/195)).
+
+The sign-up spec lands once #193 and #194 are fixed.
+
 ## Phases
 
 | Phase                                    | State                                      | Milestone                                                        |
@@ -99,12 +117,21 @@ before the budget gets tight.
 
 **Waiting on Jeremy**, each with what it unblocks:
 
-| Decision or action                                                          | Unblocks                                | Issue                                                   |
-| --------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------- |
-| Move DNS to Cloudflare, verify the domain in Resend, set the key on Railway | Every email, password reset, the launch | [#120](https://github.com/effuselabs/lumina/issues/120) |
-| Create the Sentry project, set `SENTRY_DSN` on Railway                      | Error reporting                         | [#100](https://github.com/effuselabs/lumina/issues/100) |
-| Set up CLA Assistant with the approved text                                 | The CLA pull request                    | [#77](https://github.com/effuselabs/lumina/issues/77)   |
-| Agree the first-release checklist                                           | Phase 7's definition of done            | [#167](https://github.com/effuselabs/lumina/issues/167) |
+| Decision or action                                                                                         | Unblocks                                | Issue                                                   |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------- |
+| Move DNS to Cloudflare, verify the domain in Resend, set the key on Railway; re-seed staging first (below) | Every email, password reset, the launch | [#120](https://github.com/effuselabs/lumina/issues/120) |
+| Create the Sentry project, set `SENTRY_DSN` on Railway                                                     | Error reporting                         | [#100](https://github.com/effuselabs/lumina/issues/100) |
+| Set up CLA Assistant with the approved text                                                                | The CLA pull request                    | [#77](https://github.com/effuselabs/lumina/issues/77)   |
+| Agree the first-release checklist                                                                          | Phase 7's definition of done            | [#167](https://github.com/effuselabs/lumina/issues/167) |
+
+**Before #120 goes live, re-seed staging** (`db:seed:refresh`,
+docs/environments.md). The seed used to give demo stylists and clients real
+mail-provider addresses (keith.white@hotmail.com and the like), and staging
+still holds them; once email sends, a booking or a moved appointment there
+would email those strangers. The seed now uses only reserved domains, and the
+booking spec fails if any other appears. The fixed demo logins use
+`lumina-demo.com`, which is not reserved: if that domain is not ours, they
+should move too.
 
 None of these touches Phase 6. Decided in October 2026: Tailwind 4 moves to
 stage 1, dropping iPhones stuck on iOS 15 or older (#154), and `/book` follows
