@@ -593,142 +593,152 @@ export const shadows = {
   xl: '0 20px 25px -5px rgb(11 43 51 / 0.10), 0 8px 10px -6px rgb(11 43 51 / 0.10)',
 } as const;
 
-/**
- * Foreground/background pairs that must meet WCAG AA (4.5:1 for body text).
- * A contrast test asserts every entry, so a regression fails CI rather than
- * becoming a future accessibility audit.
- */
-export const contrastPairs: ReadonlyArray<{
+/** A foreground/background pair held to WCAG AA by the contrast test. */
+export interface ContrastPair {
   name: string;
   foreground: string;
   background: string;
   /** Large text (>=18.66px bold or >=24px) only needs 3:1. */
   largeText?: boolean;
-}> = [
-  { name: 'body on white', foreground: neutral[900], background: '#FFFFFF' },
-  { name: 'body on cream', foreground: neutral[900], background: brand.cream },
-  { name: 'muted on white', foreground: neutral[600], background: '#FFFFFF' },
-  {
-    name: 'white on deep teal',
-    foreground: '#FFFFFF',
-    background: brand.deepTeal,
-  },
-  {
-    name: 'gold on deep teal',
-    foreground: brand.gold,
-    background: brand.deepTeal,
-  },
-  {
-    name: 'deep teal on gold',
-    foreground: brand.deepTeal,
-    background: brand.gold,
-  },
-  {
-    name: 'deep teal on peach',
-    foreground: brand.deepTeal,
-    background: brand.peach,
-  },
-  {
-    name: 'deep teal on coral',
-    foreground: brand.deepTeal,
-    background: brand.coral,
-  },
-  {
-    name: 'deep teal on white',
-    foreground: brand.deepTeal,
-    background: '#FFFFFF',
-  },
-  {
-    name: 'deep teal on cream',
-    foreground: brand.deepTeal,
-    background: brand.cream,
-  },
-  // Status colours are text as often as they are fills: "Active", "+12%",
-  // "Payment failed". Both directions are checked, since badges put white
-  // text on the same colours.
-  ...(Object.entries(status) as Array<[string, string]>).flatMap(
-    ([name, value]) => [
-      {
-        name: `${name} text on white`,
-        foreground: value,
-        background: '#FFFFFF',
-      },
-      {
-        name: `white on ${name} fill`,
-        foreground: '#FFFFFF',
-        background: value,
-      },
-    ]
-  ),
-  // Dark mode: text on the page background, on cards (neutral[900]), and on
-  // borders-as-surfaces (darkBorder), where dark mode puts hover rows.
-  ...[
-    themeSurface.darkBackground,
-    neutral[900],
-    themeSurface.darkBorder,
-  ].flatMap(surface => [
+}
+
+/**
+ * Foreground/background pairs that must meet WCAG AA (4.5:1 for body text).
+ * A contrast test asserts every entry, so a regression fails CI rather than
+ * becoming a future accessibility audit. A function, not a constant: see
+ * "No work at load" at the end of this file.
+ */
+export function contrastPairs(): ReadonlyArray<ContrastPair> {
+  return [
+    { name: 'body on white', foreground: neutral[900], background: '#FFFFFF' },
     {
-      name: `light text on ${surface}`,
-      foreground: neutral[50],
-      background: surface,
+      name: 'body on cream',
+      foreground: neutral[900],
+      background: brand.cream,
+    },
+    { name: 'muted on white', foreground: neutral[600], background: '#FFFFFF' },
+    {
+      name: 'white on deep teal',
+      foreground: '#FFFFFF',
+      background: brand.deepTeal,
     },
     {
-      name: `secondary text on ${surface}`,
-      foreground: themeSurface.darkForegroundSecondary,
-      background: surface,
-    },
-    {
-      name: `muted text on ${surface}`,
-      foreground: themeSurface.darkForegroundMuted,
-      background: surface,
-    },
-    {
-      name: `gold text on ${surface}`,
+      name: 'gold on deep teal',
       foreground: brand.gold,
-      background: surface,
+      background: brand.deepTeal,
     },
+    {
+      name: 'deep teal on gold',
+      foreground: brand.deepTeal,
+      background: brand.gold,
+    },
+    {
+      name: 'deep teal on peach',
+      foreground: brand.deepTeal,
+      background: brand.peach,
+    },
+    {
+      name: 'deep teal on coral',
+      foreground: brand.deepTeal,
+      background: brand.coral,
+    },
+    {
+      name: 'deep teal on white',
+      foreground: brand.deepTeal,
+      background: '#FFFFFF',
+    },
+    {
+      name: 'deep teal on cream',
+      foreground: brand.deepTeal,
+      background: brand.cream,
+    },
+    // Status colours are text as often as they are fills: "Active", "+12%",
+    // "Payment failed". Both directions are checked, since badges put white
+    // text on the same colours.
+    ...(Object.entries(status) as Array<[string, string]>).flatMap(
+      ([name, value]) => [
+        {
+          name: `${name} text on white`,
+          foreground: value,
+          background: '#FFFFFF',
+        },
+        {
+          name: `white on ${name} fill`,
+          foreground: '#FFFFFF',
+          background: value,
+        },
+      ]
+    ),
+    // Dark mode: text on the page background, on cards (neutral[900]), and on
+    // borders-as-surfaces (darkBorder), where dark mode puts hover rows.
+    ...[
+      themeSurface.darkBackground,
+      neutral[900],
+      themeSurface.darkBorder,
+    ].flatMap(surface => [
+      {
+        name: `light text on ${surface}`,
+        foreground: neutral[50],
+        background: surface,
+      },
+      {
+        name: `secondary text on ${surface}`,
+        foreground: themeSurface.darkForegroundSecondary,
+        background: surface,
+      },
+      {
+        name: `muted text on ${surface}`,
+        foreground: themeSurface.darkForegroundMuted,
+        background: surface,
+      },
+      {
+        name: `gold text on ${surface}`,
+        foreground: brand.gold,
+        background: surface,
+      },
+      ...(Object.entries(statusOnDark) as Array<[string, string]>).map(
+        ([name, value]) => ({
+          name: `${name} text on ${surface}`,
+          foreground: value,
+          background: surface,
+        })
+      ),
+    ]),
+    // Themed text on themed surfaces, in both themes. Muted text is held only
+    // on the two lightest surfaces: on gray-100 and gray-200 it was already
+    // below 4.5:1 in light (4.39 and 3.90), and the light values must not move.
+    ...(['light', 'dark'] as const).flatMap(theme =>
+      (
+        [
+          ...(['ink-strong', 'ink-deep', 'ink', 'ink-soft'] as const).flatMap(
+            ink =>
+              (
+                [
+                  'surface',
+                  'surface-muted',
+                  'surface-sunken',
+                  'surface-strong',
+                ] as const
+              ).map((surface): [Themed, Themed] => [ink, surface])
+          ),
+          ['ink-muted', 'surface'],
+          ['ink-muted', 'surface-muted'],
+        ] as Array<[Themed, Themed]>
+      ).map(([ink, surface]) => ({
+        name: `${theme}: ${ink} on ${surface}`,
+        foreground: themed[ink][theme],
+        background: themed[surface][theme],
+      }))
+    ),
     ...(Object.entries(statusOnDark) as Array<[string, string]>).map(
       ([name, value]) => ({
-        name: `${name} text on ${surface}`,
-        foreground: value,
-        background: surface,
+        name: `dark text on dark-mode ${name} fill`,
+        foreground: themeSurface.darkBackground,
+        background: value,
       })
     ),
-  ]),
-  // Themed text on themed surfaces, in both themes. Muted text is held only
-  // on the two lightest surfaces: on gray-100 and gray-200 it was already
-  // below 4.5:1 in light (4.39 and 3.90), and the light values must not move.
-  ...(['light', 'dark'] as const).flatMap(theme =>
-    (
-      [
-        ...(['ink-strong', 'ink-deep', 'ink', 'ink-soft'] as const).flatMap(
-          ink =>
-            (
-              [
-                'surface',
-                'surface-muted',
-                'surface-sunken',
-                'surface-strong',
-              ] as const
-            ).map((surface): [Themed, Themed] => [ink, surface])
-        ),
-        ['ink-muted', 'surface'],
-        ['ink-muted', 'surface-muted'],
-      ] as Array<[Themed, Themed]>
-    ).map(([ink, surface]) => ({
-      name: `${theme}: ${ink} on ${surface}`,
-      foreground: themed[ink][theme],
-      background: themed[surface][theme],
-    }))
-  ),
-  ...(Object.entries(statusOnDark) as Array<[string, string]>).map(
-    ([name, value]) => ({
-      name: `dark text on dark-mode ${name} fill`,
-      foreground: themeSurface.darkBackground,
-      background: value,
-    })
-  ),
-];
+  ];
+}
 
 /**
  * Combinations that are visually tempting but fail WCAG AA. Listed so the
@@ -744,10 +754,9 @@ export const contrastPairs: ReadonlyArray<{
  */
 /**
  * Gold on ink's contrast pairs (#155): every text role on every surface in
- * both themes, text on the gold button, and the focus ring. A function, not a
- * constant, so the browser bundles that import tokens.ts can leave it out.
+ * both themes, text on the gold button, and the focus ring.
  */
-export function paletteContrastPairs(): typeof contrastPairs {
+export function paletteContrastPairs(): ReadonlyArray<ContrastPair> {
   return [
     ...(['dark', 'light'] as const).flatMap(theme =>
       (['canvas', 'sunken', 'surface', 'raised'] as const).flatMap(surface =>
@@ -794,45 +803,53 @@ export const prohibitedPairs = [
  * The names are the ones globals.css already used, so nothing that reads
  * them changed.
  */
-export const cssVariables: Record<string, string> = {
-  '--lumina-gold': brand.gold,
-  '--lumina-coral': brand.coral,
-  '--deep-teal': brand.deepTeal,
-  '--soft-peach': brand.peach,
-  '--cream': brand.cream,
-  '--clarity-blue': accent.clarityBlue,
-  '--sage-green': accent.sageGreen,
-  '--warm-gray': accent.warmGray,
-  '--lavender-mist': accent.lavenderMist,
-  ...Object.fromEntries(
-    Object.entries(status).map(([name, value]) => [`--semantic-${name}`, value])
-  ),
-  ...Object.fromEntries(
-    Object.entries(statusOnDark).map(([name, value]) => [
-      `--semantic-${name}-on-dark`,
-      value,
-    ])
-  ),
-  ...Object.fromEntries(
-    Object.entries(neutral).map(([step, value]) => [`--neutral-${step}`, value])
-  ),
-  '--neutral-950': themeSurface.darkBackground,
-  '--white': base.white,
-  '--chart-blue': chart.blue,
-  ...Object.fromEntries(
-    Object.entries(themeSurface).map(([name, value]) => [
-      `--theme-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`,
-      value,
-    ])
-  ),
-};
+export function cssVariables(): Record<string, string> {
+  return {
+    '--lumina-gold': brand.gold,
+    '--lumina-coral': brand.coral,
+    '--deep-teal': brand.deepTeal,
+    '--soft-peach': brand.peach,
+    '--cream': brand.cream,
+    '--clarity-blue': accent.clarityBlue,
+    '--sage-green': accent.sageGreen,
+    '--warm-gray': accent.warmGray,
+    '--lavender-mist': accent.lavenderMist,
+    ...Object.fromEntries(
+      Object.entries(status).map(([name, value]) => [
+        `--semantic-${name}`,
+        value,
+      ])
+    ),
+    ...Object.fromEntries(
+      Object.entries(statusOnDark).map(([name, value]) => [
+        `--semantic-${name}-on-dark`,
+        value,
+      ])
+    ),
+    ...Object.fromEntries(
+      Object.entries(neutral).map(([step, value]) => [
+        `--neutral-${step}`,
+        value,
+      ])
+    ),
+    '--neutral-950': themeSurface.darkBackground,
+    '--white': base.white,
+    '--chart-blue': chart.blue,
+    ...Object.fromEntries(
+      Object.entries(themeSurface).map(([name, value]) => [
+        `--theme-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`,
+        value,
+      ])
+    ),
+  };
+}
 
 /**
  * `cssVariables` as a stylesheet. Values are lower-cased to match the rest of
  * the CSS; colour hex is case-insensitive.
  */
 export function cssVariablesBlock(selector = ':root'): string {
-  const body = Object.entries(cssVariables)
+  const body = Object.entries(cssVariables())
     .map(([name, value]) => `  ${name}: ${value.toLowerCase()};`)
     .join('\n');
   return `${selector} {\n${body}\n}`;
@@ -849,6 +866,15 @@ export function themedVariablesBlock(theme: 'light' | 'dark'): string {
   return `${theme === 'light' ? ':root' : '.dark'} {\n${body}\n}`;
 }
 
+/*
+ * No work at load. Client components import single values from this file
+ * (`brand`, `status`), and the bundler can drop every other export only if
+ * declaring it does nothing: a literal, or a function. One computed constant
+ * (a `.map`, an `Object.fromEntries`, a spread) keeps itself and everything
+ * it reads in every page that imports anything from here, which is how this
+ * whole file once reached /book (#184). Derive values inside a function.
+ * __tests__/design/tokens-tree-shaking.test.ts holds the file to it.
+ */
 export const tokens = {
   brand,
   accent,

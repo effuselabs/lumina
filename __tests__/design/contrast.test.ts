@@ -16,10 +16,10 @@ import {
 
 describe('design token contrast', () => {
   it('has pairs declared', () => {
-    expect(contrastPairs.length).toBeGreaterThan(0);
+    expect(contrastPairs().length).toBeGreaterThan(0);
   });
 
-  describe.each([...contrastPairs, ...paletteContrastPairs()])(
+  describe.each([...contrastPairs(), ...paletteContrastPairs()])(
     '$name',
     ({ name, foreground, background, largeText }) => {
       const required = largeText ? 3 : 4.5;
