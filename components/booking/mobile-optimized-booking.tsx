@@ -125,8 +125,8 @@ export function MobileOptimizedBooking({
       <header className="bg-surface sticky top-0 z-50 shadow-xs">
         {/* Network Status Indicator */}
         {shouldShowOfflineMessage() && (
-          <div className="bg-red-50 px-4 py-2 text-center">
-            <div className="flex items-center justify-center gap-2 text-sm text-red-700">
+          <div className="bg-tint-error px-4 py-2 text-center">
+            <div className="text-ink-error flex items-center justify-center gap-2 text-sm">
               <WifiOff className="h-4 w-4" />
               <span>
                 {!networkState.isOnline
@@ -139,8 +139,8 @@ export function MobileOptimizedBooking({
 
         {/* Slow Connection Warning */}
         {networkState.isSlowConnection && networkState.isOnline && (
-          <div className="bg-yellow-50 px-4 py-2 text-center">
-            <div className="flex items-center justify-center gap-2 text-sm text-yellow-700">
+          <div className="bg-tint-warning px-4 py-2 text-center">
+            <div className="text-ink-warning flex items-center justify-center gap-2 text-sm">
               <Wifi className="h-4 w-4" />
               <span>
                 Slow connection detected - optimizing for your network

@@ -527,11 +527,6 @@ export const scales = {
  * the shades in use, so it can only shrink.
  */
 export const tailwind3Palette = {
-  amber: {
-    50: '#fffbeb',
-    200: '#fde68a',
-    800: '#92400e',
-  },
   blue: {
     50: '#eff6ff',
     100: '#dbeafe',
@@ -541,7 +536,6 @@ export const tailwind3Palette = {
     600: '#2563eb',
     700: '#1d4ed8',
     800: '#1e40af',
-    900: '#1e3a8a',
   },
   emerald: {
     50: '#ecfdf5',
@@ -581,7 +575,6 @@ export const tailwind3Palette = {
     600: '#ea580c',
     700: '#c2410c',
     800: '#9a3412',
-    900: '#7c2d12',
   },
   pink: {
     100: '#fce7f3',
@@ -598,7 +591,6 @@ export const tailwind3Palette = {
     800: '#6b21a8',
   },
   red: {
-    50: '#fef2f2',
     100: '#fee2e2',
     200: '#fecaca',
     300: '#fca5a5',
@@ -618,7 +610,6 @@ export const tailwind3Palette = {
     400: '#facc15',
     500: '#eab308',
     600: '#ca8a04',
-    700: '#a16207',
     800: '#854d0e',
   },
 } as const;

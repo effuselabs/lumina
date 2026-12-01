@@ -149,12 +149,12 @@ function BookingErrorDisplay({
 
         {/* Suggestions */}
         {errorContent.suggestions && errorContent.suggestions.length > 0 && (
-          <div className="mb-6 rounded-lg bg-blue-50 p-4 text-left">
-            <h4 className="mb-2 font-medium text-blue-900">Suggestions:</h4>
-            <ul className="space-y-1 text-sm text-blue-800">
+          <div className="bg-tint-info mb-6 rounded-lg p-4 text-left">
+            <h4 className="text-ink-info mb-2 font-medium">Suggestions:</h4>
+            <ul className="text-ink-info space-y-1 text-sm">
               {errorContent.suggestions.map((suggestion, index) => (
                 <li key={index} className="flex items-start gap-2">
-                  <span className="mt-0.5 text-blue-600">•</span>
+                  <span className="text-ink-info mt-0.5">•</span>
                   {suggestion}
                 </li>
               ))}

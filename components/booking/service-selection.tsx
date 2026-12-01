@@ -359,7 +359,7 @@ export function ServiceSelection({
                     size="sm"
                     onClick={() => handleServiceToggle(service)}
                     aria-label={`Remove ${service.name}`}
-                    className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                    className="text-ink-error hover:bg-tint-error"
                   >
                     <Minus className="h-4 w-4" />
                   </Button>
@@ -594,8 +594,8 @@ export function ServiceSelection({
       {/* Max services warning */}
       {bookingConfig &&
         selectedServices.length >= bookingConfig.maxServicesPerBooking && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm text-amber-800">
+          <div className="border-line-warning bg-tint-warning rounded-lg border p-4">
+            <p className="text-ink-warning text-sm">
               You&apos;ve reached the maximum of{' '}
               {bookingConfig.maxServicesPerBooking} services per booking. Remove
               a service to add a different one.

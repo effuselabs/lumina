@@ -650,8 +650,8 @@ export function StaffInviteDialog({
 
             {/* Form Errors */}
             {form.formState.errors.root && (
-              <div className="rounded-md border border-red-200 bg-red-50 p-4">
-                <p className="text-sm text-red-600">
+              <div className="border-line-error bg-tint-error rounded-md border p-4">
+                <p className="text-ink-error text-sm">
                   {form.formState.errors.root.message}
                 </p>
               </div>

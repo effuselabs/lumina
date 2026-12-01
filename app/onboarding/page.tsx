@@ -153,8 +153,8 @@ export default function OnboardingPage() {
         {/* Error Display */}
         {state.errors.submit && (
           <div className="mx-auto mt-4 max-w-2xl">
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-              <p className="text-sm text-red-800">{state.errors.submit}</p>
+            <div className="border-line-error bg-tint-error rounded-lg border p-4">
+              <p className="text-ink-error text-sm">{state.errors.submit}</p>
             </div>
           </div>
         )}

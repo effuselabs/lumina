@@ -367,13 +367,13 @@ export function StaffList({ businessId, onStaffUpdate }: StaffListProps) {
             {pendingInvitations.map(invitation => (
               <Card
                 key={invitation.id}
-                className="border-orange-200 bg-orange-50"
+                className="border-line-warning bg-tint-warning"
               >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="mb-2 flex items-center gap-2">
-                        <Mail className="h-4 w-4 text-orange-600" />
+                        <Mail className="text-ink-warning h-4 w-4" />
                         <span className="text-ink-strong font-medium">
                           {invitation.staffData?.displayName || 'Staff Member'}
                         </span>
@@ -400,7 +400,7 @@ export function StaffList({ businessId, onStaffUpdate }: StaffListProps) {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleCancelInvitation(invitation.id)}
-                      className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                      className="text-ink-error hover:bg-tint-error"
                     >
                       Cancel
                     </Button>

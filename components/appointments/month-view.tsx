@@ -95,13 +95,13 @@ export function MonthView({
       case 'none':
         return '';
       case 'low':
-        return 'bg-green-50 border-green-200';
+        return 'bg-tint-success border-line-success';
       case 'medium':
-        return 'bg-yellow-50 border-yellow-200';
+        return 'bg-tint-warning border-line-warning';
       case 'high':
-        return 'bg-orange-50 border-orange-200';
+        return 'bg-tint-warning border-line-warning';
       case 'very-high':
-        return 'bg-red-50 border-red-200';
+        return 'bg-tint-error border-line-error';
       default:
         return '';
     }

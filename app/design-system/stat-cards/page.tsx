@@ -565,7 +565,7 @@ export default function StatCardsPage() {
           Performance Features
         </h2>
 
-        <div className="rounded-lg bg-blue-50 p-6">
+        <div className="bg-tint-info rounded-lg p-6">
           <h3 className="text-ink-strong mb-4 text-lg font-medium">
             Optimizations
           </h3>
@@ -590,7 +590,7 @@ export default function StatCardsPage() {
           Animation Features
         </h2>
 
-        <div className="rounded-lg bg-green-50 p-6">
+        <div className="bg-tint-success rounded-lg p-6">
           <h3 className="text-ink-strong mb-4 text-lg font-medium">
             Enhanced Animations
           </h3>

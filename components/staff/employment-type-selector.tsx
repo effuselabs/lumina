@@ -147,10 +147,10 @@ export function EmploymentTypeSelector({
 
       {/* Detailed Information Panel */}
       {showDetails && displayedInfo && (
-        <Card className="border-orange-200 bg-orange-50/50">
+        <Card className="border-line-warning bg-tint-warning">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <InfoIcon className="h-5 w-5 text-orange-600" />
+              <InfoIcon className="text-ink-warning h-5 w-5" />
               {displayedInfo.title} Details
             </CardTitle>
           </CardHeader>
@@ -161,10 +161,10 @@ export function EmploymentTypeSelector({
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <h4 className="mb-2 text-sm font-semibold text-green-700">
+                <h4 className="text-ink-success mb-2 text-sm font-semibold">
                   Advantages
                 </h4>
-                <ul className="space-y-1 text-sm font-medium text-green-700">
+                <ul className="text-ink-success space-y-1 text-sm font-medium">
                   {displayedInfo.pros.map((pro, index) => (
                     <li key={index} className="flex items-start gap-2">
                       <CheckCircleIcon className="mt-0.5 h-3 w-3 shrink-0" />
@@ -175,10 +175,10 @@ export function EmploymentTypeSelector({
               </div>
 
               <div>
-                <h4 className="mb-2 text-sm font-semibold text-orange-700">
+                <h4 className="text-ink-warning mb-2 text-sm font-semibold">
                   Considerations
                 </h4>
-                <ul className="space-y-1 text-sm font-medium text-orange-700">
+                <ul className="text-ink-warning space-y-1 text-sm font-medium">
                   {displayedInfo.cons.map((con, index) => (
                     <li key={index} className="flex items-start gap-2">
                       <InfoIcon className="mt-0.5 h-3 w-3 shrink-0" />
@@ -189,8 +189,8 @@ export function EmploymentTypeSelector({
               </div>
             </div>
 
-            <Alert className="border-blue-200 bg-blue-50">
-              <InfoIcon className="h-4 w-4 text-blue-600" />
+            <Alert className="border-line-info bg-tint-info">
+              <InfoIcon className="text-ink-info h-4 w-4" />
               <AlertDescription className="text-ink-deep">
                 <strong className="text-ink-strong">Example:</strong>{' '}
                 {displayedInfo.example}

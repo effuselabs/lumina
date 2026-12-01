@@ -190,17 +190,17 @@ function AnalyticsContent({ business }: AnalyticsContentProps) {
 
       {/* Error State - Moved to top for visibility */}
       {error && (
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-line-error bg-tint-error">
           <CardContent className="p-6">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-red-500">
                 <span className="text-sm font-bold text-white">!</span>
               </div>
               <div>
-                <h3 className="text-sm font-medium text-red-800">
+                <h3 className="text-ink-error text-sm font-medium">
                   Failed to Load Analytics Data
                 </h3>
-                <p className="mt-1 text-sm text-red-700">
+                <p className="text-ink-error mt-1 text-sm">
                   There was an error loading your analytics. Please try
                   refreshing the page.
                 </p>

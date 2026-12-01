@@ -139,10 +139,10 @@ export function EmploymentCalculationPreview({
     : null;
 
   return (
-    <Card className={cn('border-green-200 bg-green-50/50', className)}>
+    <Card className={cn('border-line-success bg-tint-success', className)}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <TrendingUpIcon className="h-5 w-5 text-green-600" />
+          <TrendingUpIcon className="text-ink-success h-5 w-5" />
           Earnings Preview
         </CardTitle>
         <CardDescription className="text-ink font-medium">
@@ -189,7 +189,7 @@ export function EmploymentCalculationPreview({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-green-200">
+              <tr className="border-line-success border-b">
                 <th className="text-ink-strong py-2 text-left font-semibold">
                   Revenue
                 </th>
@@ -210,7 +210,7 @@ export function EmploymentCalculationPreview({
                   <td className="text-ink-strong py-2 font-semibold">
                     {formatCurrency(revenue)}
                   </td>
-                  <td className="py-2 text-right font-semibold text-green-700">
+                  <td className="text-ink-success py-2 text-right font-semibold">
                     {formatCurrency(result.netEarnings)}
                   </td>
                   <td className="text-ink-strong py-2 text-right font-semibold">
@@ -227,9 +227,9 @@ export function EmploymentCalculationPreview({
 
         {/* Detailed Breakdown for First Scenario */}
         {calculations.preview && calculations.preview.length > 0 && (
-          <div className="bg-surface mt-4 rounded-lg border border-green-200 p-3">
+          <div className="bg-surface border-line-success mt-4 rounded-lg border p-3">
             <h4 className="text-ink-strong mb-2 flex items-center gap-2 text-base font-semibold">
-              <DollarSignIcon className="h-4 w-4 text-green-600" />
+              <DollarSignIcon className="text-ink-success h-4 w-4" />
               Breakdown for{' '}
               {formatCurrency(calculations.preview[1]?.revenue || 1000)}
             </h4>
@@ -255,7 +255,7 @@ export function EmploymentCalculationPreview({
                         <span className="text-ink font-medium">
                           Commission:
                         </span>
-                        <span className="float-right font-medium text-green-600">
+                        <span className="text-ink-success float-right font-medium">
                           {formatCurrency(result.commissionEarnings)}
                         </span>
                       </div>
@@ -265,7 +265,7 @@ export function EmploymentCalculationPreview({
                         <span className="text-ink font-medium">
                           Rental Due:
                         </span>
-                        <span className="float-right font-medium text-orange-600">
+                        <span className="text-ink-warning float-right font-medium">
                           -{formatCurrency(result.chairRentalDue)}
                         </span>
                       </div>
@@ -275,7 +275,7 @@ export function EmploymentCalculationPreview({
                         <span className="text-ink font-medium">
                           Base Salary:
                         </span>
-                        <span className="float-right font-medium text-blue-600">
+                        <span className="text-ink-info float-right font-medium">
                           {formatCurrency(result.baseSalaryAmount)}
                         </span>
                       </div>
@@ -283,7 +283,7 @@ export function EmploymentCalculationPreview({
                     <div className="col-span-2 mt-2 border-t pt-2">
                       <div className="text-ink-strong flex justify-between font-semibold">
                         <span>Net Staff Earnings:</span>
-                        <span className="text-green-700">
+                        <span className="text-ink-success">
                           {formatCurrency(result.netEarnings)}
                         </span>
                       </div>
@@ -302,20 +302,20 @@ export function EmploymentCalculationPreview({
         {/* Employment Type Pros/Cons */}
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <h4 className="mb-2 text-sm font-medium text-green-700">
+            <h4 className="text-ink-success mb-2 text-sm font-medium">
               Advantages
             </h4>
-            <ul className="space-y-1 text-xs text-green-600">
+            <ul className="text-ink-success space-y-1 text-xs">
               {typeInfo?.pros.map((pro: string, index: number) => (
                 <li key={index}>• {pro}</li>
               ))}
             </ul>
           </div>
           <div>
-            <h4 className="mb-2 text-sm font-medium text-orange-700">
+            <h4 className="text-ink-warning mb-2 text-sm font-medium">
               Considerations
             </h4>
-            <ul className="space-y-1 text-xs text-orange-600">
+            <ul className="text-ink-warning space-y-1 text-xs">
               {typeInfo?.cons.map((con: string, index: number) => (
                 <li key={index}>• {con}</li>
               ))}
