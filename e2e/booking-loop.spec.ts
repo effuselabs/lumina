@@ -1,6 +1,7 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { DateTime } from 'luxon';
+import { selectOpenDate } from './support/booking-page';
 import { waitForEmail } from './support/outbox';
 import { seededBusiness } from './support/seeded-business';
 import { DEMO_OWNER_EMAIL, signInAsOwner } from './support/sign-in';
@@ -322,50 +323,6 @@ test.describe('booking loop', () => {
     ).toBeTruthy();
 
     return service!;
-  }
-
-  /**
-   * Click a specific date in the booking calendar, advancing the month first
-   * if the target falls outside the one on screen.
-   *
-   * Day cells are buttons labelled with the day number alone, so the match is
-   * exact — otherwise "1" also matches "13" and "21".
-   */
-  async function selectOpenDate(page: Page, isoDate: string): Promise<void> {
-    const target = new Date(`${isoDate}T00:00:00Z`);
-    const targetMonth = target.toLocaleDateString('en-US', {
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
-
-    // Matched on its text rather than its level. `CardTitle` renders an <h3>,
-    // so "Select Date" and "Available Times" are level-3 headings too, and
-    // `{ level: 3 }` picks whichever comes first — not the month.
-    const monthHeading = page.getByRole('heading', {
-      name: /^[A-Z][a-z]+ \d{4}$/,
-    });
-
-    /*
-     * Advance until the month matches, rather than clicking once.
-     *
-     * A single click was enough while every project booked the same day about
-     * a week out. Now each project takes its own open day, so the target can
-     * be three weeks out and land two months ahead when the run starts near
-     * the end of a month. Three clicks is more than that ever needs; the bound
-     * is there so a mislabelled control fails the test rather than hanging it.
-     */
-    for (let hop = 0; hop < 3; hop += 1) {
-      if ((await monthHeading.textContent())?.trim() === targetMonth) break;
-      await page.getByRole('button', { name: /^next month$/i }).click();
-    }
-    await expect(monthHeading).toHaveText(targetMonth);
-
-    // Day cells are buttons labelled with the number alone, so the match is
-    // exact — otherwise "1" also matches "13" and "21".
-    await page
-      .getByRole('button', { name: String(target.getUTCDate()), exact: true })
-      .click();
   }
 
   test('availability returns bookable slots for a service', async ({

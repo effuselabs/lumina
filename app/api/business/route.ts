@@ -3,6 +3,7 @@ import { brand } from '@/lib/design/tokens';
 import { prisma } from '@/lib/prisma';
 import {
   businessHoursRows,
+  staffAvailabilityForOpenHours,
   weeklyHoursSchema,
 } from '@/lib/services/business-hours';
 import { defaultOperatingHours } from '@/lib/validations/business';
@@ -16,7 +17,9 @@ const businessSchema = z.object({
     .min(2, 'Business name must be at least 2 characters')
     .max(255),
   description: z.string().optional(),
-  email: z.string().email('Invalid email format').optional(),
+  // Optional, and the onboarding form sends a blank field as ''. Without the
+  // literal, an owner who skipped it was refused at the very last step.
+  email: z.string().email('Invalid email format').optional().or(z.literal('')),
   phone: z.string().optional(),
   website: z.string().url('Invalid website URL').optional().or(z.literal('')),
   address: z.string().optional(),
@@ -37,7 +40,16 @@ const businessSchema = z.object({
   operatingHours: weeklyHoursSchema.default(defaultOperatingHours),
   logo: z.string().optional(),
   primaryColor: z.string().default(brand.gold),
+  // Asked at the end of onboarding. Not stored on the business: it decides
+  // whether the owner becomes a bookable stylist (#194).
+  ownerTakesAppointments: z.boolean().default(true),
 });
+
+/** "Sarah Jane Doe" → Sarah / Jane Doe. A single word is a first name. */
+function splitName(name: string): { firstName: string; lastName: string } {
+  const [firstName, ...rest] = name.trim().split(/\s+/);
+  return { firstName: firstName || name, lastName: rest.join(' ') };
+}
 
 // POST /api/business - Create a new business
 export async function POST(request: NextRequest) {
@@ -50,7 +62,24 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     // Validate business data
-    const validatedData = businessSchema.parse(body);
+    const { ownerTakesAppointments, ...validatedData } =
+      businessSchema.parse(body);
+
+    // Staff.userId is unique: a person has one stylist profile. An owner who
+    // already takes bookings at another salon cannot also take them here, and
+    // finding that out halfway through the transaction would be worse.
+    if (
+      ownerTakesAppointments &&
+      (await prisma.staff.findUnique({ where: { userId: session.user.id } }))
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'You already take appointments at another salon. Turn off "I take appointments" to set this one up.',
+        },
+        { status: 409 }
+      );
+    }
 
     // Generate a unique slug from the business name
     const baseSlug = validatedData.name
@@ -98,9 +127,47 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      await tx.businessHours.createMany({
-        data: businessHoursRows(created.id, validatedData.operatingHours),
+      // The public booking page reads this, not Business.onlineBooking, and
+      // a salon without a row got a 404 at /book/[businessId]. Only the seed
+      // ever created one.
+      await tx.publicBookingConfig.create({
+        data: {
+          businessId: created.id,
+          isEnabled:
+            validatedData.bookingEnabled && validatedData.onlineBooking,
+        },
       });
+
+      const hours = businessHoursRows(created.id, validatedData.operatingHours);
+      await tx.businessHours.createMany({ data: hours });
+
+      // Most first salons are one person. Without a stylist, nobody can be
+      // booked, and staff otherwise arrive only by invitation.
+      if (ownerTakesAppointments) {
+        const owner = await tx.user.findUnique({
+          where: { id: session.user.id },
+          select: { name: true, email: true },
+        });
+        const name =
+          owner?.name?.trim() || owner?.email.split('@')[0] || 'Owner';
+        const { firstName, lastName } = splitName(name);
+
+        const stylist = await tx.staff.create({
+          data: {
+            businessId: created.id,
+            userId: session.user.id,
+            firstName,
+            lastName,
+            displayName: firstName,
+            isActive: true,
+            acceptsOnlineBookings: true,
+          },
+        });
+
+        await tx.staffAvailability.createMany({
+          data: staffAvailabilityForOpenHours(stylist.id, hours),
+        });
+      }
 
       return created;
     });
