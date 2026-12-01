@@ -609,7 +609,6 @@ export const tailwind3Palette = {
     200: '#fef08a',
     400: '#facc15',
     500: '#eab308',
-    600: '#ca8a04',
     800: '#854d0e',
   },
 } as const;

@@ -7,309 +7,114 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Award, Users } from 'lucide-react';
+import type { StaffFigure } from '@/lib/services/analytics-report';
+import { Users } from 'lucide-react';
 import {
   Bar,
   BarChart,
   CartesianGrid,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { brand, chart, neutral, status } from '@/lib/design/tokens';
-
-interface StaffPerformanceData {
-  name: string;
-  revenue: number;
-  appointments: number;
-  utilization: number;
-  rating: number;
-  commissionEarned: number;
-  employmentType: 'COMMISSION' | 'CHAIR_RENTAL' | 'HYBRID';
-}
-
-interface StaffMetricsData {
-  metric: string;
-  value: number;
-  fullMark: number;
-}
+import { neutral, status } from '@/lib/design/tokens';
 
 interface StaffPerformanceChartProps {
-  staffData: StaffPerformanceData[];
-  topPerformer: StaffPerformanceData;
-  averageUtilization: number;
-  isLoading?: boolean;
-  className?: string;
+  /** Highest revenue first. */
+  staff: StaffFigure[];
+  money: (value: number) => string;
 }
 
-function StaffPerformanceChartSkeleton() {
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
-        <CardHeader>
-          <div className="bg-surface-strong mb-2 h-6 w-40 animate-pulse rounded" />
-          <div className="bg-surface-strong h-4 w-56 animate-pulse rounded" />
-        </CardHeader>
-        <CardContent>
-          <div className="bg-surface-sunken h-80 animate-pulse rounded" />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <div className="bg-surface-strong mb-2 h-6 w-32 animate-pulse rounded" />
-          <div className="bg-surface-strong h-4 w-40 animate-pulse rounded" />
-        </CardHeader>
-        <CardContent>
-          <div className="bg-surface-sunken h-80 animate-pulse rounded" />
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
+/**
+ * Revenue by staff member. The bars run sideways, so the layout is
+ * "vertical" in Recharts' terms: with "horizontal" and a numeric X axis the
+ * chart drew nothing on an axis of $0 to $7 (#123).
+ */
 export function StaffPerformanceChart({
-  staffData,
-  topPerformer,
-  isLoading,
-  className,
+  staff,
+  money,
 }: StaffPerformanceChartProps) {
-  if (isLoading) {
-    return <StaffPerformanceChartSkeleton />;
-  }
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-  };
-
-  const getEmploymentTypeColor = (type: string) => {
-    switch (type) {
-      case 'COMMISSION':
-        return status.success;
-      case 'CHAIR_RENTAL':
-        return chart.blue;
-      case 'HYBRID':
-        return chart.violet;
-      default:
-        return chart.slate;
-    }
-  };
-
-  const CustomTooltip = ({
-    active,
-    payload,
-    label,
-  }: {
-    active?: boolean;
-    payload?: any[];
-    label?: string;
-  }) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="border-line bg-surface rounded-lg border p-4 shadow-lg">
-          <p className="text-ink-strong mb-3 font-medium">{label}</p>
-          <div className="space-y-2">
-            <div className="flex justify-between gap-4">
-              <span className="text-ink-soft text-sm">Revenue:</span>
-              <span className="text-sm font-medium">
-                {formatCurrency(data.revenue)}
-              </span>
-            </div>
-            <div className="flex justify-between gap-4">
-              <span className="text-ink-soft text-sm">Appointments:</span>
-              <span className="text-sm font-medium">{data.appointments}</span>
-            </div>
-            <div className="flex justify-between gap-4">
-              <span className="text-ink-soft text-sm">Utilization:</span>
-              <span className="text-sm font-medium">{data.utilization}%</span>
-            </div>
-            <div className="flex justify-between gap-4">
-              <span className="text-ink-soft text-sm">Commission:</span>
-              <span className="text-sm font-medium">
-                {formatCurrency(data.commissionEarned)}
-              </span>
-            </div>
-            <div className="flex justify-between gap-4">
-              <span className="text-ink-soft text-sm">Type:</span>
-              <span className="text-sm font-medium capitalize">
-                {data.employmentType.toLowerCase().replace('_', ' ')}
-              </span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
-
-  // Prepare radar chart data for top performer
-  const radarData: StaffMetricsData[] = [
-    {
-      metric: 'Revenue',
-      value: Math.min((topPerformer.revenue / 5000) * 100, 100), // Normalize to 100
-      fullMark: 100,
-    },
-    {
-      metric: 'Appointments',
-      value: Math.min((topPerformer.appointments / 50) * 100, 100), // Normalize to 100
-      fullMark: 100,
-    },
-    {
-      metric: 'Utilization',
-      value: topPerformer.utilization,
-      fullMark: 100,
-    },
-    {
-      metric: 'Rating',
-      value: (topPerformer.rating / 5) * 100, // Convert 5-star to percentage
-      fullMark: 100,
-    },
-  ];
-
   return (
-    <div className={`grid grid-cols-1 gap-6 lg:grid-cols-3 ${className}`}>
-      {/* Staff Performance Bar Chart */}
-      <Card className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-blue-600" />
-            Staff Performance
-          </CardTitle>
-          <CardDescription>
-            Revenue and appointment performance by staff member
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={320}>
-            <BarChart
-              data={staffData}
-              margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
-              layout="horizontal"
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke={neutral[200]} />
-              <XAxis
-                type="number"
-                stroke={neutral[500]}
-                fontSize={12}
-                tickFormatter={formatCurrency}
-              />
-              <YAxis
-                type="category"
-                dataKey="name"
-                stroke={neutral[500]}
-                fontSize={12}
-                width={80}
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar
-                dataKey="revenue"
-                fill={status.success}
-                radius={[0, 4, 4, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-
-          {/* Employment Type Legend */}
-          <div className="mt-4 flex flex-wrap justify-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full bg-green-500" />
-              <span className="text-ink-soft text-sm">Commission</span>
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Users className="text-ink-gold h-5 w-5" />
+          Staff
+        </CardTitle>
+        <CardDescription>
+          Payments less refunds attributed to each stylist, and their completed
+          appointments
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {staff.length === 0 ? (
+          <p className="text-ink-soft text-sm">
+            No staff revenue or completed appointments in this range.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <ResponsiveContainer
+                width="100%"
+                height={Math.max(160, staff.length * 44)}
+              >
+                <BarChart
+                  data={staff}
+                  layout="vertical"
+                  margin={{ top: 0, right: 30, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke={neutral[200]} />
+                  <XAxis
+                    type="number"
+                    stroke={neutral[500]}
+                    fontSize={12}
+                    tickFormatter={money}
+                    allowDecimals={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    stroke={neutral[500]}
+                    fontSize={12}
+                    width={110}
+                  />
+                  <Tooltip
+                    formatter={value => [money(Number(value)), 'Revenue']}
+                  />
+                  <Bar
+                    dataKey="revenue"
+                    fill={status.success}
+                    radius={[0, 4, 4, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full bg-blue-500" />
-              <span className="text-ink-soft text-sm">Chair Rental</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full bg-purple-500" />
-              <span className="text-ink-soft text-sm">Hybrid</span>
-            </div>
+            <table className="w-full self-start text-sm">
+              <thead>
+                <tr className="text-ink-soft text-left">
+                  <th className="pb-2 font-medium">Stylist</th>
+                  <th className="pb-2 text-right font-medium">Revenue</th>
+                  <th className="pb-2 text-right font-medium">Completed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {staff.map(member => (
+                  <tr key={member.staffId} className="border-line border-t">
+                    <td className="text-ink py-2">{member.name}</td>
+                    <td className="text-ink-strong py-2 text-right">
+                      {money(member.revenue)}
+                    </td>
+                    <td className="text-ink-strong py-2 text-right">
+                      {member.completed}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Top Performer Radar Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-yellow-600" />
-            Top Performer
-          </CardTitle>
-          <CardDescription>
-            {topPerformer.name}'s performance metrics
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={240}>
-            <RadarChart data={radarData}>
-              <PolarGrid stroke={neutral[200]} />
-              <PolarAngleAxis
-                dataKey="metric"
-                tick={{ fontSize: 12, fill: neutral[500] }}
-              />
-              <PolarRadiusAxis
-                angle={90}
-                domain={[0, 100]}
-                tick={{ fontSize: 10, fill: neutral[500] }}
-              />
-              <Radar
-                name="Performance"
-                dataKey="value"
-                stroke={brand.gold}
-                fill={brand.gold}
-                fillOpacity={0.3}
-                strokeWidth={2}
-              />
-            </RadarChart>
-          </ResponsiveContainer>
-
-          {/* Top Performer Stats */}
-          <div className="mt-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-ink-soft text-sm">Revenue:</span>
-              <span className="text-sm font-medium">
-                {formatCurrency(topPerformer.revenue)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-ink-soft text-sm">Appointments:</span>
-              <span className="text-sm font-medium">
-                {topPerformer.appointments}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-ink-soft text-sm">Utilization:</span>
-              <span className="text-sm font-medium">
-                {topPerformer.utilization}%
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-ink-soft text-sm">Rating:</span>
-              <span className="text-sm font-medium">
-                {topPerformer.rating.toFixed(1)} ★
-              </span>
-            </div>
-            <div className="border-t pt-2">
-              <div className="flex items-center justify-between">
-                <span className="text-ink-soft text-sm">Commission:</span>
-                <span className="text-sm font-medium text-green-600">
-                  {formatCurrency(topPerformer.commissionEarned)}
-                </span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

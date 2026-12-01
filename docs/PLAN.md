@@ -110,9 +110,10 @@ longer glare in dark mode (#202). Still to come in stage 2: keeping gold off
 `/book`. The material and motion tokens reach CSS with the stage 3 components
 that use them, since CSS sits at its 28 KB budget.
 
-**Done before it:** stage 0, apart from analytics' made-up figures
-([#123](https://github.com/effuselabs/lumina/issues/123): computed honestly, or taken out of
-the navigation until they are), and stage 1. The guardrails are in CI
+**Done before it:** stage 0 and stage 1. Analytics' figures are computed
+from the salon's records in its own timezone, and those with nothing behind
+them (utilisation, ratings, targets) are gone
+([#123](https://github.com/effuselabs/lumina/issues/123)). The guardrails are in CI
 ([#152](https://github.com/effuselabs/lumina/issues/152)): the class-hygiene ratchet, size
 budgets, unused code, and screenshots at three widths.
 
@@ -206,7 +207,7 @@ goes before paint.
 
 | Stage                | Issue                                                                                                            | What changes on staging                                             |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 0 — Groundwork       | #147 ✓, #150 ✓, #151 ✓, #152 ✓, #123                                                                             | Dead ends gone (done); otherwise nothing visible                    |
+| 0 — Groundwork ✓     | #147 ✓, #150 ✓, #151 ✓, #152 ✓, #123 ✓                                                                           | Dead ends gone; analytics shows real figures                        |
 | 1 — Plumbing ✓       | [#153](https://github.com/effuselabs/lumina/issues/153), [#154](https://github.com/effuselabs/lumina/issues/154) | Corners round, hovers and headings work. Tailwind 4 pixel-identical |
 | 2 — The look         | [#155](https://github.com/effuselabs/lumina/issues/155)                                                          | **Everything turns gold on ink, dark by default**                   |
 | 3 — Components       | [#156](https://github.com/effuselabs/lumina/issues/156)                                                          | New buttons, inputs, sheets, menus, toasts, ⌘K                      |
