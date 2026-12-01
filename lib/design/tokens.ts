@@ -535,10 +535,15 @@ export const gradients = {
   radiantPressed: 'linear-gradient(135deg, #FFCD47 0%, #FF6B47 100%)',
 } as const;
 
-/** Typography. Inter for everything; IBM Plex Mono for numerals and code. */
+/**
+ * Typography. Inter for interface and data; Fraunces, one weight, for dashboard
+ * h1s and the booking confirmation's date only; IBM Plex Mono for code. The
+ * files are committed in app/fonts.
+ */
 export const typography = {
   fontFamily: {
     sans: ['Inter', 'system-ui', 'sans-serif'],
+    display: ['Fraunces', 'Georgia', 'serif'],
     mono: ['IBM Plex Mono', 'ui-monospace', 'monospace'],
   },
   fontSize: {
