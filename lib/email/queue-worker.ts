@@ -7,7 +7,7 @@
 
 import { emailQueueManager } from './queue-manager';
 import { emailRateLimiter } from './rate-limiter';
-import { ResendEmailProvider } from './resend-provider';
+import { createEmailProvider } from './provider';
 import type { EmailMessage, EmailProvider } from './types';
 
 /**
@@ -74,11 +74,7 @@ class EmailQueueWorker {
     }
 
     if (!this.lazyProvider) {
-      this.lazyProvider = new ResendEmailProvider({
-        apiKey: process.env.RESEND_API_KEY || '',
-        fromEmail: process.env.EMAIL_FROM,
-        fromName: process.env.EMAIL_FROM_NAME || 'Lumina',
-      });
+      this.lazyProvider = createEmailProvider();
     }
 
     return this.lazyProvider;

@@ -353,10 +353,12 @@ export default function POSInterface({
             </div>
 
             {tipAmount > 0 && (
-              <div className="rounded-lg bg-green-50 p-3">
+              <div className="bg-tint-success rounded-lg p-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-green-700">Tip Amount</span>
-                  <span className="font-bold text-green-700">
+                  <span className="text-ink-success font-medium">
+                    Tip Amount
+                  </span>
+                  <span className="text-ink-success font-bold">
                     {formatCurrency(tipAmount)}
                   </span>
                 </div>

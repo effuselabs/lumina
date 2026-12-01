@@ -31,11 +31,14 @@ beforeAll(async () => {
 
 /**
  * Defined outside the stylesheet: Radix sets its two on the element at
- * runtime, and next/font defines --font-inter in the class it puts on
- * <html> (app/layout.tsx).
+ * runtime, and next/font defines the font variables in the classes it puts
+ * on <html> (app/layout.tsx, app/fonts/index.ts).
  */
 const RUNTIME = new Set([
+  '--font-fraunces',
   '--font-inter',
+  '--font-inter-extended',
+  '--font-inter-vietnamese',
   '--radix-select-trigger-height',
   '--radix-select-trigger-width',
 ]);

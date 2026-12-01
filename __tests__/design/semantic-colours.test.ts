@@ -2,7 +2,13 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import postcss, { type Rule } from 'postcss';
 import { theme } from '@/lib/design/tailwind-theme';
-import { palette, themed } from '@/lib/design/tokens';
+import {
+  palette,
+  statusTheme,
+  themed as themedColours,
+} from '@/lib/design/tokens';
+
+const themed = themedColours();
 
 /**
  * Stage 2 (#155) moved every themed colour onto the gold-on-ink palette.
@@ -36,9 +42,24 @@ describe('themed colours', () => {
     expect(value.dark).toBe(palette.dark[role]);
   });
 
+  it.each(['success', 'warning', 'error', 'info'] as const)(
+    'the %s message colours are statusTheme',
+    status => {
+      for (const part of ['tint', 'line', 'ink'] as const) {
+        const value = themed[`${part}-${status}`];
+        expect(value.light).toBe(statusTheme.light[status][part]);
+        expect(value.dark).toBe(statusTheme.dark[status][part]);
+      }
+    }
+  );
+
   it('gives every themed name a role or a fill', () => {
     const fills = Object.keys(themed).filter(
-      name => !(name in ROLE) && !name.startsWith('gold') && name !== 'focus'
+      name =>
+        !(name in ROLE) &&
+        !name.startsWith('gold') &&
+        name !== 'focus' &&
+        !/-(success|warning|error|info)$/.test(name)
     );
     // line-soft is the one quiet line: sunken in light, raised in dark.
     expect(fills).toEqual(['line-soft']);

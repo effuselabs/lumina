@@ -2,14 +2,19 @@
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { BusinessInfo } from '@/types/booking';
+import { BrandColors, BusinessInfo } from '@/types/booking';
 import { ArrowLeft, Mail, MapPin, Phone } from 'lucide-react';
 import Image from 'next/image';
 import { ReactNode } from 'react';
-import { brand } from '@/lib/design/tokens';
 
 interface PublicBookingLayoutProps {
   business: BusinessInfo;
+  /**
+   * Resolved on the server, Lumina's own as the fallback, so this client
+   * component needs nothing from lib/design/tokens.ts and /book's bundle
+   * carries none of it (#184).
+   */
+  brandColors: BrandColors;
   children: ReactNode;
   showBackButton?: boolean;
   onBack?: () => void;
@@ -17,16 +22,11 @@ interface PublicBookingLayoutProps {
 
 export function PublicBookingLayout({
   business,
+  brandColors,
   children,
   showBackButton = false,
   onBack,
 }: PublicBookingLayoutProps) {
-  const brandColors = business.branding?.brandColors || {
-    primary: brand.gold,
-    secondary: brand.coral,
-    accent: brand.deepTeal,
-  };
-
   return (
     <div
       className="from-surface-muted to-surface-sunken min-h-screen bg-linear-to-br/srgb"
@@ -111,7 +111,10 @@ export function PublicBookingLayout({
 
           {/* Business Information Sidebar */}
           <div className="lg:col-span-1">
-            <BusinessInfoSidebar business={business} />
+            <BusinessInfoSidebar
+              business={business}
+              brandColors={brandColors}
+            />
           </div>
         </div>
       </main>
@@ -136,15 +139,13 @@ export function PublicBookingLayout({
 
 interface BusinessInfoSidebarProps {
   business: BusinessInfo;
+  brandColors: BrandColors;
 }
 
-function BusinessInfoSidebar({ business }: BusinessInfoSidebarProps) {
-  const brandColors = business.branding?.brandColors || {
-    primary: brand.gold,
-    secondary: brand.coral,
-    accent: brand.deepTeal,
-  };
-
+function BusinessInfoSidebar({
+  business,
+  brandColors,
+}: BusinessInfoSidebarProps) {
   return (
     <div className="space-y-6">
       {/* Contact Information */}

@@ -180,8 +180,12 @@ export const palette = {
     inkSoft: '#444F53', // oklch(0.42 0.015 220)
     inkMuted: '#5B6569', // oklch(0.50 0.014 220)
     inkFaint: '#929A9D', // oklch(0.68 0.010 220)
-    /** Gold as text: gold itself is 1.5:1 on white, so light takes bronze. */
-    gold: '#8D5E00', // oklch(0.52 0.11 75)
+    /**
+     * Gold as text: gold itself is 1.5:1 on white, so light takes bronze, a
+     * step deeper than the prototype's .52 so it holds 4.5:1 on `line` too,
+     * where hovered rows put it.
+     */
+    gold: '#875800', // oklch(0.50 0.11 75)
   },
   /** The gold fill, the same in both themes: the metallic button. */
   fill: {
@@ -199,6 +203,33 @@ export const palette = {
 } as const;
 
 /**
+ * Status messages in both themes (#68): a tint to sit on, its border, and
+ * the text that reads on it and on every surface. Text has its own value
+ * because `status` is tuned for white: on the gold-on-ink surfaces its
+ * success, warning and error fall to 4.3–4.4:1 in light.
+ *
+ * Light tints are Tailwind 3's 50 steps, the pale boxes in use today, with
+ * its 200 steps as borders. Dark tints are `statusOnDark` at 12% over the
+ * dark surface, borders at 30%, so a notice no longer glares on a dark page.
+ * Dark text is `statusOnDark`, written out rather than referenced: see "No
+ * work at load" at the end of this file.
+ */
+export const statusTheme = {
+  light: {
+    success: { tint: '#F0FDF4', line: '#BBF7D0', ink: '#166534' },
+    warning: { tint: '#FFFBEB', line: '#FDE68A', ink: '#92400E' },
+    error: { tint: '#FEF2F2', line: '#FECACA', ink: '#B91C1C' },
+    info: { tint: '#EFF6FF', line: '#BFDBFE', ink: '#1D4ED8' },
+  },
+  dark: {
+    success: { tint: '#182E24', line: '#225237', ink: '#4ADE80' },
+    warning: { tint: '#2D2A19', line: '#57491C', ink: '#FBBF24' },
+    error: { tint: '#2D2123', line: '#563133', ink: '#F87171' },
+    info: { tint: '#1A2733', line: '#29415C', ink: '#60A5FA' },
+  },
+} as const;
+
+/**
  * Theme-aware surfaces, text and lines: one name, a light and a dark value.
  * Generated into `app/tokens.css` as `--ui-*` under `:root` and `.dark`, and
  * exposed to Tailwind as `bg-surface-*`, `text-ink-*` and `border-line-*`, so
@@ -210,57 +241,121 @@ export const palette = {
  * the Tailwind gray it replaced, so moving components onto these names
  * changed nothing; this is where the look changes.
  */
-export const themed = {
-  canvas: { light: palette.light.canvas, dark: palette.dark.canvas },
-  surface: { light: palette.light.surface, dark: palette.dark.surface },
-  'surface-muted': { light: palette.light.canvas, dark: palette.dark.canvas },
-  'surface-sunken': { light: palette.light.sunken, dark: palette.dark.sunken },
-  'surface-raised': { light: palette.light.raised, dark: palette.dark.raised },
-  'surface-strong': { light: palette.light.line, dark: palette.dark.line },
-  /** Skeleton bars and inactive dots. */
-  'surface-dim': {
-    light: palette.light.lineStrong,
-    dark: palette.dark.lineStrong,
-  },
-  'ink-strong': {
-    light: palette.light.inkStrong,
-    dark: palette.dark.inkStrong,
-  },
-  'ink-deep': { light: palette.light.inkStrong, dark: palette.dark.inkStrong },
-  /**
-   * The old brand text (deep teal) is ink now: headings read in ink-strong,
-   * and gold text is kept for accents (P2, and no gold at all on /book).
-   */
-  'ink-brand': { light: palette.light.inkStrong, dark: palette.dark.inkStrong },
-  'ink-gold': { light: palette.light.gold, dark: palette.dark.gold },
-  ink: { light: palette.light.ink, dark: palette.dark.ink },
-  'ink-soft': { light: palette.light.inkSoft, dark: palette.dark.inkSoft },
-  'ink-muted': { light: palette.light.inkMuted, dark: palette.dark.inkMuted },
-  /** Placeholders and decoration only, as gray-400 was. */
-  'ink-faint': { light: palette.light.inkFaint, dark: palette.dark.inkFaint },
-  line: { light: palette.light.line, dark: palette.dark.line },
-  'line-strong': {
-    light: palette.light.lineStrong,
-    dark: palette.dark.lineStrong,
-  },
-  'line-soft': { light: palette.light.sunken, dark: palette.dark.raised },
-  gold: { light: palette.fill.bottom, dark: palette.fill.bottom },
-  'gold-top': { light: palette.fill.top, dark: palette.fill.top },
-  'gold-hover': {
-    light: palette.fill.hoverBottom,
-    dark: palette.fill.hoverBottom,
-  },
-  'gold-hover-top': {
-    light: palette.fill.hoverTop,
-    dark: palette.fill.hoverTop,
-  },
-  'gold-pressed': { light: palette.fill.pressed, dark: palette.fill.pressed },
-  'gold-border': { light: palette.fill.border, dark: palette.fill.border },
-  'gold-ink': { light: palette.fill.ink, dark: palette.fill.ink },
-  focus: { light: palette.focus.light, dark: palette.focus.dark },
-} as const;
+export function themed() {
+  return {
+    canvas: { light: palette.light.canvas, dark: palette.dark.canvas },
+    surface: { light: palette.light.surface, dark: palette.dark.surface },
+    'surface-muted': { light: palette.light.canvas, dark: palette.dark.canvas },
+    'surface-sunken': {
+      light: palette.light.sunken,
+      dark: palette.dark.sunken,
+    },
+    'surface-raised': {
+      light: palette.light.raised,
+      dark: palette.dark.raised,
+    },
+    'surface-strong': { light: palette.light.line, dark: palette.dark.line },
+    /** Skeleton bars and inactive dots. */
+    'surface-dim': {
+      light: palette.light.lineStrong,
+      dark: palette.dark.lineStrong,
+    },
+    'ink-strong': {
+      light: palette.light.inkStrong,
+      dark: palette.dark.inkStrong,
+    },
+    'ink-deep': {
+      light: palette.light.inkStrong,
+      dark: palette.dark.inkStrong,
+    },
+    /**
+     * The old brand text (deep teal) is ink now: headings read in ink-strong,
+     * and gold text is kept for accents (P2, and no gold at all on /book).
+     */
+    'ink-brand': {
+      light: palette.light.inkStrong,
+      dark: palette.dark.inkStrong,
+    },
+    'ink-gold': { light: palette.light.gold, dark: palette.dark.gold },
+    ink: { light: palette.light.ink, dark: palette.dark.ink },
+    'ink-soft': { light: palette.light.inkSoft, dark: palette.dark.inkSoft },
+    'ink-muted': { light: palette.light.inkMuted, dark: palette.dark.inkMuted },
+    /** Placeholders and decoration only, as gray-400 was. */
+    'ink-faint': { light: palette.light.inkFaint, dark: palette.dark.inkFaint },
+    line: { light: palette.light.line, dark: palette.dark.line },
+    'line-strong': {
+      light: palette.light.lineStrong,
+      dark: palette.dark.lineStrong,
+    },
+    'line-soft': { light: palette.light.sunken, dark: palette.dark.raised },
+    gold: { light: palette.fill.bottom, dark: palette.fill.bottom },
+    'gold-top': { light: palette.fill.top, dark: palette.fill.top },
+    'gold-hover': {
+      light: palette.fill.hoverBottom,
+      dark: palette.fill.hoverBottom,
+    },
+    'gold-hover-top': {
+      light: palette.fill.hoverTop,
+      dark: palette.fill.hoverTop,
+    },
+    'gold-pressed': { light: palette.fill.pressed, dark: palette.fill.pressed },
+    'gold-border': { light: palette.fill.border, dark: palette.fill.border },
+    'gold-ink': { light: palette.fill.ink, dark: palette.fill.ink },
+    focus: { light: palette.focus.light, dark: palette.focus.dark },
+    // Status messages (#68): `bg-tint-error`, `border-line-error`,
+    // `text-ink-error`.
+    'tint-success': {
+      light: statusTheme.light.success.tint,
+      dark: statusTheme.dark.success.tint,
+    },
+    'tint-warning': {
+      light: statusTheme.light.warning.tint,
+      dark: statusTheme.dark.warning.tint,
+    },
+    'tint-error': {
+      light: statusTheme.light.error.tint,
+      dark: statusTheme.dark.error.tint,
+    },
+    'tint-info': {
+      light: statusTheme.light.info.tint,
+      dark: statusTheme.dark.info.tint,
+    },
+    'line-success': {
+      light: statusTheme.light.success.line,
+      dark: statusTheme.dark.success.line,
+    },
+    'line-warning': {
+      light: statusTheme.light.warning.line,
+      dark: statusTheme.dark.warning.line,
+    },
+    'line-error': {
+      light: statusTheme.light.error.line,
+      dark: statusTheme.dark.error.line,
+    },
+    'line-info': {
+      light: statusTheme.light.info.line,
+      dark: statusTheme.dark.info.line,
+    },
+    'ink-success': {
+      light: statusTheme.light.success.ink,
+      dark: statusTheme.dark.success.ink,
+    },
+    'ink-warning': {
+      light: statusTheme.light.warning.ink,
+      dark: statusTheme.dark.warning.ink,
+    },
+    'ink-error': {
+      light: statusTheme.light.error.ink,
+      dark: statusTheme.dark.error.ink,
+    },
+    'ink-info': {
+      light: statusTheme.light.info.ink,
+      dark: statusTheme.dark.info.ink,
+    },
+  } as const;
+}
 
-type Themed = keyof typeof themed;
+type Themed = keyof ReturnType<typeof themed>;
 
 /**
  * `themed` as Tailwind colours: `surface-muted` becomes `surface.muted`, and
@@ -271,7 +366,7 @@ export function themedTailwindColours(): Record<
   Record<string, string>
 > {
   const colours: Record<string, Record<string, string>> = {};
-  for (const name of Object.keys(themed)) {
+  for (const name of Object.keys(themed())) {
     const [group, step = 'DEFAULT'] = name.split('-');
     colours[group] = { ...colours[group], [step]: `var(--ui-${name})` };
   }
@@ -432,11 +527,6 @@ export const scales = {
  * the shades in use, so it can only shrink.
  */
 export const tailwind3Palette = {
-  amber: {
-    50: '#fffbeb',
-    200: '#fde68a',
-    800: '#92400e',
-  },
   blue: {
     50: '#eff6ff',
     100: '#dbeafe',
@@ -446,7 +536,6 @@ export const tailwind3Palette = {
     600: '#2563eb',
     700: '#1d4ed8',
     800: '#1e40af',
-    900: '#1e3a8a',
   },
   emerald: {
     50: '#ecfdf5',
@@ -486,7 +575,6 @@ export const tailwind3Palette = {
     600: '#ea580c',
     700: '#c2410c',
     800: '#9a3412',
-    900: '#7c2d12',
   },
   pink: {
     100: '#fce7f3',
@@ -503,7 +591,6 @@ export const tailwind3Palette = {
     800: '#6b21a8',
   },
   red: {
-    50: '#fef2f2',
     100: '#fee2e2',
     200: '#fecaca',
     300: '#fca5a5',
@@ -523,22 +610,27 @@ export const tailwind3Palette = {
     400: '#facc15',
     500: '#eab308',
     600: '#ca8a04',
-    700: '#a16207',
     800: '#854d0e',
   },
 } as const;
 
 export const gradients = {
-  radiant: `linear-gradient(135deg, ${brand.gold} 0%, ${brand.coral} 100%)`,
-  radiantReverse: `linear-gradient(135deg, ${brand.coral} 0%, ${brand.gold} 100%)`,
+  /** brand.gold to brand.coral, written out (see "No work at load"). */
+  radiant: 'linear-gradient(135deg, #FFD25A 0%, #FF7A5A 100%)',
+  radiantReverse: 'linear-gradient(135deg, #FF7A5A 0%, #FFD25A 100%)',
   /** The radiant gradient a shade deeper, for a pressed or hovered control. */
   radiantPressed: 'linear-gradient(135deg, #FFCD47 0%, #FF6B47 100%)',
 } as const;
 
-/** Typography. Inter for everything; IBM Plex Mono for numerals and code. */
+/**
+ * Typography. Inter for interface and data; Fraunces, one weight, for dashboard
+ * h1s and the booking confirmation's date only; IBM Plex Mono for code. The
+ * files are committed in app/fonts.
+ */
 export const typography = {
   fontFamily: {
     sans: ['Inter', 'system-ui', 'sans-serif'],
+    display: ['Fraunces', 'Georgia', 'serif'],
     mono: ['IBM Plex Mono', 'ui-monospace', 'monospace'],
   },
   fontSize: {
@@ -594,141 +686,375 @@ export const shadows = {
 } as const;
 
 /**
- * Foreground/background pairs that must meet WCAG AA (4.5:1 for body text).
- * A contrast test asserts every entry, so a regression fails CI rather than
- * becoming a future accessibility audit.
+ * Materials by role (docs/visual-language.md, "Materials"). A surface is one
+ * of four, never a mix:
+ *
+ * - **solid**: cards, tables, the calendar, forms, sheets. The approved
+ *   surfaces, with a faint top edge in dark.
+ * - **lit**: menus, popovers, dialogs, toasts, the appointment panel, ⌘K,
+ *   the confirmation ticket. `raised`, a real border, a top highlight and a
+ *   shadow.
+ * - **glass**: the desktop header, the phone tab bar and `/book`'s summary
+ *   bar, and nothing else. At most two on screen (one below 1024px), never
+ *   nested, never animated. Text on it is `ink` or stronger.
+ * - **fallback**: glass when transparency is reduced, contrast increased,
+ *   colours forced, `backdrop-filter` missing, or glass is off on the device.
+ *
+ * Tints are the share of `canvas` in the blend: glass is `canvas` at 80% over
+ * whatever scrolls beneath it. `contrastPairs` proves text on it at that
+ * share over pure white and pure black, with no credit for the blur.
  */
-export const contrastPairs: ReadonlyArray<{
+export const material = {
+  solid: {
+    edge: { dark: 'inset 0 1px 0 oklch(1 0 0 / 0.04)', light: 'none' },
+  },
+  lit: {
+    highlight: 'inset 0 1px 0 oklch(1 0 0 / 0.12)',
+    shadow: {
+      dark: '0 16px 40px -12px oklch(0 0 0 / 0.55)',
+      /** The light theme keeps the overlay shadow it had: `shadows.xl`. */
+      light:
+        '0 20px 25px -5px rgb(11 43 51 / 0.10), 0 8px 10px -6px rgb(11 43 51 / 0.10)',
+    },
+  },
+  glass: {
+    tint: 0.8,
+    blur: '16px',
+    /** Below 1024px. */
+    blurCompact: '12px',
+    saturate: '140%',
+    /** The 1px border, as the share of `ink-strong` in it. */
+    border: 0.08,
+    /** A teal rim along the top edge. */
+    rim: 'inset 0 1px 0 oklch(0.95 0.02 200 / 0.1)',
+  },
+  fallback: { tint: 0.97 },
+  /**
+   * The one gold light: static, at the top of the dashboard, sign-in and
+   * onboarding only. Never behind data, never animated.
+   */
+  ambient: {
+    dark: 'radial-gradient(1200px 560px at 15% -10%, oklch(0.86 0.145 88 / 0.07), transparent 60%)',
+    light:
+      'radial-gradient(1200px 560px at 15% -10%, oklch(0.86 0.145 88 / 0.06), transparent 60%)',
+  },
+} as const;
+
+/**
+ * Motion (docs/visual-language.md, "Motion"). Nothing runs longer than
+ * `slow` except the undo countdown, the skeleton and the sign-in sunrise;
+ * under reduced motion, only opacity and colour change, within
+ * `reducedMaxMs`.
+ *
+ * The springs are mass-1 springs from rest to 1, written as CSS `linear()`
+ * with 32 evenly spaced stops over the time each takes to settle within 1%,
+ * the last stop snapped to 1. `fallback` is the closest `cubic-bezier` for
+ * browsers without `linear()`, swapped in under `@supports`.
+ * `__tests__/design/motion.test.ts` derives every stop from the stiffness
+ * and damping, so neither can change without the other.
+ */
+export const motion = {
+  durationMs: { instant: 0, micro: 80, fast: 120, base: 180, slow: 240 },
+  reducedMaxMs: 150,
+  spring: {
+    /** No overshoot. Presses releasing, panels arriving, calendar snaps. */
+    snappy: {
+      stiffness: 800,
+      damping: 57,
+      durationMs: 240,
+      easing:
+        'linear(0, 0.021, 0.072, 0.141, 0.218, 0.298, 0.377, 0.451, 0.52, 0.583, 0.64, 0.69, 0.735, 0.773, 0.807, 0.836, 0.861, 0.883, 0.901, 0.917, 0.93, 0.941, 0.951, 0.959, 0.965, 0.971, 0.976, 0.98, 0.983, 0.986, 0.988, 1)',
+      fallback: 'cubic-bezier(0.2, 0.15, 0.2, 1)',
+    },
+    /** No overshoot, gentler. Sheets, the slot becoming the summary bar. */
+    smooth: {
+      stiffness: 600,
+      damping: 46,
+      durationMs: 234,
+      easing:
+        'linear(0, 0.015, 0.054, 0.109, 0.174, 0.243, 0.314, 0.384, 0.451, 0.514, 0.573, 0.626, 0.675, 0.719, 0.758, 0.793, 0.823, 0.85, 0.873, 0.893, 0.91, 0.925, 0.937, 0.948, 0.957, 0.965, 0.971, 0.976, 0.981, 0.985, 0.988, 1)',
+      fallback: 'cubic-bezier(0.2, 0.1, 0.25, 1)',
+    },
+    /** 2.9% overshoot. Scale on small elements only: a calendar drop. */
+    bounce: {
+      stiffness: 750,
+      damping: 41,
+      durationMs: 240,
+      easing:
+        'linear(0, 0.02, 0.073, 0.146, 0.233, 0.325, 0.418, 0.508, 0.593, 0.67, 0.739, 0.799, 0.85, 0.894, 0.929, 0.958, 0.98, 0.997, 1.01, 1.019, 1.024, 1.027, 1.029, 1.029, 1.027, 1.025, 1.023, 1.02, 1.018, 1.015, 1.013, 1)',
+      fallback: 'cubic-bezier(0.4, 0.55, 0.1, 1.1)',
+    },
+  },
+} as const;
+
+/** A foreground/background pair held to WCAG AA by the contrast test. */
+export interface ContrastPair {
   name: string;
   foreground: string;
   background: string;
   /** Large text (>=18.66px bold or >=24px) only needs 3:1. */
   largeText?: boolean;
-}> = [
-  { name: 'body on white', foreground: neutral[900], background: '#FFFFFF' },
-  { name: 'body on cream', foreground: neutral[900], background: brand.cream },
-  { name: 'muted on white', foreground: neutral[600], background: '#FFFFFF' },
-  {
-    name: 'white on deep teal',
-    foreground: '#FFFFFF',
-    background: brand.deepTeal,
-  },
-  {
-    name: 'gold on deep teal',
-    foreground: brand.gold,
-    background: brand.deepTeal,
-  },
-  {
-    name: 'deep teal on gold',
-    foreground: brand.deepTeal,
-    background: brand.gold,
-  },
-  {
-    name: 'deep teal on peach',
-    foreground: brand.deepTeal,
-    background: brand.peach,
-  },
-  {
-    name: 'deep teal on coral',
-    foreground: brand.deepTeal,
-    background: brand.coral,
-  },
-  {
-    name: 'deep teal on white',
-    foreground: brand.deepTeal,
-    background: '#FFFFFF',
-  },
-  {
-    name: 'deep teal on cream',
-    foreground: brand.deepTeal,
-    background: brand.cream,
-  },
-  // Status colours are text as often as they are fills: "Active", "+12%",
-  // "Payment failed". Both directions are checked, since badges put white
-  // text on the same colours.
-  ...(Object.entries(status) as Array<[string, string]>).flatMap(
-    ([name, value]) => [
-      {
-        name: `${name} text on white`,
-        foreground: value,
-        background: '#FFFFFF',
-      },
-      {
-        name: `white on ${name} fill`,
-        foreground: '#FFFFFF',
-        background: value,
-      },
-    ]
-  ),
-  // Dark mode: text on the page background, on cards (neutral[900]), and on
-  // borders-as-surfaces (darkBorder), where dark mode puts hover rows.
-  ...[
-    themeSurface.darkBackground,
-    neutral[900],
-    themeSurface.darkBorder,
-  ].flatMap(surface => [
+}
+
+/**
+ * Foreground/background pairs that must meet WCAG AA (4.5:1 for body text).
+ * A contrast test asserts every entry, so a regression fails CI rather than
+ * becoming a future accessibility audit. A function, not a constant: see
+ * "No work at load" at the end of this file.
+ */
+export function contrastPairs(): ReadonlyArray<ContrastPair> {
+  return [
+    { name: 'body on white', foreground: neutral[900], background: '#FFFFFF' },
     {
-      name: `light text on ${surface}`,
-      foreground: neutral[50],
-      background: surface,
+      name: 'body on cream',
+      foreground: neutral[900],
+      background: brand.cream,
+    },
+    { name: 'muted on white', foreground: neutral[600], background: '#FFFFFF' },
+    {
+      name: 'white on deep teal',
+      foreground: '#FFFFFF',
+      background: brand.deepTeal,
     },
     {
-      name: `secondary text on ${surface}`,
-      foreground: themeSurface.darkForegroundSecondary,
-      background: surface,
-    },
-    {
-      name: `muted text on ${surface}`,
-      foreground: themeSurface.darkForegroundMuted,
-      background: surface,
-    },
-    {
-      name: `gold text on ${surface}`,
+      name: 'gold on deep teal',
       foreground: brand.gold,
-      background: surface,
+      background: brand.deepTeal,
     },
+    {
+      name: 'deep teal on gold',
+      foreground: brand.deepTeal,
+      background: brand.gold,
+    },
+    {
+      name: 'deep teal on peach',
+      foreground: brand.deepTeal,
+      background: brand.peach,
+    },
+    {
+      name: 'deep teal on coral',
+      foreground: brand.deepTeal,
+      background: brand.coral,
+    },
+    {
+      name: 'deep teal on white',
+      foreground: brand.deepTeal,
+      background: '#FFFFFF',
+    },
+    {
+      name: 'deep teal on cream',
+      foreground: brand.deepTeal,
+      background: brand.cream,
+    },
+    // Status colours are text as often as they are fills: "Active", "+12%",
+    // "Payment failed". Both directions are checked, since badges put white
+    // text on the same colours.
+    ...(Object.entries(status) as Array<[string, string]>).flatMap(
+      ([name, value]) => [
+        {
+          name: `${name} text on white`,
+          foreground: value,
+          background: '#FFFFFF',
+        },
+        {
+          name: `white on ${name} fill`,
+          foreground: '#FFFFFF',
+          background: value,
+        },
+      ]
+    ),
+    // Dark mode: text on the page background, on cards (neutral[900]), and on
+    // borders-as-surfaces (darkBorder), where dark mode puts hover rows.
+    ...[
+      themeSurface.darkBackground,
+      neutral[900],
+      themeSurface.darkBorder,
+    ].flatMap(surface => [
+      {
+        name: `light text on ${surface}`,
+        foreground: neutral[50],
+        background: surface,
+      },
+      {
+        name: `secondary text on ${surface}`,
+        foreground: themeSurface.darkForegroundSecondary,
+        background: surface,
+      },
+      {
+        name: `muted text on ${surface}`,
+        foreground: themeSurface.darkForegroundMuted,
+        background: surface,
+      },
+      {
+        name: `gold text on ${surface}`,
+        foreground: brand.gold,
+        background: surface,
+      },
+      ...(Object.entries(statusOnDark) as Array<[string, string]>).map(
+        ([name, value]) => ({
+          name: `${name} text on ${surface}`,
+          foreground: value,
+          background: surface,
+        })
+      ),
+    ]),
+    // Themed text on themed surfaces, in both themes: every readable ink
+    // name on every surface name, so a component pairing two of them is
+    // covered whichever it picks. ink-faint is for placeholders and
+    // decoration only, and is not held to body-text contrast.
+    ...(['light', 'dark'] as const).flatMap(theme =>
+      (
+        (
+          [
+            'ink-strong',
+            'ink-deep',
+            'ink-brand',
+            'ink',
+            'ink-soft',
+            'ink-muted',
+            'ink-gold',
+            'ink-success',
+            'ink-warning',
+            'ink-error',
+            'ink-info',
+          ] as const
+        ).flatMap(ink =>
+          (
+            [
+              'canvas',
+              'surface',
+              'surface-muted',
+              'surface-sunken',
+              'surface-raised',
+              'surface-strong',
+            ] as const
+          ).map((surface): [Themed, Themed] => [ink, surface])
+        ) as Array<[Themed, Themed]>
+      ).map(([ink, surface]) => ({
+        name: `${theme}: ${ink} on ${surface}`,
+        foreground: themed()[ink][theme],
+        background: themed()[surface][theme],
+      }))
+    ),
     ...(Object.entries(statusOnDark) as Array<[string, string]>).map(
       ([name, value]) => ({
-        name: `${name} text on ${surface}`,
-        foreground: value,
-        background: surface,
+        name: `dark text on dark-mode ${name} fill`,
+        foreground: themeSurface.darkBackground,
+        background: value,
       })
     ),
-  ]),
-  // Themed text on themed surfaces, in both themes. Muted text is held only
-  // on the two lightest surfaces: on gray-100 and gray-200 it was already
-  // below 4.5:1 in light (4.39 and 3.90), and the light values must not move.
-  ...(['light', 'dark'] as const).flatMap(theme =>
-    (
-      [
-        ...(['ink-strong', 'ink-deep', 'ink', 'ink-soft'] as const).flatMap(
-          ink =>
-            (
-              [
-                'surface',
-                'surface-muted',
-                'surface-sunken',
-                'surface-strong',
-              ] as const
-            ).map((surface): [Themed, Themed] => [ink, surface])
-        ),
-        ['ink-muted', 'surface'],
-        ['ink-muted', 'surface-muted'],
-      ] as Array<[Themed, Themed]>
-    ).map(([ink, surface]) => ({
-      name: `${theme}: ${ink} on ${surface}`,
-      foreground: themed[ink][theme],
-      background: themed[surface][theme],
-    }))
-  ),
-  ...(Object.entries(statusOnDark) as Array<[string, string]>).map(
-    ([name, value]) => ({
-      name: `dark text on dark-mode ${name} fill`,
-      foreground: themeSurface.darkBackground,
-      background: value,
-    })
-  ),
-];
+  ];
+}
+
+/**
+ * `share` of `colour` composited over `under`, as a browser blends a
+ * translucent surface: per sRGB channel, before any blur.
+ */
+function composite(colour: string, under: string, share: number): string {
+  const channel = (hex: string, i: number) =>
+    parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2]
+    .map(i =>
+      Math.round(channel(colour, i) * share + channel(under, i) * (1 - share))
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')
+    .toUpperCase()}`;
+}
+
+/**
+ * Gold on ink's contrast pairs (#155): every text role on every surface in
+ * both themes, status text on its tint, text on glass at its worst, text on
+ * the gold button and the ink button, and the focus ring.
+ *
+ * `inkFaint` is left out on purpose: it is for placeholders and decoration,
+ * never for text a person has to read. `inkMuted` is left off glass, which
+ * the spec forbids it.
+ */
+export function paletteContrastPairs(): ReadonlyArray<ContrastPair> {
+  const themes = ['dark', 'light'] as const;
+  const surfaces = ['canvas', 'sunken', 'surface', 'raised'] as const;
+  const statuses = ['success', 'warning', 'error', 'info'] as const;
+  return [
+    ...themes.flatMap(theme =>
+      surfaces.flatMap(surface =>
+        (['inkStrong', 'ink', 'inkSoft', 'inkMuted', 'gold'] as const).map(
+          role => ({
+            name: `${theme}: ${role} on ${surface}`,
+            foreground: palette[theme][role],
+            background: palette[theme][surface],
+          })
+        )
+      )
+    ),
+    // Status text on every surface, and on its own tint, where the body of
+    // the notice (ink and ink-strong) has to read too.
+    ...themes.flatMap(theme =>
+      statuses.flatMap(name => {
+        const { tint, ink } = statusTheme[theme][name];
+        return [
+          ...surfaces.map(surface => ({
+            name: `${theme}: ${name} text on ${surface}`,
+            foreground: ink,
+            background: palette[theme][surface],
+          })),
+          ...([ink, palette[theme].ink, palette[theme].inkStrong] as const).map(
+            (foreground, i) => ({
+              name: `${theme}: ${['status', 'ink', 'inkStrong'][i]} text on the ${name} tint`,
+              foreground,
+              background: tint,
+            })
+          ),
+        ];
+      })
+    ),
+    // Glass, with no credit for the blur: the dark theme's canvas at its
+    // tint over pure white, the light theme's over pure black, the worst a
+    // page could scroll beneath it. And the fallback, at its own tint.
+    ...themes.flatMap(theme =>
+      (
+        [
+          ['glass', material.glass.tint],
+          ['fallback glass', material.fallback.tint],
+        ] as const
+      ).flatMap(([surface, share]) =>
+        (['inkStrong', 'ink'] as const).map(role => ({
+          name: `${theme}: ${role} on ${surface} over ${theme === 'dark' ? 'white' : 'black'}`,
+          foreground: palette[theme][role],
+          background: composite(
+            palette[theme].canvas,
+            theme === 'dark' ? base.white : base.black,
+            share
+          ),
+        }))
+      )
+    ),
+    // Text on the gold button, at each of its stops and pressed.
+    ...(['top', 'bottom', 'hoverTop', 'hoverBottom', 'pressed'] as const).map(
+      stop => ({
+        name: `ink on the gold fill, ${stop}`,
+        foreground: palette.fill.ink,
+        background: palette.fill[stop],
+      })
+    ),
+    // /book's actions and its selected slot: ink-strong with canvas text.
+    ...themes.map(theme => ({
+      name: `${theme}: canvas text on the ink button`,
+      foreground: palette[theme].canvas,
+      background: palette[theme].inkStrong,
+    })),
+    // The focus ring is not text: 3:1 against what it sits on.
+    ...themes.flatMap(theme =>
+      surfaces.map(surface => ({
+        name: `${theme}: focus ring on ${surface}`,
+        foreground: palette.focus[theme],
+        background: palette[theme][surface],
+        largeText: true,
+      }))
+    ),
+  ];
+}
 
 /**
  * Combinations that are visually tempting but fail WCAG AA. Listed so the
@@ -742,46 +1068,9 @@ export const contrastPairs: ReadonlyArray<{
  *   white text. Use deep teal on gradient fills, or place white text only on
  *   deep teal (14.92:1).
  */
-/**
- * Gold on ink's contrast pairs (#155): every text role on every surface in
- * both themes, text on the gold button, and the focus ring. A function, not a
- * constant, so the browser bundles that import tokens.ts can leave it out.
- */
-export function paletteContrastPairs(): typeof contrastPairs {
-  return [
-    ...(['dark', 'light'] as const).flatMap(theme =>
-      (['canvas', 'sunken', 'surface', 'raised'] as const).flatMap(surface =>
-        (['inkStrong', 'ink', 'inkSoft', 'inkMuted', 'gold'] as const).map(
-          role => ({
-            name: `${theme}: ${role} on ${surface}`,
-            foreground: palette[theme][role],
-            background: palette[theme][surface],
-          })
-        )
-      )
-    ),
-    // Text on the gold button, at each of its stops and pressed.
-    ...(['top', 'bottom', 'hoverTop', 'hoverBottom', 'pressed'] as const).map(
-      stop => ({
-        name: `ink on the gold fill, ${stop}`,
-        foreground: palette.fill.ink,
-        background: palette.fill[stop],
-      })
-    ),
-    // The focus ring is not text: 3:1 against what it sits on.
-    ...(['dark', 'light'] as const).flatMap(theme =>
-      (['canvas', 'surface'] as const).map(surface => ({
-        name: `${theme}: focus ring on ${surface}`,
-        foreground: palette.focus[theme],
-        background: palette[theme][surface],
-        largeText: true,
-      }))
-    ),
-  ];
-}
-
 export const prohibitedPairs = [
-  { foreground: '#FFFFFF', background: brand.coral, ratio: 2.57 },
+  // brand.coral, written out (see "No work at load").
+  { foreground: '#FFFFFF', background: '#FF7A5A', ratio: 2.57 },
 ] as const;
 
 /**
@@ -794,45 +1083,53 @@ export const prohibitedPairs = [
  * The names are the ones globals.css already used, so nothing that reads
  * them changed.
  */
-export const cssVariables: Record<string, string> = {
-  '--lumina-gold': brand.gold,
-  '--lumina-coral': brand.coral,
-  '--deep-teal': brand.deepTeal,
-  '--soft-peach': brand.peach,
-  '--cream': brand.cream,
-  '--clarity-blue': accent.clarityBlue,
-  '--sage-green': accent.sageGreen,
-  '--warm-gray': accent.warmGray,
-  '--lavender-mist': accent.lavenderMist,
-  ...Object.fromEntries(
-    Object.entries(status).map(([name, value]) => [`--semantic-${name}`, value])
-  ),
-  ...Object.fromEntries(
-    Object.entries(statusOnDark).map(([name, value]) => [
-      `--semantic-${name}-on-dark`,
-      value,
-    ])
-  ),
-  ...Object.fromEntries(
-    Object.entries(neutral).map(([step, value]) => [`--neutral-${step}`, value])
-  ),
-  '--neutral-950': themeSurface.darkBackground,
-  '--white': base.white,
-  '--chart-blue': chart.blue,
-  ...Object.fromEntries(
-    Object.entries(themeSurface).map(([name, value]) => [
-      `--theme-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`,
-      value,
-    ])
-  ),
-};
+export function cssVariables(): Record<string, string> {
+  return {
+    '--lumina-gold': brand.gold,
+    '--lumina-coral': brand.coral,
+    '--deep-teal': brand.deepTeal,
+    '--soft-peach': brand.peach,
+    '--cream': brand.cream,
+    '--clarity-blue': accent.clarityBlue,
+    '--sage-green': accent.sageGreen,
+    '--warm-gray': accent.warmGray,
+    '--lavender-mist': accent.lavenderMist,
+    ...Object.fromEntries(
+      Object.entries(status).map(([name, value]) => [
+        `--semantic-${name}`,
+        value,
+      ])
+    ),
+    ...Object.fromEntries(
+      Object.entries(statusOnDark).map(([name, value]) => [
+        `--semantic-${name}-on-dark`,
+        value,
+      ])
+    ),
+    ...Object.fromEntries(
+      Object.entries(neutral).map(([step, value]) => [
+        `--neutral-${step}`,
+        value,
+      ])
+    ),
+    '--neutral-950': themeSurface.darkBackground,
+    '--white': base.white,
+    '--chart-blue': chart.blue,
+    ...Object.fromEntries(
+      Object.entries(themeSurface).map(([name, value]) => [
+        `--theme-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`,
+        value,
+      ])
+    ),
+  };
+}
 
 /**
  * `cssVariables` as a stylesheet. Values are lower-cased to match the rest of
  * the CSS; colour hex is case-insensitive.
  */
 export function cssVariablesBlock(selector = ':root'): string {
-  const body = Object.entries(cssVariables)
+  const body = Object.entries(cssVariables())
     .map(([name, value]) => `  ${name}: ${value.toLowerCase()};`)
     .join('\n');
   return `${selector} {\n${body}\n}`;
@@ -843,12 +1140,26 @@ export function cssVariablesBlock(selector = ':root'): string {
  * in the same unlayered file, which is what lets it win.
  */
 export function themedVariablesBlock(theme: 'light' | 'dark'): string {
-  const body = Object.entries(themed)
+  const body = Object.entries(themed())
     .map(([name, value]) => `  --ui-${name}: ${value[theme].toLowerCase()};`)
     .join('\n');
   return `${theme === 'light' ? ':root' : '.dark'} {\n${body}\n}`;
 }
 
+/*
+ * No work at load. Client components import single values from this file
+ * (`brand`, `status`), and the bundler can drop every other export only if
+ * declaring it does nothing: a literal, or a function. One computed constant
+ * (a `.map`, an `Object.fromEntries`, a spread) keeps itself and everything
+ * it reads in every page that imports anything from here, which is how this
+ * whole file once reached /book (#184). Derive values inside a function.
+ * __tests__/design/tokens-tree-shaking.test.ts holds the file to it.
+ *
+ * A property read counts too: it could be a getter, so the minifier keeps
+ * it. Where one value has to repeat another at the top level (a gradient's
+ * stops, the dark status text), it is written out, and
+ * tokens-tree-shaking.test.ts checks each copy against its source.
+ */
 export const tokens = {
   brand,
   accent,
@@ -856,6 +1167,7 @@ export const tokens = {
   status,
   base,
   statusOnDark,
+  statusTheme,
   statusTint,
   chart,
   themeSurface,
@@ -868,6 +1180,8 @@ export const tokens = {
   spacing,
   radii,
   shadows,
+  material,
+  motion,
   contrastPairs,
   cssVariables,
 } as const;

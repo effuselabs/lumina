@@ -17,6 +17,7 @@ import {
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { emailService } from '../../../../../../lib/email/email-service';
+import { salonRecipientsForBooking } from '../../../../../../lib/email/salon-recipients';
 import { AvailabilityCacheInvalidation } from '../../../../../../lib/services/availability-cache-invalidation';
 import { ClientService } from '../../../../../../lib/services/client-service';
 import {
@@ -140,6 +141,7 @@ async function validateBusinessForBooking(businessId: string) {
       select: {
         id: true,
         name: true,
+        slug: true,
         email: true,
         phone: true,
         address: true,
@@ -711,6 +713,43 @@ export async function POST(
     } catch (notificationError) {
       console.error('Failed to send staff notification:', notificationError);
       // Don't fail the booking if notification fails
+    }
+
+    // Tell the salon by email too. The notification row above is only seen
+    // by someone already looking at the dashboard; an owner on the shop floor
+    // finds out about a booking from their inbox.
+    try {
+      const recipients = await salonRecipientsForBooking(
+        params.businessId,
+        validatedData.timeSlot.staffId
+      );
+      await emailService.sendSalonBookingAlert(recipients, {
+        businessId: params.businessId,
+        businessName: business.name,
+        appointmentId: appointment.id,
+        confirmationNumber: appointment.confirmationNumber,
+        clientName: `${booked.firstName} ${booked.lastName}`,
+        clientEmail: booked.email,
+        clientPhone: booked.phone || undefined,
+        serviceName: services.map(s => s.name).join(', '),
+        staffName: staff.displayName,
+        appointmentDate: inBusinessZone(
+          appointment.startTime,
+          business.timezone,
+          DATE_FORMAT
+        ),
+        appointmentTime: inBusinessZone(
+          appointment.startTime,
+          business.timezone,
+          TIME_FORMAT
+        ),
+        price: actualPrice,
+        notes: booked.notes,
+        viewLink: `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/dashboard/${business.slug}/appointments/calendar`,
+      });
+    } catch (salonEmailError) {
+      console.error('Failed to email the salon:', salonEmailError);
+      // Don't fail the booking if email fails
     }
 
     // Log successful booking.

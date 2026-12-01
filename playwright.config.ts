@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_OUTBOX_DIR } from './e2e/support/outbox';
 
 const VISUAL_SPECS = /visual\.spec\.ts$/;
 
@@ -116,6 +117,25 @@ export default defineConfig({
        * anywhere shows up here as a wrong answer rather than a lucky one.
        */
       TZ: 'America/Halifax',
+
+      /*
+       * Every email the app sends lands in a directory the specs read
+       * (e2e/support/outbox.ts), never in Resend. A real inbox would make the
+       * suite flaky for reasons unrelated to the product, and a run must never
+       * email anyone. Deliberately set here rather than in CI, so a local run
+       * cannot send real email either.
+       */
+      EMAIL_TRANSPORT: 'outbox',
+
+      /*
+       * The seeded database already has accounts, so registration is closed
+       * by default (lib/auth/signup-policy.ts). sign-up-loop.spec.ts creates a
+       * fresh owner, as a salon would on a deployment that is open to them.
+       * The visual job sets it to 'false': its sign-up baseline is the page a
+       * closed instance shows.
+       */
+      ALLOW_PUBLIC_SIGNUP: process.env.ALLOW_PUBLIC_SIGNUP ?? 'true',
+      EMAIL_OUTBOX_DIR: E2E_OUTBOX_DIR,
     },
   },
 

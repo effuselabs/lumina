@@ -92,19 +92,19 @@ export function FinancialModelStep({
           />
 
           {modelInfo && (
-            <div className="rounded-lg border border-orange-200 bg-orange-50 p-4">
-              <h3 className="mb-2 font-semibold text-orange-900">
+            <div className="border-line-warning bg-tint-warning rounded-lg border p-4">
+              <h3 className="text-ink-warning mb-2 font-semibold">
                 {modelInfo.title}
               </h3>
-              <p className="mb-3 text-orange-800">{modelInfo.description}</p>
-              <p className="mb-3 text-sm text-orange-700 italic">
+              <p className="text-ink-warning mb-3">{modelInfo.description}</p>
+              <p className="text-ink-warning mb-3 text-sm italic">
                 {modelInfo.example}
               </p>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <h4 className="mb-1 font-medium text-orange-900">Pros:</h4>
-                  <ul className="space-y-1 text-sm text-orange-700">
+                  <h4 className="text-ink-warning mb-1 font-medium">Pros:</h4>
+                  <ul className="text-ink-warning space-y-1 text-sm">
                     {modelInfo.pros.map((pro, index) => (
                       <li key={index}>• {pro}</li>
                     ))}
@@ -112,8 +112,8 @@ export function FinancialModelStep({
                 </div>
 
                 <div>
-                  <h4 className="mb-1 font-medium text-orange-900">Cons:</h4>
-                  <ul className="space-y-1 text-sm text-orange-700">
+                  <h4 className="text-ink-warning mb-1 font-medium">Cons:</h4>
+                  <ul className="text-ink-warning space-y-1 text-sm">
                     {modelInfo.cons.map((con, index) => (
                       <li key={index}>• {con}</li>
                     ))}

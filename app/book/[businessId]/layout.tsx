@@ -1,4 +1,5 @@
 import { PublicBookingLayout } from '@/components/booking/public-booking-layout';
+import { brand } from '@/lib/design/tokens';
 import { getBusinessForPublicBooking } from '@/lib/services/business-service';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -37,7 +38,18 @@ export default async function BookingLayout(props: PublicBookingLayoutProps) {
     const business = await getBusinessForPublicBooking(params.businessId);
 
     return (
-      <PublicBookingLayout business={business}>{children}</PublicBookingLayout>
+      <PublicBookingLayout
+        business={business}
+        brandColors={
+          business.branding?.brandColors ?? {
+            primary: brand.gold,
+            secondary: brand.coral,
+            accent: brand.deepTeal,
+          }
+        }
+      >
+        {children}
+      </PublicBookingLayout>
     );
   } catch (_error) {
     notFound();

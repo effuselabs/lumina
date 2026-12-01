@@ -324,7 +324,7 @@ export function DayView({
                       {
                         'cursor-pointer': isBusinessHours && !hasAppointments,
                         'bg-surface-muted/50': !isBusinessHours,
-                        'border-red-200 bg-red-50': hasConflicts,
+                        'border-line-error bg-tint-error': hasConflicts,
                       }
                     )}
                   >

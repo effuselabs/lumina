@@ -58,6 +58,27 @@ email, so the sign-up and email halves have never been proven.
 [#165](https://github.com/effuselabs/lumina/issues/165) closes that gap, and is
 a launch gate.
 
+**Where #165 stands.** The whole loop is proven on every CI run, from
+nothing: `e2e/sign-up-loop.spec.ts` signs a new owner up, onboards the salon,
+adds a service, books it as a client, reads both emails back from a test
+mailbox (`EMAIL_TRANSPORT=outbox`, `lib/email/provider.ts`), and finds the
+booking on the owner's calendar. What remains is one real delivery on staging,
+which waits on the sending domain
+([#120](https://github.com/effuselabs/lumina/issues/120)).
+
+Writing that spec found that **a salon that signed up could not be booked at
+all**, for four separate reasons, now fixed: its opening hours were saved
+where availability does not read them
+([#193](https://github.com/effuselabs/lumina/issues/193)); nobody in it was
+bookable ([#194](https://github.com/effuselabs/lumina/issues/194): onboarding
+now asks whether the owner takes appointments, and new services go to every
+bookable stylist); a blank business email failed onboarding at its last step;
+and its booking page was a 404, because only the seed ever enabled public
+booking. Separately, queued emails (reminders, and bookings made through
+`AppointmentService`) are never sent, because no worker runs
+([#195](https://github.com/effuselabs/lumina/issues/195)). A salon with more
+than one stylist still depends on invitations, whose email is not sent yet.
+
 ## Phases
 
 | Phase                                    | State                                      | Milestone                                                        |
@@ -82,9 +103,12 @@ launch).
 The gold-on-ink palette is on staging: the dashboard opens dark, gold is the
 only accent, and `/book` follows the client's phone (#185). Tailwind's theme is
 generated from the token layer and its JavaScript config is gone
-([#179](https://github.com/effuselabs/lumina/issues/179)). Still to come in stage 2:
-Inter committed with Fraunces, the material and motion tokens, and keeping gold
-off `/book`.
+([#179](https://github.com/effuselabs/lumina/issues/179)). Inter and Fraunces are
+committed (#199), the material and motion tokens are in (#200), every text role
+is held to AA in both themes, glass included (#201), and status notices no
+longer glare in dark mode (#202). Still to come in stage 2: keeping gold off
+`/book`. The material and motion tokens reach CSS with the stage 3 components
+that use them, since CSS sits at its 28 KB budget.
 
 **Done before it:** stage 0 and stage 1. Analytics' figures are computed
 from the salon's records in its own timezone, and those with nothing behind
@@ -94,18 +118,27 @@ them (utilisation, ratings, targets) are gone
 budgets, unused code, and screenshots at three widths.
 
 **Next — stage 3, components** ([#156](https://github.com/effuselabs/lumina/issues/156)).
-Stage 2's palette costs `/book` about 0.4 KB of JavaScript, because `tokens.ts`
-reaches the browser whole; [#184](https://github.com/effuselabs/lumina/issues/184) fixes that
-before the budget gets tight.
+`/book` no longer downloads `tokens.ts`, and the dashboard downloads only the tokens it
+uses, so stage 2's palette costs `/book` nothing
+([#184](https://github.com/effuselabs/lumina/issues/184)).
 
 **Waiting on Jeremy**, each with what it unblocks:
 
-| Decision or action                                                          | Unblocks                                | Issue                                                   |
-| --------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------- |
-| Move DNS to Cloudflare, verify the domain in Resend, set the key on Railway | Every email, password reset, the launch | [#120](https://github.com/effuselabs/lumina/issues/120) |
-| Create the Sentry project, set `SENTRY_DSN` on Railway                      | Error reporting                         | [#100](https://github.com/effuselabs/lumina/issues/100) |
-| Set up CLA Assistant with the approved text                                 | The CLA pull request                    | [#77](https://github.com/effuselabs/lumina/issues/77)   |
-| Agree the first-release checklist                                           | Phase 7's definition of done            | [#167](https://github.com/effuselabs/lumina/issues/167) |
+| Decision or action                                                                                         | Unblocks                                | Issue                                                   |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------- |
+| Move DNS to Cloudflare, verify the domain in Resend, set the key on Railway; re-seed staging first (below) | Every email, password reset, the launch | [#120](https://github.com/effuselabs/lumina/issues/120) |
+| Create the Sentry project, set `SENTRY_DSN` on Railway                                                     | Error reporting                         | [#100](https://github.com/effuselabs/lumina/issues/100) |
+| Set up CLA Assistant with the approved text                                                                | The CLA pull request                    | [#77](https://github.com/effuselabs/lumina/issues/77)   |
+| Agree the first-release checklist                                                                          | Phase 7's definition of done            | [#167](https://github.com/effuselabs/lumina/issues/167) |
+
+**Before #120 goes live, re-seed staging** (`db:seed:refresh`,
+docs/environments.md). The seed used to give demo stylists and clients real
+mail-provider addresses (keith.white@hotmail.com and the like), and staging
+still holds them; once email sends, a booking or a moved appointment there
+would email those strangers. The seed now uses only reserved domains, and the
+booking spec fails if any other appears. The fixed demo logins use
+`lumina-demo.com`, which is not reserved: if that domain is not ours, they
+should move too.
 
 None of these touches Phase 6. Decided in October 2026: Tailwind 4 moves to
 stage 1, dropping iPhones stuck on iOS 15 or older (#154), and `/book` follows

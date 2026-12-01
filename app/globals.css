@@ -5064,36 +5064,9 @@
     contain: layout style paint;
   }
 
-  /* Font loading states for better UX */
-  .font-loading {
-    font-display: swap;
-    font-variation-settings: 'wght' 400;
-    /* Fallback font metrics to prevent layout shift */
-    size-adjust: 100%;
-    ascent-override: 90%;
-    descent-override: 22%;
-    line-gap-override: 0%;
-  }
-
-  /* Font loaded state */
-  .font-loaded {
-    font-display: auto;
-  }
-
   /* Ensure Inter font loads correctly across all elements */
   * {
     font-family: inherit;
-  }
-
-  /* Preload critical fonts */
-  @font-face {
-    font-family: 'Inter Fallback';
-    src: local('Arial'), local('Helvetica'), local('sans-serif');
-    font-display: swap;
-    size-adjust: 107%;
-    ascent-override: 90%;
-    descent-override: 22%;
-    line-gap-override: 0%;
   }
 }
 

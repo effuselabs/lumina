@@ -9,13 +9,20 @@ import { join, relative } from 'path';
  * identically in light and switch in dark.
  *
  * 506 of these were swept onto the themed names with no change in light mode
- * (docs/PLAN.md, 3f part 3). A class scoped to dark mode (`dark:bg-gray-800`)
+ * (docs/PLAN.md, 3f part 3). The pale status boxes (`bg-red-50` and the
+ * rest) glared on a dark page; they use `bg-tint-error` and its siblings
+ * now (#68). A class scoped to dark mode (`dark:bg-gray-800`)
  * is not counted.
  */
 const ALLOWED: Record<string, { classes: string[]; why: string }> = {
   'components/staff/employment-type-selector.tsx': {
-    classes: ['bg-gray-500'],
-    why: 'a badge with white text, which needs a fixed mid-grey fill',
+    classes: [
+      'bg-gray-500',
+      'bg-blue-50/50',
+      'bg-green-50/50',
+      'bg-purple-50/50',
+    ],
+    why: 'a badge with white text, which needs a fixed mid-grey fill; and the three employment types, which are categories, not statuses, and move to the category hues when staff is rebuilt (5g)',
   },
   'components/appointments/month-view.tsx': {
     classes: ['bg-gray-400'],
@@ -24,7 +31,7 @@ const ALLOWED: Record<string, { classes: string[]; why: string }> = {
 };
 
 const HARDCODED =
-  /(?<![\w:/-])((?:[a-z0-9-]+:)*)(bg-white|bg-gray-\d+|text-gray-\d+|border-gray-\d+|divide-gray-\d+|(?:from|via|to)-gray-\d+|text-deep-teal|text-brand-deepTeal)(?![\w/-])/g;
+  /(?<![\w:/-])((?:[a-z0-9-]+:)*)(bg-(?:green|emerald|red|yellow|amber|orange|blue|purple)-50(?:\/\d+)?|bg-white|bg-gray-\d+|text-gray-\d+|border-gray-\d+|divide-gray-\d+|(?:from|via|to)-gray-\d+|text-deep-teal|text-brand-deepTeal)(?![\w/-])/g;
 
 function tsx(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

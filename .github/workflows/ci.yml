@@ -265,6 +265,9 @@ jobs:
       NEXTAUTH_URL: http://localhost:3000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       E2E_SERVER_COMMAND: npm run start
+      # The sign-up baseline is what a closed instance shows. playwright.config.ts
+      # opens registration for the e2e job, which signs a new owner up.
+      ALLOW_PUBLIC_SIGNUP: 'false'
       HOME: /root
 
     steps:

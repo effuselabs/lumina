@@ -1,4 +1,6 @@
 // Global setup for E2E tests
+import { rm } from 'fs/promises';
+import { E2E_OUTBOX_DIR } from './support/outbox';
 
 async function globalSetup() {
   // eslint-disable-next-line no-console
@@ -10,6 +12,10 @@ async function globalSetup() {
   process.env.NEXTAUTH_URL = 'http://localhost:3000';
 
   try {
+    // Start each run with an empty mailbox, so it does not grow without bound
+    // on a developer's machine. Specs filter by recipient regardless.
+    await rm(E2E_OUTBOX_DIR, { recursive: true, force: true });
+
     // In a real setup, you might:
     // 1. Start test database
     // 2. Run migrations
