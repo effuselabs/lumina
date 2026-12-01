@@ -270,8 +270,8 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
 
       {/* Error Message */}
       {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-4">
-          <p className="text-red-600">{error}</p>
+        <div className="border-line-error bg-tint-error rounded-md border p-4">
+          <p className="text-ink-error">{error}</p>
         </div>
       )}
 

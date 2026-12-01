@@ -291,11 +291,11 @@ export function StaffInviteForm() {
           </div>
 
           {invitation.message && (
-            <div className="rounded-md bg-blue-50 p-3">
-              <h4 className="mb-1 text-sm font-medium text-blue-900">
+            <div className="bg-tint-info rounded-md p-3">
+              <h4 className="text-ink-info mb-1 text-sm font-medium">
                 Personal Message
               </h4>
-              <p className="text-sm text-blue-700">
+              <p className="text-ink-info text-sm">
                 &quot;{invitation.message}&quot;
               </p>
             </div>
@@ -382,8 +382,8 @@ export function StaffInviteForm() {
               />
 
               {form.formState.errors.root && (
-                <div className="rounded-md border border-red-200 bg-red-50 p-3">
-                  <p className="text-sm text-red-600">
+                <div className="border-line-error bg-tint-error rounded-md border p-3">
+                  <p className="text-ink-error text-sm">
                     {form.formState.errors.root.message}
                   </p>
                 </div>

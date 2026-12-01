@@ -100,9 +100,12 @@ launch).
 The gold-on-ink palette is on staging: the dashboard opens dark, gold is the
 only accent, and `/book` follows the client's phone (#185). Tailwind's theme is
 generated from the token layer and its JavaScript config is gone
-([#179](https://github.com/effuselabs/lumina/issues/179)). Still to come in stage 2:
-Inter committed with Fraunces, the material and motion tokens, and keeping gold
-off `/book`.
+([#179](https://github.com/effuselabs/lumina/issues/179)). Inter and Fraunces are
+committed (#199), the material and motion tokens are in (#200), every text role
+is held to AA in both themes, glass included (#201), and status notices no
+longer glare in dark mode (#202). Still to come in stage 2: keeping gold off
+`/book`. The material and motion tokens reach CSS with the stage 3 components
+that use them, since CSS sits at its 28 KB budget.
 
 **Done before it:** stage 0, apart from analytics' made-up figures
 ([#123](https://github.com/effuselabs/lumina/issues/123): computed honestly, or taken out of

@@ -132,20 +132,20 @@ export function AppointmentMoveConfirmation({
           {/* Move Summary */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* From */}
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-              <h4 className="mb-2 font-medium text-red-800">From</h4>
+            <div className="border-line-error bg-tint-error rounded-lg border p-4">
+              <h4 className="text-ink-error mb-2 font-medium">From</h4>
               <div className="space-y-1 text-sm">
                 <div className="flex items-center space-x-2">
-                  <Calendar className="h-4 w-4 text-red-600" />
+                  <Calendar className="text-ink-error h-4 w-4" />
                   <span>{formatDate(fromSlot.startTime)}</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <Clock className="h-4 w-4 text-red-600" />
+                  <Clock className="text-ink-error h-4 w-4" />
                   <span>{formatTime(fromSlot.startTime)}</span>
                 </div>
                 {fromSlot.staffId && (
                   <div className="flex items-center space-x-2">
-                    <User className="h-4 w-4 text-red-600" />
+                    <User className="text-ink-error h-4 w-4" />
                     <span>{appointment.staff.displayName}</span>
                   </div>
                 )}
@@ -153,23 +153,23 @@ export function AppointmentMoveConfirmation({
             </div>
 
             {/* To */}
-            <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-              <h4 className="mb-2 font-medium text-green-800">To</h4>
+            <div className="border-line-success bg-tint-success rounded-lg border p-4">
+              <h4 className="text-ink-success mb-2 font-medium">To</h4>
               <div className="space-y-1 text-sm">
                 <div className="flex items-center space-x-2">
-                  <Calendar className="h-4 w-4 text-green-600" />
+                  <Calendar className="text-ink-success h-4 w-4" />
                   <span>{formatDate(toSlot.startTime)}</span>
                   {isDateChange && (
                     <Badge variant="secondary">Date Change</Badge>
                   )}
                 </div>
                 <div className="flex items-center space-x-2">
-                  <Clock className="h-4 w-4 text-green-600" />
+                  <Clock className="text-ink-success h-4 w-4" />
                   <span>{formatTime(toSlot.startTime)}</span>
                 </div>
                 {toSlot.staffId && (
                   <div className="flex items-center space-x-2">
-                    <User className="h-4 w-4 text-green-600" />
+                    <User className="text-ink-success h-4 w-4" />
                     <span>Staff Member</span>
                     {isStaffChange && (
                       <Badge variant="secondary">Staff Change</Badge>

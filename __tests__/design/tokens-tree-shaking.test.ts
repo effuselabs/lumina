@@ -1,6 +1,15 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import ts from 'typescript';
+import {
+  brand,
+  gradients,
+  material,
+  prohibitedPairs,
+  shadows,
+  statusOnDark,
+  statusTheme,
+} from '@/lib/design/tokens';
 
 /**
  * lib/design/tokens.ts does no work at load (#184).
@@ -27,6 +36,10 @@ const IMPURE = new Set([
   ts.SyntaxKind.BinaryExpression,
   ts.SyntaxKind.PrefixUnaryExpression,
   ts.SyntaxKind.PostfixUnaryExpression,
+  // A property read could be a getter, so the minifier keeps every one it
+  // cannot prove is unused: `themed` once kept 80 of them (#155).
+  ts.SyntaxKind.PropertyAccessExpression,
+  ts.SyntaxKind.ElementAccessExpression,
 ]);
 
 function impurities(node: ts.Node, source: ts.SourceFile): string[] {
@@ -79,6 +92,28 @@ describe('lib/design/tokens.ts', () => {
           'into a function:\n  ' +
           found.join('\n  ')
       );
+    }
+  });
+});
+
+/**
+ * Values written out instead of read from another token, because a top-level
+ * read would stay in every bundle. Each still has to match its source.
+ */
+describe('values written out in tokens.ts', () => {
+  it('match the tokens they copy', () => {
+    expect(gradients.radiant).toBe(
+      `linear-gradient(135deg, ${brand.gold} 0%, ${brand.coral} 100%)`
+    );
+    expect(gradients.radiantReverse).toBe(
+      `linear-gradient(135deg, ${brand.coral} 0%, ${brand.gold} 100%)`
+    );
+    expect(prohibitedPairs[0].background).toBe(brand.coral);
+    expect(material.lit.shadow.light).toBe(shadows.xl);
+    for (const name of Object.keys(statusOnDark) as Array<
+      keyof typeof statusOnDark
+    >) {
+      expect(statusTheme.dark[name].ink).toBe(statusOnDark[name]);
     }
   });
 });

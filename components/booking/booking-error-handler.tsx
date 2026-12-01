@@ -248,17 +248,17 @@ export function BookingErrorHandler({
 
       {/* Suggestions */}
       {errorContent.suggestions && errorContent.suggestions.length > 0 && (
-        <Card className="border-blue-200 bg-blue-50">
+        <Card className="border-line-info bg-tint-info">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm text-blue-900">
+            <CardTitle className="text-ink-info text-sm">
               Suggestions to resolve this issue:
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
-            <ul className="space-y-1 text-sm text-blue-800">
+            <ul className="text-ink-info space-y-1 text-sm">
               {errorContent.suggestions.map((suggestion, index) => (
                 <li key={index} className="flex items-start gap-2">
-                  <span className="mt-0.5 text-blue-600">•</span>
+                  <span className="text-ink-info mt-0.5">•</span>
                   {suggestion}
                 </li>
               ))}
@@ -272,15 +272,15 @@ export function BookingErrorHandler({
         errorContent.showAlternatives &&
         alternativeSlots.length > 0 &&
         onAlternativeSlotSelect && (
-          <Card className="border-green-200 bg-green-50">
+          <Card className="border-line-success bg-tint-success">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm text-green-900">
+              <CardTitle className="text-ink-success flex items-center gap-2 text-sm">
                 <Calendar className="h-4 w-4" />
                 Alternative Time Slots Available
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-              <p className="mb-3 text-sm text-green-800">
+              <p className="text-ink-success mb-3 text-sm">
                 Here are some alternative times that might work for you:
               </p>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -290,7 +290,7 @@ export function BookingErrorHandler({
                     variant="outline"
                     size="sm"
                     onClick={() => onAlternativeSlotSelect(slot)}
-                    className="bg-surface flex flex-col items-start gap-1 border-green-300 p-3 text-left hover:bg-green-100"
+                    className="bg-surface border-line-success hover:bg-tint-success flex flex-col items-start gap-1 p-3 text-left"
                   >
                     <div className="flex items-center gap-2 text-sm font-medium">
                       <Calendar className="h-3 w-3" />
@@ -307,7 +307,7 @@ export function BookingErrorHandler({
                 ))}
               </div>
               {alternativeSlots.length > 6 && (
-                <p className="mt-2 text-xs text-green-700">
+                <p className="text-ink-success mt-2 text-xs">
                   +{alternativeSlots.length - 6} more slots available
                 </p>
               )}
