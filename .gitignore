@@ -16,6 +16,7 @@
 /playwright-report
 /__tests__/coverage
 /e2e-results
+/.email-outbox
 *.lcov
 
 # Next.js

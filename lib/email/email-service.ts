@@ -1,9 +1,11 @@
 import { randomUUID } from 'crypto';
 import { render } from '@react-email/render';
-import { ResendEmailProvider } from './resend-provider';
+import { createEmailProvider } from './provider';
 import BookingConfirmationEmail, {
   type AppointmentNotice,
 } from './templates/booking-confirmation-email';
+import type { SalonRecipient } from './salon-recipients';
+import { templateEngine } from './template-engine';
 import type { EmailMessage, EmailProvider, EmailTemplateType } from './types';
 
 /**
@@ -11,7 +13,8 @@ import type { EmailMessage, EmailProvider, EmailTemplateType } from './types';
  *
  * This used to be a second, independent email stack built on nodemailer/SMTP,
  * running alongside the Resend one in notification-service.ts. It now delegates
- * to the same ResendEmailProvider, so there is a single delivery path.
+ * to the same provider (`createEmailProvider`), so there is a single delivery
+ * path.
  *
  * nodemailer was dropped entirely: it carried a HIGH advisory whose fix
  * (9.0.3) falls outside next-auth's optional peer range (^7 || ^8), so the
@@ -60,6 +63,25 @@ interface BookingEmailData {
   businessId?: string;
 }
 
+/** A new booking, as the salon is told about it. Times already in salon time. */
+interface SalonBookingAlertData {
+  businessId: string;
+  businessName: string;
+  appointmentId: string;
+  confirmationNumber: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone?: string;
+  serviceName: string;
+  staffName: string;
+  appointmentDate: string;
+  appointmentTime: string;
+  price: number;
+  notes?: string;
+  /** Where the salon sees the booking. */
+  viewLink: string;
+}
+
 interface SendBookingConfirmationResult {
   success: boolean;
   messageId?: string;
@@ -80,11 +102,7 @@ class EmailService {
    */
   private get provider(): EmailProvider {
     if (!this.lazyProvider) {
-      this.lazyProvider = new ResendEmailProvider({
-        apiKey: process.env.RESEND_API_KEY || '',
-        fromEmail: process.env.EMAIL_FROM,
-        fromName: process.env.EMAIL_FROM_NAME || 'Lumina',
-      });
+      this.lazyProvider = createEmailProvider();
     }
     return this.lazyProvider;
   }
@@ -93,6 +111,73 @@ class EmailService {
     data: BookingEmailData
   ): Promise<SendBookingConfirmationResult> {
     return this.send(data, { kind: 'confirmed' });
+  }
+
+  /**
+   * Tell the salon a client booked: the stylist booked and every owner, one
+   * email each. Each recipient is attempted even if an earlier one fails, and
+   * the results come back in recipient order.
+   */
+  async sendSalonBookingAlert(
+    recipients: SalonRecipient[],
+    data: SalonBookingAlertData
+  ): Promise<SendBookingConfirmationResult[]> {
+    const results: SendBookingConfirmationResult[] = [];
+
+    for (const recipient of recipients) {
+      try {
+        const rendered = await templateEngine.render('staff_booking_alert', {
+          businessName: data.businessName,
+          staffName: recipient.name,
+          clientName: data.clientName,
+          clientEmail: data.clientEmail,
+          clientPhone: data.clientPhone,
+          serviceName: `${data.serviceName} with ${data.staffName}`,
+          servicePrice: this.formatPrice(data.price),
+          appointmentDate: data.appointmentDate,
+          appointmentTime: data.appointmentTime,
+          specialRequests: data.notes,
+          viewAppointmentLink: data.viewLink,
+        });
+
+        const result = await this.provider.send({
+          id: randomUUID(),
+          businessId: data.businessId,
+          to: recipient.email,
+          from: process.env.EMAIL_FROM || 'noreply@mail.uselumina.app',
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
+          templateType: 'staff_booking_alert',
+          metadata: {
+            appointmentId: data.appointmentId,
+            confirmationNumber: data.confirmationNumber,
+          },
+          priority: 'normal',
+          attemptCount: 0,
+          maxAttempts: 3,
+          scheduledAt: new Date(),
+          createdAt: new Date(),
+        });
+
+        results.push(
+          result.success
+            ? { success: true, messageId: result.messageId }
+            : {
+                success: false,
+                error: result.error ?? 'Email provider reported failure',
+              }
+        );
+      } catch (error) {
+        console.error('Failed to send staff_booking_alert email:', error);
+        results.push({
+          success: false,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+    }
+
+    return results;
   }
 
   /** The appointment moved. `previous` is where it was, in salon time. */

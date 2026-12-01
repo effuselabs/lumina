@@ -6,6 +6,13 @@ import { faker } from '@faker-js/faker';
 import { PrismaClient } from '@prisma/client';
 import { BatchProcessingOptions, ValidationResult } from './types';
 
+/** Domains that can never deliver to a real inbox (RFC 2606). */
+const SEED_EMAIL_DOMAINS = [
+  'example.com',
+  'example.net',
+  'example.org',
+] as const;
+
 export abstract class BaseFactory<T> {
   protected prisma: PrismaClient;
   protected businessId: string;
@@ -101,16 +108,17 @@ export abstract class BaseFactory<T> {
     };
   }
 
+  /**
+   * Only reserved domains (RFC 2606), never real mail providers.
+   *
+   * This used to pick gmail.com, hotmail.com and the like, so the demo salon's
+   * stylists and clients had addresses such as keith.white@hotmail.com — very
+   * likely somebody's real inbox. Staging is seeded, and the app emails
+   * clients when a booking moves and stylists when they are booked, so once
+   * the sending domain is verified (#120) those would have reached strangers.
+   */
   protected generateEmail(firstName: string, lastName: string): string {
-    const domains = [
-      'gmail.com',
-      'yahoo.com',
-      'hotmail.com',
-      'outlook.com',
-      'icloud.com',
-      'aol.com',
-    ];
-    const domain = faker.helpers.arrayElement(domains);
+    const domain = faker.helpers.arrayElement(SEED_EMAIL_DOMAINS);
     const username = `${firstName.toLowerCase()}.${lastName.toLowerCase()}`;
     return `${username}@${domain}`;
   }
