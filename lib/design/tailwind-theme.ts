@@ -271,7 +271,10 @@ export const theme: Theme = {
   },
   // Typography - Inter Font System with CSS Variables
   fontFamily: {
+    // Vietnamese and Latin Extended first: see app/fonts/index.ts.
     sans: [
+      'var(--font-inter-vietnamese)',
+      'var(--font-inter-extended)',
       'var(--font-inter)',
       'Inter',
       '-apple-system',
@@ -291,18 +294,12 @@ export const theme: Theme = {
       'Courier New',
       'monospace',
     ],
-    display: [
-      'var(--font-inter)',
-      'Inter',
-      '-apple-system',
-      'BlinkMacSystemFont',
-      'Segoe UI',
-      'Roboto',
-      'Helvetica Neue',
-      'Arial',
-      'sans-serif',
-    ],
+    // Fraunces, for dashboard h1s and the booking confirmation's date only
+    // (docs/visual-language.md). Never tables, buttons, labels or stats.
+    display: ['var(--font-fraunces)', 'Georgia', 'serif'],
     inter: [
+      'var(--font-inter-vietnamese)',
+      'var(--font-inter-extended)',
       'var(--font-inter)',
       'Inter',
       '-apple-system',

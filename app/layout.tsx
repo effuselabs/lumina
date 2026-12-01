@@ -1,28 +1,9 @@
 import { Providers } from '@/components/providers';
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
 import './globals.css';
 import { palette } from '@/lib/design/tokens';
+import { fontVariables } from './fonts';
 import { initialThemeScript } from '@/lib/theme/initial-theme-script';
-
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap', // Prevent layout shifts
-  variable: '--font-inter',
-  preload: true,
-  fallback: [
-    'system-ui',
-    '-apple-system',
-    'BlinkMacSystemFont',
-    'Segoe UI',
-    'Roboto',
-    'Helvetica Neue',
-    'Arial',
-    'sans-serif',
-  ],
-  // Enable font features for better rendering
-  adjustFontFallback: true,
-});
 
 export const metadata: Metadata = {
   title: {
@@ -81,7 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning className={inter.variable}>
+    <html lang="en" suppressHydrationWarning className={fontVariables}>
       <head>
         {/* The theme, set before the first paint so dark pages never
             flash light: lib/theme/initial-theme.ts */}
@@ -89,7 +70,7 @@ export default function RootLayout({
         <meta name="theme-color" content={palette.dark.canvas} />
         <meta name="color-scheme" content="light dark" />
       </head>
-      <body className={`${inter.className} font-sans antialiased`}>
+      <body className="font-sans antialiased">
         <a
           href="#main-content"
           className="focus:bg-primary focus:text-primary-foreground focus-visible:ring-ring sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:px-4 focus:py-2 focus:shadow-lg focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
