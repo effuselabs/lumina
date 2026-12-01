@@ -55,3 +55,20 @@ describe('no gold text in light mode', () => {
     expect(rule?.[1]).toMatch(/deep-teal/);
   });
 });
+
+/**
+ * Coral as text was 2.57:1 on white (#66). Gold on ink (P2) took coral out of
+ * the interface: `--lumina-coral` now resolves to `ink-gold`, so the classes
+ * that still name coral render gold (bronze in light), which `contrastPairs`
+ * holds to 4.5:1 on every surface in both themes. If coral comes back as a
+ * real colour, this fails and the decision has to be made again.
+ */
+describe('coral as text', () => {
+  it('resolves to ink-gold', () => {
+    const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
+    const declarations = [...css.matchAll(/--lumina-coral:\s*([^;]+);/g)].map(
+      match => match[1].trim()
+    );
+    expect(declarations).toEqual(['var(--ui-ink-gold)']);
+  });
+});

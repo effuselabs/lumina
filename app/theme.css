@@ -108,9 +108,17 @@
   --color-ink-soft: var(--ui-ink-soft);
   --color-ink-muted: var(--ui-ink-muted);
   --color-ink-faint: var(--ui-ink-faint);
+  --color-ink-success: var(--ui-ink-success);
+  --color-ink-warning: var(--ui-ink-warning);
+  --color-ink-error: var(--ui-ink-error);
+  --color-ink-info: var(--ui-ink-info);
   --color-line: var(--ui-line);
   --color-line-strong: var(--ui-line-strong);
   --color-line-soft: var(--ui-line-soft);
+  --color-line-success: var(--ui-line-success);
+  --color-line-warning: var(--ui-line-warning);
+  --color-line-error: var(--ui-line-error);
+  --color-line-info: var(--ui-line-info);
   --color-gold: var(--ui-gold);
   --color-gold-top: var(--ui-gold-top);
   --color-gold-hover: var(--ui-gold-hover-top);
@@ -118,6 +126,10 @@
   --color-gold-border: var(--ui-gold-border);
   --color-gold-ink: var(--ui-gold-ink);
   --color-focus: var(--ui-focus);
+  --color-tint-success: var(--ui-tint-success);
+  --color-tint-warning: var(--ui-tint-warning);
+  --color-tint-error: var(--ui-tint-error);
+  --color-tint-info: var(--ui-tint-info);
   --color-lumina-radiant: var(--lumina-radiant-gradient);
   --color-deep-teal-50: #F0F9FA;
   --color-deep-teal-100: #D9F0F2;
