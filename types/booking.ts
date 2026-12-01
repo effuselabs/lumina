@@ -30,6 +30,8 @@ interface BrandingConfig {
   customDomain?: string;
 }
 
+export type BrandColors = BrandingConfig['brandColors'];
+
 interface BusinessPolicies {
   cancellationPolicy?: string;
   noShowPolicy?: string;

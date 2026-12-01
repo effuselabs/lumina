@@ -93,8 +93,8 @@ const RATCHET: Record<Rule, string[]> = {
     'components/staff/staff-list.tsx',
   ],
   'brand.coral': [
+    'app/book/[businessId]/layout.tsx',
     'components/appointments/appointment-calendar-page-content.tsx',
-    'components/booking/public-booking-layout.tsx',
   ],
 };
 
