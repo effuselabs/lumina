@@ -1,6 +1,11 @@
 import { auth } from '@/auth';
 import { brand } from '@/lib/design/tokens';
 import { prisma } from '@/lib/prisma';
+import {
+  businessHoursRows,
+  weeklyHoursSchema,
+} from '@/lib/services/business-hours';
+import { defaultOperatingHours } from '@/lib/validations/business';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -29,7 +34,7 @@ const businessSchema = z.object({
   requireDeposit: z.boolean().default(false),
   depositAmount: z.number().optional(),
   cancellationPolicy: z.string().optional(),
-  operatingHours: z.any().optional(),
+  operatingHours: weeklyHoursSchema.default(defaultOperatingHours),
   logo: z.string().optional(),
   primaryColor: z.string().default(brand.gold),
 });
@@ -62,33 +67,42 @@ export async function POST(request: NextRequest) {
       counter++;
     }
 
-    // Create the business
-    const business = await prisma.business.create({
-      data: {
-        ...validatedData,
-        slug,
-        // Convert empty strings to null for optional fields
-        email: validatedData.email || null,
-        phone: validatedData.phone || null,
-        website: validatedData.website || null,
-        address: validatedData.address || null,
-        city: validatedData.city || null,
-        state: validatedData.state || null,
-        zipCode: validatedData.zipCode || null,
-        description: validatedData.description || null,
-        cancellationPolicy: validatedData.cancellationPolicy || null,
-        depositAmount: validatedData.depositAmount || null,
-        logo: validatedData.logo || null,
-      },
-    });
+    // The business, its owner and its opening hours, together or not at all.
+    // Hours go in the BusinessHours table because that is what availability
+    // reads; the JSON copy alone left a new salon closed every day (#193).
+    const business = await prisma.$transaction(async tx => {
+      const created = await tx.business.create({
+        data: {
+          ...validatedData,
+          slug,
+          // Convert empty strings to null for optional fields
+          email: validatedData.email || null,
+          phone: validatedData.phone || null,
+          website: validatedData.website || null,
+          address: validatedData.address || null,
+          city: validatedData.city || null,
+          state: validatedData.state || null,
+          zipCode: validatedData.zipCode || null,
+          description: validatedData.description || null,
+          cancellationPolicy: validatedData.cancellationPolicy || null,
+          depositAmount: validatedData.depositAmount || null,
+          logo: validatedData.logo || null,
+        },
+      });
 
-    // Create the business-user relationship with owner role
-    await prisma.businessUser.create({
-      data: {
-        businessId: business.id,
-        userId: session.user.id,
-        role: 'OWNER',
-      },
+      await tx.businessUser.create({
+        data: {
+          businessId: created.id,
+          userId: session.user.id,
+          role: 'OWNER',
+        },
+      });
+
+      await tx.businessHours.createMany({
+        data: businessHoursRows(created.id, validatedData.operatingHours),
+      });
+
+      return created;
     });
 
     return NextResponse.json({ business }, { status: 201 });
