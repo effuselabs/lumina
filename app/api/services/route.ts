@@ -140,29 +140,44 @@ export async function POST(request: NextRequest) {
     // Validate service data
     const validatedData = serviceSchema.parse(serviceData);
 
-    // Create the service
-    const service = await prisma.service.create({
-      data: {
-        ...validatedData,
-        businessId,
-      },
-      include: {
-        staff: {
-          include: {
-            staff: {
-              select: {
-                id: true,
-                displayName: true,
+    // A service nobody performs can never be booked (#194). It goes to every
+    // active stylist here who takes online bookings; for a one-person salon,
+    // the owner.
+    const service = await prisma.$transaction(async tx => {
+      const created = await tx.service.create({
+        data: { ...validatedData, businessId },
+      });
+      const stylists = await tx.staff.findMany({
+        where: { businessId, isActive: true, acceptsOnlineBookings: true },
+        select: { id: true },
+      });
+      await tx.staffService.createMany({
+        data: stylists.map(stylist => ({
+          staffId: stylist.id,
+          serviceId: created.id,
+        })),
+      });
+
+      return tx.service.findUniqueOrThrow({
+        where: { id: created.id },
+        include: {
+          staff: {
+            include: {
+              staff: {
+                select: {
+                  id: true,
+                  displayName: true,
+                },
               },
             },
           },
-        },
-        _count: {
-          select: {
-            appointments: true,
+          _count: {
+            select: {
+              appointments: true,
+            },
           },
         },
-      },
+      });
     });
 
     return NextResponse.json({ service }, { status: 201 });

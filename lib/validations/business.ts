@@ -54,6 +54,9 @@ export const businessOperatingHoursSchema = z.object({
       })
     )
     .optional(),
+  // Whether the owner is bookable on these hours (#194). The form starts it
+  // on; the API defaults it on for a request that leaves it out.
+  ownerTakesAppointments: z.boolean().optional(),
 });
 
 // Complete business profile schema

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -43,6 +44,7 @@ export function OperatingHoursStep({
     resolver: zodResolver(businessOperatingHoursSchema),
     defaultValues: {
       operatingHours: data.operatingHours || defaultOperatingHours,
+      ownerTakesAppointments: data.ownerTakesAppointments ?? true,
     },
   });
 
@@ -137,6 +139,31 @@ export function OperatingHoursStep({
               );
             })}
           </div>
+
+          <FormField
+            control={form.control}
+            name="ownerTakesAppointments"
+            render={({ field }) => (
+              <FormItem className="bg-surface flex flex-row items-center justify-between rounded-lg border p-4">
+                <div className="flex-1 space-y-0.5">
+                  <FormLabel className="cursor-pointer text-base font-medium">
+                    I take appointments myself
+                  </FormLabel>
+                  <FormDescription className="text-ink-soft text-sm">
+                    Clients can book you during these hours, for every service
+                    you add. You can invite stylists later.
+                  </FormDescription>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    className="data-[state=checked]:bg-orange-500"
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
 
           <div className="flex justify-between">
             <Button type="button" variant="outline" onClick={onPrevious}>

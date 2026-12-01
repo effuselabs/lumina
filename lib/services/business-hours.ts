@@ -89,3 +89,33 @@ export function businessHoursRows(
     };
   });
 }
+
+/**
+ * A stylist who works whenever the salon is open: one availability row per
+ * open day. This is how an owner who takes appointments becomes bookable at
+ * the end of onboarding (#194).
+ */
+export function staffAvailabilityForOpenHours(
+  staffId: string,
+  hours: BusinessHoursRow[]
+): Array<{
+  staffId: string;
+  businessId: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}> {
+  return hours.flatMap(day =>
+    day.isClosed || !day.openTime || !day.closeTime
+      ? []
+      : [
+          {
+            staffId,
+            businessId: day.businessId,
+            dayOfWeek: day.dayOfWeek,
+            startTime: day.openTime,
+            endTime: day.closeTime,
+          },
+        ]
+  );
+}

@@ -26,6 +26,12 @@ jest.mock('@/lib/prisma', () => ({
     business: { findUnique: jest.fn(), create: jest.fn() },
     businessUser: { create: jest.fn() },
     businessHours: { createMany: jest.fn() },
+    publicBookingConfig: { create: jest.fn() },
+    // The owner-as-stylist half is covered in
+    // onboarding-owner-takes-bookings.test.ts.
+    user: { findUnique: jest.fn() },
+    staff: { findUnique: jest.fn(), create: jest.fn() },
+    staffAvailability: { createMany: jest.fn() },
   },
 }));
 
@@ -56,6 +62,12 @@ describe('POST /api/business — opening hours', () => {
     asMock(auth).mockResolvedValue({ user: { id: 'owner' } });
     asMock(prisma.business.findUnique).mockResolvedValue(null);
     asMock(prisma.business.create).mockResolvedValue({ id: 'salon' });
+    asMock(prisma.user.findUnique).mockResolvedValue({
+      name: 'Sarah',
+      email: 'sarah@salon.test',
+    });
+    asMock(prisma.staff.findUnique).mockResolvedValue(null);
+    asMock(prisma.staff.create).mockResolvedValue({ id: 'stylist' });
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -144,6 +156,30 @@ describe('POST /api/business — opening hours', () => {
     const { data } = asMock(prisma.businessHours.createMany).mock.calls[0][0];
     expect(data.filter((day: { isClosed: boolean }) => !day.isClosed)).toEqual([
       expect.objectContaining({ dayOfWeek: 1 }),
+    ]);
+  });
+
+  it('accepts a blank business email, as the form sends it', async () => {
+    // Optional on the form, sent as ''. It failed the whole of onboarding,
+    // at the last step, with "Invalid email format".
+    const response = await post({ name: 'Studio Nine', email: '' });
+
+    expect(response.status).toBe(201);
+    expect(asMock(prisma.business.create).mock.calls[0][0].data.email).toBe(
+      null
+    );
+  });
+
+  it('opens the public booking page, unless the owner turned online booking off', async () => {
+    // /book/[businessId] reads PublicBookingConfig, which only the seed ever
+    // created, so every salon that signed up got a 404 there.
+    await post({ name: 'Studio Nine' });
+    await post({ name: 'Studio Ten', onlineBooking: false });
+
+    const calls = asMock(prisma.publicBookingConfig.create).mock.calls;
+    expect(calls.map(([args]) => args.data)).toEqual([
+      { businessId: 'salon', isEnabled: true },
+      { businessId: 'salon', isEnabled: false },
     ]);
   });
 
