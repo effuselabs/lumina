@@ -126,6 +126,15 @@ export default defineConfig({
        * cannot send real email either.
        */
       EMAIL_TRANSPORT: 'outbox',
+
+      /*
+       * The seeded database already has accounts, so registration is closed
+       * by default (lib/auth/signup-policy.ts). sign-up-loop.spec.ts creates a
+       * fresh owner, as a salon would on a deployment that is open to them.
+       * The visual job sets it to 'false': its sign-up baseline is the page a
+       * closed instance shows.
+       */
+      ALLOW_PUBLIC_SIGNUP: process.env.ALLOW_PUBLIC_SIGNUP ?? 'true',
       EMAIL_OUTBOX_DIR: E2E_OUTBOX_DIR,
     },
   },
