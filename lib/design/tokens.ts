@@ -598,6 +598,107 @@ export const shadows = {
   xl: '0 20px 25px -5px rgb(11 43 51 / 0.10), 0 8px 10px -6px rgb(11 43 51 / 0.10)',
 } as const;
 
+/**
+ * Materials by role (docs/visual-language.md, "Materials"). A surface is one
+ * of four, never a mix:
+ *
+ * - **solid**: cards, tables, the calendar, forms, sheets. The approved
+ *   surfaces, with a faint top edge in dark.
+ * - **lit**: menus, popovers, dialogs, toasts, the appointment panel, ⌘K,
+ *   the confirmation ticket. `raised`, a real border, a top highlight and a
+ *   shadow.
+ * - **glass**: the desktop header, the phone tab bar and `/book`'s summary
+ *   bar, and nothing else. At most two on screen (one below 1024px), never
+ *   nested, never animated. Text on it is `ink` or stronger.
+ * - **fallback**: glass when transparency is reduced, contrast increased,
+ *   colours forced, `backdrop-filter` missing, or glass is off on the device.
+ *
+ * Tints are the share of `canvas` in the blend: glass is `canvas` at 80% over
+ * whatever scrolls beneath it. `contrastPairs` proves text on it at that
+ * share over pure white and pure black, with no credit for the blur.
+ */
+export const material = {
+  solid: {
+    edge: { dark: 'inset 0 1px 0 oklch(1 0 0 / 0.04)', light: 'none' },
+  },
+  lit: {
+    highlight: 'inset 0 1px 0 oklch(1 0 0 / 0.12)',
+    shadow: {
+      dark: '0 16px 40px -12px oklch(0 0 0 / 0.55)',
+      /** The light theme keeps the overlay shadow it already had. */
+      light: shadows.xl,
+    },
+  },
+  glass: {
+    tint: 0.8,
+    blur: '16px',
+    /** Below 1024px. */
+    blurCompact: '12px',
+    saturate: '140%',
+    /** The 1px border, as the share of `ink-strong` in it. */
+    border: 0.08,
+    /** A teal rim along the top edge. */
+    rim: 'inset 0 1px 0 oklch(0.95 0.02 200 / 0.1)',
+  },
+  fallback: { tint: 0.97 },
+  /**
+   * The one gold light: static, at the top of the dashboard, sign-in and
+   * onboarding only. Never behind data, never animated.
+   */
+  ambient: {
+    dark: 'radial-gradient(1200px 560px at 15% -10%, oklch(0.86 0.145 88 / 0.07), transparent 60%)',
+    light:
+      'radial-gradient(1200px 560px at 15% -10%, oklch(0.86 0.145 88 / 0.06), transparent 60%)',
+  },
+} as const;
+
+/**
+ * Motion (docs/visual-language.md, "Motion"). Nothing runs longer than
+ * `slow` except the undo countdown, the skeleton and the sign-in sunrise;
+ * under reduced motion, only opacity and colour change, within
+ * `reducedMaxMs`.
+ *
+ * The springs are mass-1 springs from rest to 1, written as CSS `linear()`
+ * with 32 evenly spaced stops over the time each takes to settle within 1%,
+ * the last stop snapped to 1. `fallback` is the closest `cubic-bezier` for
+ * browsers without `linear()`, swapped in under `@supports`.
+ * `__tests__/design/motion.test.ts` derives every stop from the stiffness
+ * and damping, so neither can change without the other.
+ */
+export const motion = {
+  durationMs: { instant: 0, micro: 80, fast: 120, base: 180, slow: 240 },
+  reducedMaxMs: 150,
+  spring: {
+    /** No overshoot. Presses releasing, panels arriving, calendar snaps. */
+    snappy: {
+      stiffness: 800,
+      damping: 57,
+      durationMs: 240,
+      easing:
+        'linear(0, 0.021, 0.072, 0.141, 0.218, 0.298, 0.377, 0.451, 0.52, 0.583, 0.64, 0.69, 0.735, 0.773, 0.807, 0.836, 0.861, 0.883, 0.901, 0.917, 0.93, 0.941, 0.951, 0.959, 0.965, 0.971, 0.976, 0.98, 0.983, 0.986, 0.988, 1)',
+      fallback: 'cubic-bezier(0.2, 0.15, 0.2, 1)',
+    },
+    /** No overshoot, gentler. Sheets, the slot becoming the summary bar. */
+    smooth: {
+      stiffness: 600,
+      damping: 46,
+      durationMs: 234,
+      easing:
+        'linear(0, 0.015, 0.054, 0.109, 0.174, 0.243, 0.314, 0.384, 0.451, 0.514, 0.573, 0.626, 0.675, 0.719, 0.758, 0.793, 0.823, 0.85, 0.873, 0.893, 0.91, 0.925, 0.937, 0.948, 0.957, 0.965, 0.971, 0.976, 0.981, 0.985, 0.988, 1)',
+      fallback: 'cubic-bezier(0.2, 0.1, 0.25, 1)',
+    },
+    /** 2.9% overshoot. Scale on small elements only: a calendar drop. */
+    bounce: {
+      stiffness: 750,
+      damping: 41,
+      durationMs: 240,
+      easing:
+        'linear(0, 0.02, 0.073, 0.146, 0.233, 0.325, 0.418, 0.508, 0.593, 0.67, 0.739, 0.799, 0.85, 0.894, 0.929, 0.958, 0.98, 0.997, 1.01, 1.019, 1.024, 1.027, 1.029, 1.029, 1.027, 1.025, 1.023, 1.02, 1.018, 1.015, 1.013, 1)',
+      fallback: 'cubic-bezier(0.4, 0.55, 0.1, 1.1)',
+    },
+  },
+} as const;
+
 /** A foreground/background pair held to WCAG AA by the contrast test. */
 export interface ContrastPair {
   name: string;
@@ -899,6 +1000,8 @@ export const tokens = {
   spacing,
   radii,
   shadows,
+  material,
+  motion,
   contrastPairs,
   cssVariables,
 } as const;
