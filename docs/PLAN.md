@@ -58,23 +58,26 @@ email, so the sign-up and email halves have never been proven.
 [#165](https://github.com/effuselabs/lumina/issues/165) closes that gap, and is
 a launch gate.
 
-**Where #165 stands.** Both emails are now proven on every run: the client's
-confirmation and a new-booking email to the stylist and owners, which did not
-exist before, read back from a test mailbox (`EMAIL_TRANSPORT=outbox`, see
-`lib/email/provider.ts`). Building the sign-up half showed that **a salon that
-signs up today cannot be booked at all**:
+**Where #165 stands.** The whole loop is proven on every CI run, from
+nothing: `e2e/sign-up-loop.spec.ts` signs a new owner up, onboards the salon,
+adds a service, books it as a client, reads both emails back from a test
+mailbox (`EMAIL_TRANSPORT=outbox`, `lib/email/provider.ts`), and finds the
+booking on the owner's calendar. What remains is one real delivery on staging,
+which waits on the sending domain
+([#120](https://github.com/effuselabs/lumina/issues/120)).
 
-- its opening hours are saved where availability does not read them
-  ([#193](https://github.com/effuselabs/lumina/issues/193));
-- it has no way to make anyone bookable: staff arrive only by an invitation
-  whose email is never sent, and nothing sets a stylist's hours or services
-  ([#194](https://github.com/effuselabs/lumina/issues/194), how is Jeremy's
-  call);
-- separately, queued emails (reminders, and bookings made through
-  `AppointmentService`) are never sent, because no worker runs
-  ([#195](https://github.com/effuselabs/lumina/issues/195)).
-
-The sign-up spec lands once #193 and #194 are fixed.
+Writing that spec found that **a salon that signed up could not be booked at
+all**, for four separate reasons, now fixed: its opening hours were saved
+where availability does not read them
+([#193](https://github.com/effuselabs/lumina/issues/193)); nobody in it was
+bookable ([#194](https://github.com/effuselabs/lumina/issues/194): onboarding
+now asks whether the owner takes appointments, and new services go to every
+bookable stylist); a blank business email failed onboarding at its last step;
+and its booking page was a 404, because only the seed ever enabled public
+booking. Separately, queued emails (reminders, and bookings made through
+`AppointmentService`) are never sent, because no worker runs
+([#195](https://github.com/effuselabs/lumina/issues/195)). A salon with more
+than one stylist still depends on invitations, whose email is not sent yet.
 
 ## Phases
 

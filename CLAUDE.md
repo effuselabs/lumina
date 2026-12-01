@@ -139,9 +139,11 @@ Rebuild deliberately.
   `appointment-service`). Don't chase coverage on presentational components.
 - The definition of done for the first release: owner signs up → creates
   services, staff, hours → client books at `/book/[businessId]` → both parties
-  emailed → appointment on the calendar. `e2e/booking-loop.spec.ts` proves the
-  booking and the calendar today; sign-up, setup and the emails are #165, and
-  until it lands, don't call the loop proven.
+  emailed → appointment on the calendar. `e2e/sign-up-loop.spec.ts` proves all
+  of it from a fresh sign-up, with both emails read from the test outbox
+  (`e2e/support/outbox.ts`); `e2e/booking-loop.spec.ts` covers the booking in
+  depth against seeded data. Real delivery is unproven until #120, so don't
+  call email done before then.
 - Prefer a failing test first, then make it pass.
 
 ## How to know you're done
