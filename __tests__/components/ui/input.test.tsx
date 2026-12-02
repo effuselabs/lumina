@@ -34,7 +34,7 @@ describe('Input Component', () => {
     render(<Input error data-testid="error-input" />);
     const input = screen.getByTestId('error-input');
 
-    expect(input).toHaveClass('border-red-500');
+    expect(input).toHaveClass('border-line-error');
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
@@ -42,7 +42,7 @@ describe('Input Component', () => {
     render(<Input success data-testid="success-input" />);
     const input = screen.getByTestId('success-input');
 
-    expect(input).toHaveClass('border-green-500');
+    expect(input).toHaveClass('border-line-success');
   });
 
   it('handles disabled state correctly', () => {
@@ -51,7 +51,7 @@ describe('Input Component', () => {
 
     expect(input).toBeDisabled();
     expect(input).toHaveAttribute('aria-disabled', 'true');
-    expect(input).toHaveClass('disabled:opacity-50');
+    expect(input).toHaveClass('disabled:opacity-60');
   });
 
   it('supports different input types', () => {

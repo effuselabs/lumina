@@ -140,6 +140,7 @@ function ColorSwatch({ name, value, description, usage }: ColorSwatchProps) {
 // Main content component
 function DesignSystemContent() {
   const [isLoading, setIsLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [_selectedDate, _setSelectedDate] = useState<Date | undefined>(
     new Date()
@@ -154,9 +155,14 @@ function DesignSystemContent() {
     return null;
   }
 
+  // Loading, then the success check, then the label again (#156).
   const handleLoadingDemo = () => {
+    setSaved(false);
     setIsLoading(true);
-    setTimeout(() => setIsLoading(false), 3000);
+    setTimeout(() => {
+      setIsLoading(false);
+      setSaved(true);
+    }, 1500);
   };
 
   return (
@@ -434,23 +440,17 @@ function DesignSystemContent() {
                     </Button>
                   </div>
                   <div className="flex flex-wrap gap-4">
-                    <Button disabled>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Loading...
+                    <Button loading>Saving</Button>
+                    <Button variant="secondary" loading>
+                      Saving
                     </Button>
                     <Button
                       variant="outline"
                       onClick={handleLoadingDemo}
-                      disabled={isLoading}
+                      loading={isLoading}
+                      success={saved}
                     >
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        'Click to Demo Loading'
-                      )}
+                      Save, then see it succeed
                     </Button>
                   </div>
                 </div>

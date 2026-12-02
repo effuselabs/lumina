@@ -13,12 +13,11 @@ const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      'peer ring-offset-background focus-visible:ring-ring h-4 w-4 shrink-0 rounded-sm border-2 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
+      'peer focus-visible:outline-focus h-4 w-4 shrink-0 rounded-sm border-2 transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
       // Theme-aware border and checked state colors
-      'data-[state=checked]:border-brand-deepTeal data-[state=checked]:bg-brand-deepTeal border-neutral-400 data-[state=checked]:text-white',
-      'dark:data-[state=checked]:border-brand-gold dark:data-[state=checked]:bg-brand-gold dark:border-neutral-500 dark:data-[state=checked]:text-neutral-900',
+      'border-ink-faint data-[state=checked]:border-ink-strong data-[state=checked]:bg-ink-strong data-[state=checked]:text-canvas',
       // Enhanced hover states
-      'hover:border-neutral-600 dark:hover:border-neutral-400',
+      'hover:border-ink-muted',
       className
     )}
     {...props}

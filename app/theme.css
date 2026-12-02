@@ -113,16 +113,20 @@
   --color-line-info: var(--ui-line-info);
   --color-gold: var(--ui-gold);
   --color-gold-top: var(--ui-gold-top);
-  --color-gold-hover: var(--ui-gold-hover-top);
+  --color-gold-hover: var(--ui-gold-hover);
+  --color-gold-hover-top: var(--ui-gold-hover-top);
   --color-gold-pressed: var(--ui-gold-pressed);
   --color-gold-border: var(--ui-gold-border);
   --color-gold-ink: var(--ui-gold-ink);
+  --color-gold-shine: var(--ui-gold-shine);
+  --color-gold-shade: var(--ui-gold-shade);
   --color-focus: var(--ui-focus);
   --color-tint-success: var(--ui-tint-success);
   --color-tint-warning: var(--ui-tint-warning);
   --color-tint-error: var(--ui-tint-error);
   --color-tint-info: var(--ui-tint-info);
   --color-lumina-radiant: var(--lumina-radiant-gradient);
+  --color-focus-halo: color-mix(in oklab, var(--ui-focus) var(--focus-halo-share), transparent);
   --color-deep-teal-50: #F0F9FA;
   --color-deep-teal-100: #D9F0F2;
   --color-deep-teal-200: #B3E1E5;
@@ -362,6 +366,8 @@
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+  --animate-appear: appear var(--duration-fast) ease-out 150ms backwards;
+  --animate-draw: draw 200ms var(--ease-snappy) backwards;
   --animate-fade-in: fade-in 0.3s ease-out;
   --animate-slide-in: slide-in 0.3s ease-out;
   --animate-pulse-glow: pulse-glow 2s infinite;
@@ -371,6 +377,23 @@
   --animate-lumina-typing: lumina-typing 1.4s ease-in-out infinite;
   --shadow-lumina: 0 4px 14px 0 rgba(255, 210, 90, 0.15);
   --shadow-lumina-lg: 0 10px 25px 0 rgba(255, 210, 90, 0.2);
+  --shadow-gold-inset: inset 0 1px 0 var(--ui-gold-shine), inset 0 -1px 0 var(--ui-gold-shade);
+  --shadow-lit: var(--lit-shadow);
+  --ease-snappy: var(--ease-snappy);
+  --ease-smooth: var(--ease-smooth);
+  --ease-bounce: var(--ease-bounce);
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
 
   @keyframes fade-in {
     0% {

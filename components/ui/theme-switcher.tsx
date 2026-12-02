@@ -37,7 +37,7 @@ export function ThemeSwitcher({
         onClick={toggleTheme}
         disabled={isTransitioning}
         className={cn(
-          'h-9 w-9 px-0 transition-all duration-200',
+          'h-9 w-9 px-0 transition-colors duration-(--duration-fast)',
           isTransitioning && 'cursor-not-allowed opacity-50',
           className
         )}
@@ -67,7 +67,7 @@ export function ThemeSwitcher({
         onClick={setLightTheme}
         disabled={isTransitioning}
         className={cn(
-          'h-8 px-3 transition-all duration-200',
+          'h-8 px-3 transition-colors duration-(--duration-fast)',
           isLight && 'bg-background shadow-xs',
           isTransitioning && 'cursor-not-allowed opacity-50'
         )}
@@ -84,7 +84,7 @@ export function ThemeSwitcher({
         onClick={setDarkTheme}
         disabled={isTransitioning}
         className={cn(
-          'h-8 px-3 transition-all duration-200',
+          'h-8 px-3 transition-colors duration-(--duration-fast)',
           isDark && 'bg-background shadow-xs',
           isTransitioning && 'cursor-not-allowed opacity-50'
         )}
@@ -101,7 +101,7 @@ export function ThemeSwitcher({
         onClick={setSystemTheme}
         disabled={isTransitioning}
         className={cn(
-          'h-8 px-3 transition-all duration-200',
+          'h-8 px-3 transition-colors duration-(--duration-fast)',
           isSystem && 'bg-background shadow-xs',
           isTransitioning && 'cursor-not-allowed opacity-50'
         )}

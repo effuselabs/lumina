@@ -54,24 +54,9 @@ const RATCHET: Record<Rule, string[]> = {
     'components/booking/service-selection.tsx',
     'components/staff/employment-type-selector.tsx',
     'components/staff/staff-list.tsx',
-    'components/ui/animated-counter.tsx',
-    'components/ui/badge.tsx',
-    'components/ui/button.tsx',
-    'components/ui/card.tsx',
-    'components/ui/input.tsx',
-    'components/ui/progress.tsx',
-    'components/ui/select.tsx',
-    'components/ui/tabs.tsx',
-    'components/ui/textarea.tsx',
-    'components/ui/theme-switcher.tsx',
   ],
-  'hover:scale': ['components/ui/badge.tsx', 'components/ui/button.tsx'],
-  'backdrop-*': [
-    'app/design-system/page.tsx',
-    'app/page.tsx',
-    'components/ui/button.tsx',
-    'components/ui/dialog.tsx',
-  ],
+  'hover:scale': [],
+  'backdrop-*': ['app/design-system/page.tsx', 'app/page.tsx'],
   gradient: [
     'app/design-system/buttons/page.tsx',
     'app/onboarding/page.tsx',
@@ -100,7 +85,10 @@ const ALLOWED: Record<Rule, Record<string, string>> = {
   'transition-all': {},
   'hover:scale': {},
   'backdrop-*': {},
-  gradient: {},
+  gradient: {
+    'components/ui/button.tsx':
+      'the metallic gold button: two stops, top and bottom (visual language)',
+  },
   'brand.coral': {
     'app/design-system/page.tsx': 'shows the brand token itself',
   },

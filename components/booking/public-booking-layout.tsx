@@ -1,31 +1,25 @@
-'use client';
-
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { Card } from '@/components/ui/card';
 import { BrandColors, BusinessInfo } from '@/types/booking';
-import { ArrowLeft, Mail, MapPin, Phone } from 'lucide-react';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import Image from 'next/image';
 import { ReactNode } from 'react';
 
 interface PublicBookingLayoutProps {
   business: BusinessInfo;
   /**
-   * Resolved on the server, Lumina's own as the fallback, so this client
-   * component needs nothing from lib/design/tokens.ts and /book's bundle
-   * carries none of it (#184).
+   * Resolved by the route, ink as the fallback. This layout is a server
+   * component (it has no state or handlers), so none of it, and nothing from
+   * lib/design/tokens.ts, reaches /book's bundle (#184, #156).
    */
   brandColors: BrandColors;
   children: ReactNode;
-  showBackButton?: boolean;
-  onBack?: () => void;
 }
 
 export function PublicBookingLayout({
   business,
   brandColors,
   children,
-  showBackButton = false,
-  onBack,
 }: PublicBookingLayoutProps) {
   return (
     <div
@@ -44,19 +38,6 @@ export function PublicBookingLayout({
       <header className="bg-surface border-b shadow-xs">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between sm:h-20">
-            {/* Back Button */}
-            {showBackButton && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onBack}
-                className="text-ink-soft hover:text-ink-strong flex items-center gap-2"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Back</span>
-              </Button>
-            )}
-
             {/* Business Logo and Name */}
             <div className="flex flex-1 items-center justify-center gap-3 sm:justify-start">
               {business.logo ? (
@@ -289,26 +270,22 @@ function BusinessInfoSidebar({
         <Card className="p-4">
           <div className="grid grid-cols-2 gap-3">
             {business.phone && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2"
-                onClick={() => window.open(`tel:${business.phone}`)}
+              <a
+                href={`tel:${business.phone}`}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
-                <Phone className="h-4 w-4" />
+                <Phone className="h-4 w-4" aria-hidden="true" />
                 Call
-              </Button>
+              </a>
             )}
             {business.email && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2"
-                onClick={() => window.open(`mailto:${business.email}`)}
+              <a
+                href={`mailto:${business.email}`}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
-                <Mail className="h-4 w-4" />
+                <Mail className="h-4 w-4" aria-hidden="true" />
                 Email
-              </Button>
+              </a>
             )}
           </div>
         </Card>

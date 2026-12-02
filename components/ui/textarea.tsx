@@ -1,59 +1,22 @@
 import { cn } from '@/lib/utils';
 import { type VariantProps, cva } from 'class-variance-authority';
 import * as React from 'react';
+import { fieldBase, fieldTone } from './field-styles';
 
-const textareaVariants = cva(
-  [
-    'flex w-full rounded-md border transition-all duration-200 resize-y',
-    'text-sm font-normal',
-    'placeholder:text-neutral-500 dark:placeholder:text-neutral-400',
-    'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
-    'disabled:cursor-not-allowed disabled:opacity-50 disabled:resize-none',
-    // High contrast mode support
-    'contrast-more:border-2',
-    // Reduced motion support
-    'motion-reduce:transition-none',
-  ],
-  {
-    variants: {
-      variant: {
-        default: [
-          'bg-surface',
-          'text-neutral-900 dark:text-neutral-100',
-          'border-neutral-300 dark:border-neutral-700',
-          'hover:border-neutral-400 dark:hover:border-neutral-600',
-          'focus-visible:border-lumina-gold focus-visible:ring-lumina-gold',
-          'disabled:bg-neutral-100 dark:disabled:bg-neutral-800',
-        ],
-        error: [
-          'bg-surface',
-          'text-neutral-900 dark:text-neutral-100',
-          'border-red-500 dark:border-red-400',
-          'hover:border-red-600 dark:hover:border-red-300',
-          'focus-visible:border-red-500 focus-visible:ring-red-500 dark:focus-visible:border-red-400 dark:focus-visible:ring-red-400',
-          'disabled:bg-neutral-100 dark:disabled:bg-neutral-800',
-        ],
-        success: [
-          'bg-surface',
-          'text-neutral-900 dark:text-neutral-100',
-          'border-green-500 dark:border-green-400',
-          'hover:border-green-600 dark:hover:border-green-300',
-          'focus-visible:border-green-500 focus-visible:ring-green-500 dark:focus-visible:border-green-400 dark:focus-visible:ring-green-400',
-          'disabled:bg-neutral-100 dark:disabled:bg-neutral-800',
-        ],
-      },
-      size: {
-        sm: 'min-h-[60px] px-2.5 py-1.5 text-xs',
-        default: 'min-h-[80px] px-3 py-2 text-sm',
-        lg: 'min-h-[120px] px-4 py-3 text-base',
-      },
+const textareaVariants = cva([...fieldBase, 'resize-y disabled:resize-none'], {
+  variants: {
+    variant: fieldTone,
+    size: {
+      sm: 'min-h-[60px] px-2.5 py-1.5 text-xs',
+      default: 'min-h-[80px] px-3 py-2 text-sm',
+      lg: 'min-h-[120px] px-4 py-3 text-base',
     },
-    defaultVariants: {
-      variant: 'default',
-      size: 'default',
-    },
-  }
-);
+  },
+  defaultVariants: {
+    variant: 'default',
+    size: 'default',
+  },
+});
 
 interface TextareaProps
   extends

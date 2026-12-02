@@ -300,8 +300,8 @@ const AnimatedCounter = React.forwardRef<HTMLDivElement, AnimatedCounterProps>(
         <div className="animated-counter-progress bg-surface-strong mt-2 h-1 w-full rounded-full dark:bg-gray-700">
           <div
             className={cn(
-              'h-1 rounded-full transition-all duration-300 ease-out',
-              progressColor || 'bg-lumina-radiant'
+              'ease-smooth h-1 rounded-full transition-[width] duration-(--duration-slow)',
+              progressColor || 'bg-ink-strong'
             )}
             style={{ width: `${progress}%` }}
           />
@@ -370,7 +370,7 @@ const AnimatedCounter = React.forwardRef<HTMLDivElement, AnimatedCounterProps>(
           // Base styles
           'animated-counter',
           'flex flex-col items-center justify-center',
-          'transition-all duration-300 ease-out',
+          'transition-opacity duration-(--duration-base)',
           // Performance optimizations
           'gpu-accelerated optimize-repaint',
           // Animation state
