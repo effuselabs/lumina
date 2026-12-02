@@ -89,7 +89,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 3**                   | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 4**                   | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -99,12 +99,21 @@ launch).
 
 ## Now, next, and waiting
 
-**Now — stage 3, components** ([#156](https://github.com/effuselabs/lumina/issues/156)),
-in two pull requests: the existing primitives rebuilt in place, then the new
-ones. The material and motion tokens reach CSS with the components that use
-them, since CSS sits at its 28 KB budget.
+**Now — stage 4, shell and logo** ([#157](https://github.com/effuselabs/lumina/issues/157)):
+the glass header, the phone tab bar, First Light and the sign-in sunrise.
 
-**Done before it: stage 2, the look** ([#155](https://github.com/effuselabs/lumina/issues/155)).
+**Done before it: stage 3, components** ([#156](https://github.com/effuselabs/lumina/issues/156)),
+in two pull requests. The primitives were rebuilt in place (#205): the
+metallic gold button with its press, loading and success states, one field
+style with a focus halo, Lit menus and dialogs over a plain scrim, and the
+durations, springs and lit shadow emitted to CSS. Then the new ones, each on
+the design-system page, driven by keyboard and checked with axe in
+`e2e/components.spec.ts`: a bottom sheet that drags closed, popover, tooltip,
+toggle group, radio group, collapsible, a toast with undo, and the ⌘K
+palette (`cmdk`). The last blue controls on `/book` went to ink with them.
+The View Transitions hook arrives with the first screen that uses it.
+
+**Stage 2, the look** ([#155](https://github.com/effuselabs/lumina/issues/155)).
 The dashboard opens dark, gold is the only accent, and `/book` follows the
 client's phone (#185) and shows no gold at all: its actions, selected slot and
 focus ring are ink, held by `e2e/book-no-gold.spec.ts`, which reads every
@@ -210,7 +219,7 @@ goes before paint.
 | 0 — Groundwork ✓     | #147 ✓, #150 ✓, #151 ✓, #152 ✓, #123 ✓                                                                           | Dead ends gone; analytics shows real figures                        |
 | 1 — Plumbing ✓       | [#153](https://github.com/effuselabs/lumina/issues/153), [#154](https://github.com/effuselabs/lumina/issues/154) | Corners round, hovers and headings work. Tailwind 4 pixel-identical |
 | 2 — The look ✓       | [#155](https://github.com/effuselabs/lumina/issues/155)                                                          | **Everything turns gold on ink, dark by default**                   |
-| 3 — Components       | [#156](https://github.com/effuselabs/lumina/issues/156)                                                          | New buttons, inputs, sheets, menus, toasts, ⌘K                      |
+| 3 — Components ✓     | [#156](https://github.com/effuselabs/lumina/issues/156)                                                          | New buttons, inputs, sheets, menus, toasts, ⌘K                      |
 | 4 — Shell and logo   | [#157](https://github.com/effuselabs/lumina/issues/157)                                                          | Glass header, phone tab bar, First Light, the sign-in sunrise       |
 | 5a — Public booking  | [#158](https://github.com/effuselabs/lumina/issues/158)                                                          | Three screens, the salon's band, the ticket                         |
 | 5b — Staff booking   | [#159](https://github.com/effuselabs/lumina/issues/159)                                                          | Book a phone-in client from the calendar                            |
@@ -303,8 +312,8 @@ release, so that release goes out through the pipeline and not by hand.
 
 - **Majors, reviewed deliberately:** Next.js 16 and Prisma
   ([#83](https://github.com/effuselabs/lumina/issues/83)) — Next 16 also
-  brings `<ViewTransition>` without experimental React, replacing the hook
-  stage 3 builds; the
+  brings `<ViewTransition>` without experimental React, replacing the
+  View Transitions hook; the
   `postcss` override, once Next stops pinning it
   ([#80](https://github.com/effuselabs/lumina/issues/80)).
 - **Ratchets:** lint rules from warning to error as their counts reach zero —

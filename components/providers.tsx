@@ -4,7 +4,7 @@ import { SessionProvider } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import { ReactNode, useSyncExternalStore } from 'react';
 import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/theme/initial-theme';
-import { Toaster } from 'sonner';
+import { Toaster } from './ui/toaster';
 import { ThemeProvider } from './theme-provider';
 
 interface ProvidersProps {

@@ -6,7 +6,6 @@
   --color-blue-300: #93c5fd;
   --color-blue-500: #3b82f6;
   --color-blue-600: #2563eb;
-  --color-blue-700: #1d4ed8;
   --color-blue-800: #1e40af;
   --color-emerald-50: #ecfdf5;
   --color-emerald-200: #a7f3d0;
@@ -368,6 +367,7 @@
   --radius-lg: 0.75rem;
   --animate-appear: appear var(--duration-fast) ease-out 150ms backwards;
   --animate-draw: draw 200ms var(--ease-snappy) backwards;
+  --animate-drain: drain 6s linear forwards;
   --animate-fade-in: fade-in 0.3s ease-out;
   --animate-slide-in: slide-in 0.3s ease-out;
   --animate-pulse-glow: pulse-glow 2s infinite;
@@ -392,6 +392,12 @@
   @keyframes draw {
     from {
       stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes drain {
+    to {
+      transform: scaleX(0);
     }
   }
 

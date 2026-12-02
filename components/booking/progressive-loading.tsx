@@ -97,7 +97,7 @@ export function ProgressiveLoading({
       <div className="flex items-center justify-center py-8">
         <div className="text-center">
           {networkState.isOnline ? (
-            <Loader2 className="mx-auto h-8 w-8 animate-spin text-blue-500" />
+            <Loader2 className="text-ink-muted mx-auto h-8 w-8 animate-spin" />
           ) : (
             <WifiOff className="text-ink-faint mx-auto h-8 w-8" />
           )}

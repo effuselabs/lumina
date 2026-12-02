@@ -91,7 +91,7 @@ export function BookingLoadingState({
     <div className="space-y-6">
       {/* Loading Header */}
       <div className="text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100">
+        <div className="bg-surface-sunken mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full">
           {content.icon}
         </div>
         <h3 className="text-ink-strong text-lg font-semibold">
@@ -198,7 +198,7 @@ function AvailabilitySkeleton() {
         <CardContent>
           <div className="space-y-4">
             <div className="flex items-center justify-center py-4">
-              <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+              <Loader2 className="text-ink-muted h-6 w-6 animate-spin" />
               <span className="text-ink-soft ml-2 text-sm">
                 Calculating availability...
               </span>
@@ -228,7 +228,7 @@ function BookingCreationSkeleton() {
       <CardContent className="space-y-4">
         <div className="flex items-center justify-center py-8">
           <div className="text-center">
-            <Loader2 className="mx-auto h-8 w-8 animate-spin text-blue-500" />
+            <Loader2 className="text-ink-muted mx-auto h-8 w-8 animate-spin" />
             <p className="text-ink-soft mt-2 text-sm">
               Processing your appointment...
             </p>
@@ -361,11 +361,11 @@ export function MultiStepProgress({
           <div
             className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
               step.status === 'completed'
-                ? 'bg-green-100 text-green-700'
+                ? 'bg-tint-success text-ink-success'
                 : step.status === 'active'
-                  ? 'bg-blue-100 text-blue-700'
+                  ? 'bg-ink-strong text-canvas'
                   : step.status === 'error'
-                    ? 'bg-red-100 text-red-700'
+                    ? 'bg-tint-error text-ink-error'
                     : 'bg-surface-sunken text-ink-muted'
             }`}
           >

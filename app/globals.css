@@ -5055,8 +5055,10 @@
     overflow-x: clip;
     /* Ensure consistent font rendering */
     font-family: var(--font-family-sans);
-    /* Optimize rendering performance */
-    contain: layout style;
+    /* No \`contain\` here: layout containment on the body makes it the
+       containing block for position: fixed, so every dialog, sheet, toast
+       and palette was placed against the whole page rather than the screen,
+       off view once the page had scrolled (#156). */
   }
 
   /* CSS Containment for performance */

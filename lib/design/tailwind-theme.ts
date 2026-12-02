@@ -397,6 +397,8 @@ export const theme: Theme = {
     // Stage 3's button: the spinner arriving, and the success check drawing.
     appear: { from: { opacity: '0' } },
     draw: { from: { 'stroke-dashoffset': '1' } },
+    // The undo toast's countdown line; its length is the toast's duration.
+    drain: { to: { transform: 'scaleX(0)' } },
     'fade-in': {
       '0%': {
         opacity: '0',
@@ -444,6 +446,7 @@ export const theme: Theme = {
     // After 150 ms, so a quick action never flashes a spinner.
     appear: 'appear var(--duration-fast) ease-out 150ms backwards',
     draw: 'draw 200ms var(--ease-snappy) backwards',
+    drain: 'drain 6s linear forwards',
     'fade-in': 'fade-in 0.3s ease-out',
     'slide-in': 'slide-in 0.3s ease-out',
     'pulse-glow': 'pulse-glow 2s infinite',

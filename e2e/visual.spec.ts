@@ -111,6 +111,29 @@ for (const theme of THEMES) {
           }
         );
       });
+
+      // Stage 3's overlays, open: the sheet over the page and the palette
+      // with a group highlighted. The rest of the page is the scrim's.
+      test('bottom sheet and command palette', async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAsOwner(page);
+        await settle(page, '/design-system');
+
+        await page.getByRole('button', { name: 'Open sheet' }).click();
+        const sheet = page.getByRole('dialog', { name: 'Add a walk-in' });
+        await expect(sheet).toBeVisible();
+        await expect(page).toHaveScreenshot(`sheet-${theme}-${size.name}.png`);
+        await page.keyboard.press('Escape');
+        await expect(sheet).toBeHidden();
+
+        await page.keyboard.press('ControlOrMeta+k');
+        await expect(
+          page.getByRole('dialog', { name: 'Search Lumina' })
+        ).toBeVisible();
+        await expect(page).toHaveScreenshot(
+          `command-palette-${theme}-${size.name}.png`
+        );
+      });
     });
   }
 }
