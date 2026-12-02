@@ -21,6 +21,23 @@ async function expectNoViolations(page: Page, include: string) {
 
 const section = '[aria-labelledby="stage-three-heading"]';
 
+/**
+ * On screen, not merely visible: an overlay placed against the page rather
+ * than the viewport is "visible" to Playwright while sitting thousands of
+ * pixels away, which is what the body's layout containment did.
+ */
+async function expectInViewport(page: Page, name: string) {
+  const dialog = page.getByRole('dialog', { name });
+  const height = page.viewportSize()?.height ?? 0;
+  // Polled, because the sheet slides in from below the edge.
+  await expect
+    .poll(async () => {
+      const box = await dialog.boundingBox();
+      return !!box && box.y >= 0 && box.y + box.height <= height + 1;
+    })
+    .toBe(true);
+}
+
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`stage 3 components, ${theme}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -47,6 +64,7 @@ for (const theme of ['light', 'dark'] as const) {
 
       const sheet = page.getByRole('dialog', { name: 'Add a walk-in' });
       await expect(sheet).toBeVisible();
+      await expectInViewport(page, 'Add a walk-in');
       await expect(page.getByLabel('Name')).toBeFocused();
       await expectNoViolations(page, '[role="dialog"]');
 
@@ -66,6 +84,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.keyboard.press('ControlOrMeta+k');
       const palette = page.getByRole('dialog', { name: 'Search Lumina' });
       await expect(palette).toBeVisible();
+      await expectInViewport(page, 'Search Lumina');
       await expect(page.getByRole('combobox')).toBeFocused();
       await expectNoViolations(page, '[role="dialog"]');
 
