@@ -762,7 +762,7 @@ export function StaffTimeSelection({
 
       {/* Selected Slot Summary */}
       {selectedSlot && (
-        <Card className="border-brand-gold/30 from-brand-gold/10 to-brand-coral/10 bg-linear-to-r/srgb">
+        <Card className="border-line-strong bg-surface-sunken">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Clock className="h-5 w-5 text-green-600" />

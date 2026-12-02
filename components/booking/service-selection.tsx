@@ -327,7 +327,7 @@ export function ServiceSelection({
 
       {/* Selected Services Summary */}
       {selectedServices.length > 0 && (
-        <Card className="border-brand-gold/30 from-brand-gold/10 to-brand-coral/10 bg-linear-to-r/srgb">
+        <Card className="border-line-strong bg-surface-sunken">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Check className="h-5 w-5 text-green-600" />
@@ -419,10 +419,10 @@ export function ServiceSelection({
                     key={service.id}
                     className={`transition-all duration-200 hover:shadow-lg ${
                       isSelected
-                        ? 'border-brand-gold from-brand-gold/5 to-brand-coral/5 ring-brand-gold bg-linear-to-br/srgb ring-2'
+                        ? 'border-ink-strong ring-ink-strong ring-2'
                         : isAtMaxLimit
                           ? 'cursor-not-allowed opacity-50'
-                          : 'hover:border-brand-gold/50 cursor-pointer shadow-xs hover:scale-[1.02]'
+                          : 'hover:border-line-strong cursor-pointer shadow-xs hover:scale-[1.02]'
                     }`}
                   >
                     <CardHeader className="pb-3">

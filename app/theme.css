@@ -63,7 +63,7 @@
   --color-yellow-400: #facc15;
   --color-yellow-500: #eab308;
   --color-yellow-800: #854d0e;
-  --color-brand-gold: #FFD25A;
+  --color-brand-gold: var(--lumina-gold);
   --color-brand-coral: #FF7A5A;
   --color-brand-peach: #FFE5B4;
   --color-brand-deepTeal: #0B2B33;

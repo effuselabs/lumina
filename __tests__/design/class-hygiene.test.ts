@@ -80,8 +80,6 @@ const RATCHET: Record<Rule, string[]> = {
     'components/booking/mobile-optimized-booking.tsx',
     'components/booking/optimized-booking-interface.tsx',
     'components/booking/public-booking-layout.tsx',
-    'components/booking/service-selection.tsx',
-    'components/booking/staff-time-selection.tsx',
     'components/clients/client-details-dialog.tsx',
     'components/dashboard/schedule-item.tsx',
     'components/onboarding/steps/address-step.tsx',
@@ -93,7 +91,6 @@ const RATCHET: Record<Rule, string[]> = {
     'components/staff/staff-list.tsx',
   ],
   'brand.coral': [
-    'app/book/[businessId]/layout.tsx',
     'components/appointments/appointment-calendar-page-content.tsx',
   ],
 };

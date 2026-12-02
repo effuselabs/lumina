@@ -1,4 +1,8 @@
-import { cssVariablesBlock, themedVariablesBlock } from './tokens';
+import {
+  bookVariablesBlock,
+  cssVariablesBlock,
+  themedVariablesBlock,
+} from './tokens';
 
 /** The full contents of app/tokens.css. */
 export function tokenStylesheet(): string {
@@ -9,6 +13,8 @@ export function tokenStylesheet(): string {
     themedVariablesBlock('light'),
     '',
     themedVariablesBlock('dark'),
+    '',
+    bookVariablesBlock(),
     '',
   ].join('\n');
 }
