@@ -40,15 +40,15 @@ describe('text on the radiant gradient', () => {
     );
   });
 
-  it.each(['primary', 'premium-glow'] as const)(
-    'the %s Button variant does not use white text',
-    variant => {
-      const classes = buttonVariants({ variant }).split(/\s+/);
-      expect(classes).toContain('bg-lumina-radiant');
-      expect(classes).not.toContain('text-white');
-      expect(classes).toContain('text-primary-foreground');
-    }
-  );
+  it('the primary Button is the gold fill with its own ink, not white', () => {
+    // Stage 3 (#156) rebuilt it on the gold fill tokens; contrastPairs holds
+    // gold-ink on every stop of the fill, pressed included.
+    const classes = buttonVariants({ variant: 'primary' }).split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining(['from-gold-top', 'to-gold', 'text-gold-ink'])
+    );
+    expect(classes).not.toContain('text-white');
+  });
 
   it('no component pairs the gradient with white text in one class list', () => {
     const offenders = ROOTS.flatMap(tsxFiles).flatMap(file => {

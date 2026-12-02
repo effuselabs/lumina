@@ -22,7 +22,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
       ref={ref}
       className={cn(
         // Base card styles
-        'bg-card text-card-foreground rounded-lg border shadow-xs transition-all duration-200',
+        'bg-card text-card-foreground rounded-lg border shadow-xs transition-shadow duration-(--duration-fast)',
         // Default hover effect
         hover === 'none' && 'hover:shadow-md',
         // Variant styles

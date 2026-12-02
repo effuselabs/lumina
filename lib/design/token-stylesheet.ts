@@ -1,6 +1,7 @@
 import {
   bookVariablesBlock,
   cssVariablesBlock,
+  motionVariablesBlock,
   themedVariablesBlock,
 } from './tokens';
 
@@ -15,6 +16,8 @@ export function tokenStylesheet(): string {
     themedVariablesBlock('dark'),
     '',
     bookVariablesBlock(),
+    '',
+    motionVariablesBlock(),
     '',
   ].join('\n');
 }

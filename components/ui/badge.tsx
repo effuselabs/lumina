@@ -3,26 +3,24 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
+/*
+ * A label, not a control: no hover, no glow. Gold is not a badge colour
+ * (at most one gold fill per view, and that is the primary button); the
+ * feature badge carries gold as text instead.
+ */
 const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-all duration-200 ease-in-out focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 hover:scale-105 hover:shadow-md',
+  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold',
   {
     variants: {
       variant: {
-        default:
-          'border-transparent bg-primary text-primary-foreground hover:bg-primary/90 badge-glow-primary',
-        secondary:
-          'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 badge-glow-secondary',
-        destructive:
-          'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80 badge-glow-destructive',
-        outline:
-          'border-2 bg-transparent border-foreground text-foreground hover:bg-foreground hover:text-background hover:shadow-lg',
-        success:
-          'border-transparent bg-success text-success-foreground hover:bg-success/80 badge-glow-success',
-        warning:
-          'border-transparent bg-warning text-warning-foreground hover:bg-warning/80 badge-glow-warning',
-        info: 'border-transparent bg-info text-info-foreground hover:bg-info/80 badge-glow-info',
-        feature:
-          'border-transparent bg-lumina-coral text-primary-foreground hover:bg-lumina-coral/80 badge-glow-lumina-coral',
+        default: 'border-line bg-surface-sunken text-ink-strong',
+        secondary: 'border-transparent bg-ink-strong text-canvas',
+        destructive: 'border-line-error bg-tint-error text-ink-error',
+        outline: 'border-line-strong bg-transparent text-ink-strong',
+        success: 'border-line-success bg-tint-success text-ink-success',
+        warning: 'border-line-warning bg-tint-warning text-ink-warning',
+        info: 'border-line-info bg-tint-info text-ink-info',
+        feature: 'border-line bg-surface-sunken text-ink-gold',
       },
     },
     defaultVariants: {

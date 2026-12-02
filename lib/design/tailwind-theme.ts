@@ -34,6 +34,7 @@ interface Theme {
   keyframes: Record<string, Keyframes>;
   animation: Record<string, string>;
   boxShadow: Record<string, string>;
+  ease: Record<string, string>;
 }
 
 export const theme: Theme = {
@@ -78,6 +79,10 @@ export const theme: Theme = {
     // `bg-surface-muted`, `text-ink-strong`, `border-line`, …
     ...themedTailwindColours(),
     'lumina-radiant': 'var(--lumina-radiant-gradient)',
+    // The focus halo: the ring's colour at --focus-halo-share (focusHalo in
+    // tokens.ts), so it follows the ring to ink on /book.
+    'focus-halo':
+      'color-mix(in oklab, var(--ui-focus) var(--focus-halo-share), transparent)',
     // Secondary Brand Color using CSS Variables
     'deep-teal': {
       DEFAULT: 'var(--deep-teal)',
@@ -389,6 +394,9 @@ export const theme: Theme = {
   },
   // Animation extensions
   keyframes: {
+    // Stage 3's button: the spinner arriving, and the success check drawing.
+    appear: { from: { opacity: '0' } },
+    draw: { from: { 'stroke-dashoffset': '1' } },
     'fade-in': {
       '0%': {
         opacity: '0',
@@ -433,6 +441,9 @@ export const theme: Theme = {
     },
   },
   animation: {
+    // After 150 ms, so a quick action never flashes a spinner.
+    appear: 'appear var(--duration-fast) ease-out 150ms backwards',
+    draw: 'draw 200ms var(--ease-snappy) backwards',
     'fade-in': 'fade-in 0.3s ease-out',
     'slide-in': 'slide-in 0.3s ease-out',
     'pulse-glow': 'pulse-glow 2s infinite',
@@ -445,6 +456,18 @@ export const theme: Theme = {
   boxShadow: {
     lumina: '0 4px 14px 0 rgba(255, 210, 90, 0.15)',
     'lumina-lg': '0 10px 25px 0 rgba(255, 210, 90, 0.2)',
+    // Stage 3 (#156): the gold button's metal edges and the Lit material.
+    // Their colours are --ui-* properties, so /book's
+    // remap (bookThemed) reaches them too.
+    'gold-inset':
+      'inset 0 1px 0 var(--ui-gold-shine), inset 0 -1px 0 var(--ui-gold-shade)',
+    lit: 'var(--lit-shadow)',
+  },
+  // The springs, from motionVariablesBlock in tokens.ts: `ease-snappy`.
+  ease: {
+    snappy: 'var(--ease-snappy)',
+    smooth: 'var(--ease-smooth)',
+    bounce: 'var(--ease-bounce)',
   },
 };
 
@@ -494,6 +517,7 @@ function themeVariables(): Array<[string, string]> {
     ...flatten('--radius', theme.borderRadius),
     ...flatten('--animate', theme.animation),
     ...flatten('--shadow', theme.boxShadow),
+    ...flatten('--ease', theme.ease),
   ];
 }
 

@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { User } from 'lucide-react';
-import { Button } from '../../../components/ui/button';
+import { Button, SUCCESS_HOLD_MS } from '../../../components/ui/button';
 
 describe('Button Component', () => {
   it('renders with default variant and size', () => {
@@ -57,10 +57,10 @@ describe('Button Component', () => {
     render(<Button loading>Loading button</Button>);
     const button = screen.getByRole('button');
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByText('Loading button')).toHaveClass('opacity-70');
-    // Check for loading announcement
+    expect(button).toHaveAttribute('data-state', 'loading');
+    // The label stays in the layout, hidden, so the width holds (#156).
+    expect(screen.getByText('Loading button')).toHaveClass('opacity-0');
     expect(
       screen.getByText('Loading', { selector: '.sr-only' })
     ).toBeInTheDocument();
@@ -76,7 +76,6 @@ describe('Button Component', () => {
     render(<Button disabled>Disabled button</Button>);
     const button = screen.getByRole('button');
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('handles click events', () => {
@@ -137,7 +136,7 @@ describe('Button Component', () => {
 
       const link = screen.getByRole('link', { name: 'Back to dashboard' });
       expect(link).toHaveAttribute('href', '/dashboard');
-      expect(link).toHaveClass('inline-flex', 'border-2');
+      expect(link).toHaveClass('inline-flex', 'border', 'border-line-strong');
       expect(link).toHaveAttribute('data-variant', 'outline');
     });
 
@@ -151,6 +150,48 @@ describe('Button Component', () => {
       const link = screen.getByRole('link', { name: 'New Appointment' });
       expect(link).toContainElement(screen.getByTestId('icon'));
       expect(link).toHaveClass('inline-flex');
+    });
+  });
+
+  it('calls the latest onClick after a re-render', () => {
+    // The memoised Button compared everything but its handlers, so a parent
+    // re-rendering with a new onClick kept calling the first one (#156).
+    const first = jest.fn();
+    const second = jest.fn();
+    const { rerender } = render(<Button onClick={first}>Save</Button>);
+    rerender(<Button onClick={second}>Save</Button>);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+  });
+
+  it('is a plain button unless told otherwise, so it never submits a form', () => {
+    render(<Button>Plain</Button>);
+    expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
+    render(<Button type="submit">Send</Button>);
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute(
+      'type',
+      'submit'
+    );
+  });
+
+  describe('success (#156)', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('draws a check, announces it, then gives the label back', () => {
+      const { rerender } = render(<Button>Save</Button>);
+      rerender(<Button success>Save</Button>);
+      const button = screen.getByRole('button', { name: /save/i });
+      expect(button).toHaveAttribute('data-state', 'success');
+      expect(screen.getByRole('status')).toHaveTextContent('Done');
+
+      act(() => {
+        jest.advanceTimersByTime(SUCCESS_HOLD_MS);
+      });
+      expect(button).not.toHaveAttribute('data-state');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.getByText('Save')).not.toHaveClass('opacity-0');
     });
   });
 });

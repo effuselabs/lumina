@@ -197,6 +197,10 @@ export const palette = {
     border: '#C5953B', // oklch(0.70 0.12 80)
     /** Text on gold. */
     ink: '#111A1D', // oklch(0.21 0.015 220)
+    /** The inset highlight along the button's top edge. */
+    shine: '#FFFFFF73', // oklch(1 0 0 / 0.45)
+    /** The inset shade along its lower edge. */
+    shade: '#B07A2059', // oklch(0.62 0.12 75 / 0.35)
   },
   /** The focus ring: gold on dark, a deeper gold on light. */
   focus: { dark: '#F9CB52', light: '#996516' }, // oklch(0.55 0.11 72)
@@ -301,6 +305,8 @@ export function themed() {
     'gold-pressed': { light: palette.fill.pressed, dark: palette.fill.pressed },
     'gold-border': { light: palette.fill.border, dark: palette.fill.border },
     'gold-ink': { light: palette.fill.ink, dark: palette.fill.ink },
+    'gold-shine': { light: palette.fill.shine, dark: palette.fill.shine },
+    'gold-shade': { light: palette.fill.shade, dark: palette.fill.shade },
     focus: { light: palette.focus.light, dark: palette.focus.dark },
     // Status messages (#68): `bg-tint-error`, `border-line-error`,
     // `text-ink-error`.
@@ -367,7 +373,10 @@ export function themedTailwindColours(): Record<
 > {
   const colours: Record<string, Record<string, string>> = {};
   for (const name of Object.keys(themed())) {
-    const [group, step = 'DEFAULT'] = name.split('-');
+    // Split at the first hyphen only: `gold-hover-top` is gold's
+    // `hover-top`, not a second `hover` that overwrites `gold-hover`.
+    const [group, ...rest] = name.split('-');
+    const step = rest.length ? rest.join('-') : 'DEFAULT';
     colours[group] = { ...colours[group], [step]: `var(--ui-${name})` };
   }
   return colours;
@@ -1043,6 +1052,13 @@ export function paletteContrastPairs(): ReadonlyArray<ContrastPair> {
       foreground: palette[theme].canvas,
       background: palette[theme].inkStrong,
     })),
+    // The destructive button, the same red in both themes: the dark
+    // theme's lighter red holds white text to only 2.8:1 (#156).
+    {
+      name: 'white text on the destructive button',
+      foreground: base.white,
+      background: status.error,
+    },
     // The focus ring is not text: 3:1 against what it sits on.
     ...themes.flatMap(theme =>
       surfaces.map(surface => ({
@@ -1146,6 +1162,48 @@ export function themedVariablesBlock(theme: 'light' | 'dark'): string {
 }
 
 /**
+ * The 4px focus halo around the 2px ring: the ring's colour at this share
+ * (docs/visual-language.md, "Focus"). `ring-focus-halo` in Tailwind.
+ */
+export const focusHalo = { share: { light: 0.18, dark: 0.28 } };
+
+/**
+ * Motion, the focus halo and the Lit material as CSS custom properties, for the components
+ * stage 3 rebuilds (#156): `duration-(--duration-fast)`, `ease-snappy`.
+ * Browsers without `linear()` get each spring's `cubic-bezier` instead.
+ */
+export function motionVariablesBlock(): string {
+  const durations = Object.entries(motion.durationMs).map(
+    ([name, ms]) => `  --duration-${name}: ${ms}ms;`
+  );
+  const springs = Object.entries(motion.spring);
+  // The halo's share, and the Lit material's shadow (menus, dialogs, toasts),
+  // which differ by theme.
+  const themed = (theme: 'light' | 'dark') =>
+    [
+      `  --focus-halo-share: ${Math.round(focusHalo.share[theme] * 100)}%;`,
+      `  --lit-shadow: ${material.lit.highlight}, ${material.lit.shadow[theme]};`,
+    ].join('\n');
+  return [
+    ':root {',
+    ...durations,
+    ...springs.map(([name, spring]) => `  --ease-${name}: ${spring.easing};`),
+    themed('light'),
+    '}',
+    '',
+    `.dark {\n${themed('dark')}\n}`,
+    '',
+    '@supports not (transition-timing-function: linear(0, 1)) {',
+    '  :root {',
+    ...springs.map(
+      ([name, spring]) => `    --ease-${name}: ${spring.fallback};`
+    ),
+    '  }',
+    '}',
+  ].join('\n');
+}
+
+/**
  * Gold never appears on /book (docs/visual-language.md): the booking page is
  * the salon's, so its actions are ink-strong with canvas text, its selected
  * slot is ink-strong, and its focus ring is ink. Each `--ui-*` property gold
@@ -1167,6 +1225,8 @@ export function bookThemed() {
     '--ui-gold-pressed': '--ui-ink-strong',
     '--ui-gold-border': '--ui-ink-strong',
     '--ui-gold-ink': '--ui-canvas',
+    '--ui-gold-shine': '--ui-ink-strong',
+    '--ui-gold-shade': '--ui-ink-strong',
     '--ui-ink-gold': '--ui-ink-strong',
     '--ui-focus': '--ui-ink-strong',
     '--lumina-gold': '--ui-ink-strong',

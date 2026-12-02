@@ -56,37 +56,20 @@ export function EmptyState({
       {/* Content */}
       <div className="mb-6 space-y-2">
         <h3 className="text-foreground text-lg font-medium">{title}</h3>
-        {description && (
-          <p className="text-sm" style={{ color: 'rgba(128, 130, 133, 0.7)' }}>
-            {description}
-          </p>
-        )}
+        {description && <p className="text-ink-muted text-sm">{description}</p>}
       </div>
 
       {/* Action */}
       {action && (
         <div className="flex justify-center">
           {action.href ? (
-            <Button
-              asChild
-              variant={action.variant || 'primary'}
-              className={
-                action.variant === 'primary'
-                  ? 'bg-lumina-radiant text-primary-foreground hover:bg-lumina-radiant-hover'
-                  : undefined
-              }
-            >
+            <Button asChild variant={action.variant || 'primary'}>
               <a href={action.href}>{action.label}</a>
             </Button>
           ) : (
             <Button
               onClick={action.onClick}
               variant={action.variant || 'primary'}
-              className={
-                action.variant === 'primary'
-                  ? 'bg-lumina-radiant text-primary-foreground hover:bg-lumina-radiant-hover'
-                  : undefined
-              }
             >
               {action.label}
             </Button>
