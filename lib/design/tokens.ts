@@ -543,7 +543,6 @@ export const tailwind3Palette = {
     300: '#93c5fd',
     500: '#3b82f6',
     600: '#2563eb',
-    700: '#1d4ed8',
     800: '#1e40af',
   },
   emerald: {

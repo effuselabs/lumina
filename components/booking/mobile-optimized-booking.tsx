@@ -160,7 +160,7 @@ export function MobileOptimizedBooking({
             </div>
             <div className="bg-surface-strong mt-1 h-2 overflow-hidden rounded-full">
               <div
-                className="h-full bg-linear-to-r/srgb from-blue-500 to-blue-600 transition-all duration-300 ease-out"
+                className="bg-ink-strong ease-smooth h-full transition-[width] duration-(--duration-base) motion-reduce:transition-none"
                 style={{ width: `${progressPercentage}%` }}
               />
             </div>
@@ -216,20 +216,14 @@ export function MobileOptimizedBooking({
             {onNext && (
               <Button
                 onClick={onNext}
-                disabled={isNextDisabled || isLoading}
-                className="h-12 flex-1 bg-linear-to-r/srgb from-blue-500 to-blue-600 text-base font-medium hover:from-blue-600 hover:to-blue-700"
+                disabled={isNextDisabled}
+                loading={isLoading}
+                className="h-12 flex-1 text-base"
               >
-                {isLoading ? (
-                  <div className="flex items-center gap-2">
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    <span>Processing...</span>
-                  </div>
-                ) : (
-                  // Always "Continue": the final step owns its own
-                  // Confirm button, so the shell is passed no
-                  // `onNext` there and this never renders on it.
-                  <span>Continue</span>
-                )}
+                {/* Always "Continue": the final step owns its own Confirm
+                    button, so the shell is passed no `onNext` there and
+                    this never renders on it. */}
+                Continue
               </Button>
             )}
           </div>

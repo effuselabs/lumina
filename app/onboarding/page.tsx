@@ -16,7 +16,6 @@ import {
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Toaster } from 'sonner';
 
 export default function OnboardingPage() {
   const { data: session, status } = useSession();
@@ -64,8 +63,6 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-screen bg-linear-to-br/srgb from-orange-50 via-yellow-50 to-orange-100">
-      <Toaster position="top-right" />
-
       {/* Header */}
       <div className="border-line bg-surface border-b">
         <div className="mx-auto max-w-4xl px-4 py-6">

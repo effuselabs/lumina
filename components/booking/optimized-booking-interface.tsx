@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { usePerformanceMonitor } from '@/lib/performance-hooks';
 import { useBookingPerformance } from '@/lib/performance-monitoring';
 import { BusinessInfo } from '@/types/booking';
@@ -310,12 +311,9 @@ export function OptimizedBookingInterface({
               <p className="text-ink text-sm">
                 We lost track of your booking details. Please start again.
               </p>
-              <button
-                onClick={handleNewBooking}
-                className="mt-4 rounded-lg bg-blue-600 px-6 py-2 text-sm font-medium text-white hover:bg-blue-700"
-              >
+              <Button onClick={handleNewBooking} className="mt-4">
                 Start over
-              </button>
+              </Button>
             </div>
           );
         }
@@ -406,7 +404,7 @@ export function OptimizedBookingInterface({
             </div>
             <div className="bg-surface-strong mt-2 h-2 overflow-hidden rounded-full">
               <div
-                className="h-full bg-linear-to-r/srgb from-blue-500 to-blue-600 transition-all duration-300"
+                className="bg-ink-strong ease-smooth h-full transition-[width] duration-(--duration-base) motion-reduce:transition-none"
                 style={{
                   width: `${((bookingState.currentStep + 1) / BOOKING_STEPS.length) * 100}%`,
                 }}
@@ -437,24 +435,24 @@ export function OptimizedBookingInterface({
             <div className="mt-8 flex items-center justify-between">
               <div>
                 {bookingState.currentStep > 0 && (
-                  <button
+                  <Button
+                    variant="outline"
                     onClick={handleBack}
                     disabled={bookingState.isLoading}
-                    className="border-line-strong text-ink hover:bg-surface-muted flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-50"
                   >
                     ← Back
-                  </button>
+                  </Button>
                 )}
               </div>
 
               <div>
-                <button
+                <Button
                   onClick={handleNext}
-                  disabled={isNextDisabled() || bookingState.isLoading}
-                  className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                  disabled={isNextDisabled()}
+                  loading={bookingState.isLoading}
                 >
-                  {bookingState.isLoading ? 'Loading...' : 'Continue →'}
-                </button>
+                  Continue →
+                </Button>
               </div>
             </div>
           )}

@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { TestimonialCard } from '../../components/ui/testimonial-card';
+import { StageThreeComponents } from './stage-three-components';
 
 // Theme Toggle Component
 function ThemeToggle() {
@@ -737,6 +738,8 @@ function DesignSystemContent() {
             </Card>
           </div>
         </section>
+
+        <StageThreeComponents />
 
         {/* Enhanced StatCard Components */}
         <section>

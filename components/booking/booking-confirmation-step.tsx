@@ -436,7 +436,7 @@ export function BookingConfirmationStep({
               </div>
 
               <div className="flex items-start space-x-3">
-                <Calendar className="mt-0.5 h-5 w-5 text-blue-600" />
+                <Calendar className="text-ink-muted mt-0.5 h-5 w-5" />
                 <div>
                   <p className="font-medium">Add to Calendar</p>
                   <p className="text-ink-soft text-sm">
