@@ -1,7 +1,18 @@
 import { PublicBookingError } from '@/lib/errors/public-booking-error';
 import { prisma } from '@/lib/prisma';
 import { BusinessInfo, PublicBookingErrorType } from '@/types/booking';
-import { brand } from '@/lib/design/tokens';
+import { bookBrandFallback } from '@/lib/design/tokens';
+import { z } from 'zod';
+
+/** What a salon may have stored as its booking colours; any part may be missing. */
+const storedBrandColors = z
+  .object({
+    primary: z.string().min(1),
+    secondary: z.string().min(1),
+    accent: z.string().min(1),
+  })
+  .partial()
+  .catch({});
 
 export async function getBusinessForPublicBooking(
   businessId: string
@@ -55,15 +66,10 @@ export async function getBusinessForPublicBooking(
       branding: business.publicBookingConfig.brandColors
         ? {
             brandColors: {
-              primary:
-                (business.publicBookingConfig.brandColors as any)?.primary ||
-                brand.gold,
-              secondary:
-                (business.publicBookingConfig.brandColors as any)?.secondary ||
-                brand.coral,
-              accent:
-                (business.publicBookingConfig.brandColors as any)?.accent ||
-                brand.deepTeal,
+              ...bookBrandFallback,
+              ...storedBrandColors.parse(
+                business.publicBookingConfig.brandColors
+              ),
             },
             customDomain:
               business.publicBookingConfig.customDomain || undefined,

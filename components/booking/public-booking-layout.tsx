@@ -29,6 +29,8 @@ export function PublicBookingLayout({
 }: PublicBookingLayoutProps) {
   return (
     <div
+      // Takes gold off the page: see bookThemed in lib/design/tokens.ts.
+      data-book
       className="from-surface-muted to-surface-sunken min-h-screen bg-linear-to-br/srgb"
       style={
         {
@@ -69,7 +71,7 @@ export function PublicBookingLayout({
                 </div>
               ) : (
                 <div
-                  className="flex h-10 w-10 items-center justify-center rounded-lg text-lg font-bold text-white sm:h-12 sm:w-12"
+                  className="text-canvas flex h-10 w-10 items-center justify-center rounded-lg text-lg font-bold sm:h-12 sm:w-12"
                   style={{ backgroundColor: brandColors.primary }}
                 >
                   {business.name.charAt(0).toUpperCase()}

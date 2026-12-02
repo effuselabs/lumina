@@ -89,7 +89,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 2**                   | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 3**                   | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -99,28 +99,28 @@ launch).
 
 ## Now, next, and waiting
 
-**Now — Phase 6, stage 2, the look** ([#155](https://github.com/effuselabs/lumina/issues/155)).
-The gold-on-ink palette is on staging: the dashboard opens dark, gold is the
-only accent, and `/book` follows the client's phone (#185). Tailwind's theme is
-generated from the token layer and its JavaScript config is gone
-([#179](https://github.com/effuselabs/lumina/issues/179)). Inter and Fraunces are
-committed (#199), the material and motion tokens are in (#200), every text role
-is held to AA in both themes, glass included (#201), and status notices no
-longer glare in dark mode (#202). Still to come in stage 2: keeping gold off
-`/book`. The material and motion tokens reach CSS with the stage 3 components
-that use them, since CSS sits at its 28 KB budget.
+**Now — stage 3, components** ([#156](https://github.com/effuselabs/lumina/issues/156)),
+in two pull requests: the existing primitives rebuilt in place, then the new
+ones. The material and motion tokens reach CSS with the components that use
+them, since CSS sits at its 28 KB budget.
 
-**Done before it:** stage 0 and stage 1. Analytics' figures are computed
+**Done before it: stage 2, the look** ([#155](https://github.com/effuselabs/lumina/issues/155)).
+The dashboard opens dark, gold is the only accent, and `/book` follows the
+client's phone (#185) and shows no gold at all: its actions, selected slot and
+focus ring are ink, held by `e2e/book-no-gold.spec.ts`, which reads every
+colour the page paints in both themes. Tailwind's theme is generated from the
+token layer ([#179](https://github.com/effuselabs/lumina/issues/179)); Inter
+and Fraunces are committed (#199), the material and motion tokens are in
+(#200), every text role is held to AA in both themes, glass included (#201),
+and status notices no longer glare in dark mode (#202). `/book` no longer
+downloads `tokens.ts` ([#184](https://github.com/effuselabs/lumina/issues/184)).
+
+Stage 0 and stage 1 before that. Analytics' figures are computed
 from the salon's records in its own timezone, and those with nothing behind
 them (utilisation, ratings, targets) are gone
 ([#123](https://github.com/effuselabs/lumina/issues/123)). The guardrails are in CI
 ([#152](https://github.com/effuselabs/lumina/issues/152)): the class-hygiene ratchet, size
 budgets, unused code, and screenshots at three widths.
-
-**Next — stage 3, components** ([#156](https://github.com/effuselabs/lumina/issues/156)).
-`/book` no longer downloads `tokens.ts`, and the dashboard downloads only the tokens it
-uses, so stage 2's palette costs `/book` nothing
-([#184](https://github.com/effuselabs/lumina/issues/184)).
 
 **Waiting on Jeremy**, each with what it unblocks:
 
@@ -209,7 +209,7 @@ goes before paint.
 | -------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | 0 — Groundwork ✓     | #147 ✓, #150 ✓, #151 ✓, #152 ✓, #123 ✓                                                                           | Dead ends gone; analytics shows real figures                        |
 | 1 — Plumbing ✓       | [#153](https://github.com/effuselabs/lumina/issues/153), [#154](https://github.com/effuselabs/lumina/issues/154) | Corners round, hovers and headings work. Tailwind 4 pixel-identical |
-| 2 — The look         | [#155](https://github.com/effuselabs/lumina/issues/155)                                                          | **Everything turns gold on ink, dark by default**                   |
+| 2 — The look ✓       | [#155](https://github.com/effuselabs/lumina/issues/155)                                                          | **Everything turns gold on ink, dark by default**                   |
 | 3 — Components       | [#156](https://github.com/effuselabs/lumina/issues/156)                                                          | New buttons, inputs, sheets, menus, toasts, ⌘K                      |
 | 4 — Shell and logo   | [#157](https://github.com/effuselabs/lumina/issues/157)                                                          | Glass header, phone tab bar, First Light, the sign-in sunrise       |
 | 5a — Public booking  | [#158](https://github.com/effuselabs/lumina/issues/158)                                                          | Three screens, the salon's band, the ticket                         |

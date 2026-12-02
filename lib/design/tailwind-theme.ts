@@ -45,7 +45,9 @@ export const theme: Theme = {
     // Canonical brand values, imported from lib/design/tokens.ts.
     // Use these (`bg-brand-gold`, `text-brand-deepTeal`) in new work.
     brand: {
-      gold: brand.gold,
+      // Through the property, not the hex, so /book can take gold off the
+      // page (bookThemed in tokens.ts); elsewhere --lumina-gold is brand.gold.
+      gold: 'var(--lumina-gold)',
       coral: brand.coral,
       peach: brand.peach,
       deepTeal: brand.deepTeal,

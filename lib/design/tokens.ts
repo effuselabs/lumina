@@ -1145,6 +1145,52 @@ export function themedVariablesBlock(theme: 'light' | 'dark'): string {
   return `${theme === 'light' ? ':root' : '.dark'} {\n${body}\n}`;
 }
 
+/**
+ * Gold never appears on /book (docs/visual-language.md): the booking page is
+ * the salon's, so its actions are ink-strong with canvas text, its selected
+ * slot is ink-strong, and its focus ring is ink. Each `--ui-*` property gold
+ * reaches the page through, and the brand gold itself, is pointed at the ink
+ * it becomes there, in whichever theme the client's phone is in.
+ *
+ * Applied on `:root` rather than the page's own wrapper because the
+ * properties derived from these in globals.css (`--color-primary`,
+ * `--color-interactive-focus`, the button gradient) are resolved where they
+ * are declared, on `:root`, and a redefinition lower down would not reach
+ * them. `e2e/book-no-gold.spec.ts` reads every painted colour to hold it.
+ */
+export function bookThemed() {
+  return {
+    '--ui-gold': '--ui-ink-strong',
+    '--ui-gold-top': '--ui-ink-strong',
+    '--ui-gold-hover': '--ui-ink',
+    '--ui-gold-hover-top': '--ui-ink',
+    '--ui-gold-pressed': '--ui-ink-strong',
+    '--ui-gold-border': '--ui-ink-strong',
+    '--ui-gold-ink': '--ui-canvas',
+    '--ui-ink-gold': '--ui-ink-strong',
+    '--ui-focus': '--ui-ink-strong',
+    '--lumina-gold': '--ui-ink-strong',
+  } as const;
+}
+
+/**
+ * The booking page's colours for a salon that has chosen none: ink, never
+ * Lumina's gold. Stage 5a replaces these with the salon's preset (P4).
+ */
+export const bookBrandFallback = {
+  primary: 'var(--ui-ink-strong)',
+  secondary: 'var(--ui-ink)',
+  accent: 'var(--ui-ink-strong)',
+} as const;
+
+export function bookVariablesBlock(): string {
+  const body = Object.entries(bookThemed())
+    .map(([name, to]) => `  ${name}: var(${to});`)
+    .join('\n');
+  // `data-book` is the marker PublicBookingLayout puts on the page.
+  return `:root:has([data-book]) {\n${body}\n}`;
+}
+
 /*
  * No work at load. Client components import single values from this file
  * (`brand`, `status`), and the bundler can drop every other export only if

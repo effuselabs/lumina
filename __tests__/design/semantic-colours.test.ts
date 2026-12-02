@@ -3,6 +3,8 @@ import { join } from 'path';
 import postcss, { type Rule } from 'postcss';
 import { theme } from '@/lib/design/tailwind-theme';
 import {
+  bookThemed,
+  cssVariables,
   palette,
   statusTheme,
   themed as themedColours,
@@ -81,7 +83,32 @@ describe('themed colours', () => {
         rules.push(rule);
       }
     });
-    expect(rules.map(rule => rule.selector)).toEqual([':root', '.dark']);
+    // The third takes gold off /book (bookThemed), in either theme.
+    expect(rules.map(rule => rule.selector)).toEqual([
+      ':root',
+      '.dark',
+      ':root:has([data-book])',
+    ]);
     expect(rules.every(rule => rule.parent?.type === 'root')).toBe(true);
+  });
+});
+
+describe('/book without gold', () => {
+  const remap: Record<string, string> = bookThemed();
+  const ui = Object.keys(themed).map(name => `--ui-${name}`);
+
+  it('takes every gold role and the focus ring to ink', () => {
+    const gold = ui.filter(name => /gold|focus/.test(name));
+    expect(gold.filter(name => !(name in remap))).toEqual([]);
+  });
+
+  it('names only properties that exist, and points them at ink', () => {
+    const defined = new Set([...ui, ...Object.keys(cssVariables())]);
+    expect(Object.keys(remap).filter(name => !defined.has(name))).toEqual([]);
+    expect(
+      Object.values(remap).filter(
+        name => !/^--ui-(ink|ink-strong|canvas)$/.test(name)
+      )
+    ).toEqual([]);
   });
 });
