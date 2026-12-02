@@ -120,7 +120,14 @@ function goldOnPage(page: Page): Promise<string[]> {
 /** Check the page as it stands, then again with a keyboard focus ring on it. */
 async function expectNoGold(page: Page, step: string): Promise<void> {
   expect(await goldOnPage(page), `gold on /book, ${step}`).toEqual([]);
-  await page.keyboard.press('Tab');
+  // Safari's Tab skips buttons and links unless Option is held, so on WebKit
+  // a plain Tab can leave focus nowhere and the ring check proves nothing.
+  const webkit = page.context().browser()?.browserType().name() === 'webkit';
+  await page.keyboard.press(webkit ? 'Alt+Tab' : 'Tab');
+  expect(
+    await page.evaluate(() => document.activeElement !== document.body),
+    `something has keyboard focus, ${step}`
+  ).toBe(true);
   expect(
     await goldOnPage(page),
     `gold on /book, ${step}, focus ring showing`
