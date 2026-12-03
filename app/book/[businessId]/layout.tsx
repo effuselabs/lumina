@@ -20,6 +20,12 @@ export async function generateMetadata(props: {
       title: `Book Appointment - ${business.name}`,
       description: `Book your appointment online with ${business.name}. Easy, fast, and convenient scheduling.`,
       robots: 'index, follow',
+      // A salon's booking link is the salon's: shared, it previews with the
+      // salon's logo or with none, never Lumina's (docs/visual-language.md).
+      openGraph: {
+        title: business.name,
+        images: business.logo ? [business.logo] : [],
+      },
     };
   } catch (_error) {
     return {

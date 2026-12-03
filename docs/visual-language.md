@@ -103,6 +103,11 @@ The thick round-ended stroke from the first concept is retired (Jeremy,
 every size. Large compositions draw the same idea wider: the horizon runs off
 the frame or fades at both ends, never stopping on a rounded cap.
 
+The geometry lives once, in `lib/brand/first-light.ts`. The app draws it with
+`components/brand/first-light.tsx`; the favicon, the home-screen icon and the
+social preview are generated from it by `npm run brand:assets`, and a test
+fails if a committed file drifts from the generator.
+
 ## Motion
 
 - **Durations:** instant 0, micro 80, fast 120, base 180, slow 240 ms.

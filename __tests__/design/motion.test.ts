@@ -105,3 +105,18 @@ describe('durations', () => {
     expect(motion.reducedMaxMs).toBeLessThanOrEqual(150);
   });
 });
+
+describe('the sign-in sunrise', () => {
+  const { horizonMs, sunMs, revealFromMs, revealStepMs, withinMs } =
+    motion.sunrise;
+
+  it('is the only motion past the ceiling, and done within 800 ms', () => {
+    expect(withinMs).toBe(800);
+    expect(horizonMs + sunMs).toBeLessThanOrEqual(withinMs);
+  });
+
+  it("has the form's four pieces in place before it ends", () => {
+    const lastStarts = revealFromMs + 3 * revealStepMs;
+    expect(lastStarts + motion.durationMs.fast).toBeLessThanOrEqual(withinMs);
+  });
+});

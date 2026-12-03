@@ -40,7 +40,9 @@ export function PublicBookingLayout({
           <div className="flex h-16 items-center justify-between sm:h-20">
             {/* Business Logo and Name */}
             <div className="flex flex-1 items-center justify-center gap-3 sm:justify-start">
-              {business.logo ? (
+              {/* A salon without a logo shows its name alone, never a
+                  placeholder tile (docs/visual-language.md, "Booking page"). */}
+              {business.logo && (
                 <div className="bg-surface-sunken relative h-10 w-10 overflow-hidden rounded-lg sm:h-12 sm:w-12">
                   <Image
                     src={business.logo}
@@ -49,13 +51,6 @@ export function PublicBookingLayout({
                     className="object-cover"
                     sizes="(max-width: 640px) 40px, 48px"
                   />
-                </div>
-              ) : (
-                <div
-                  className="text-canvas flex h-10 w-10 items-center justify-center rounded-lg text-lg font-bold sm:h-12 sm:w-12"
-                  style={{ backgroundColor: brandColors.primary }}
-                >
-                  {business.name.charAt(0).toUpperCase()}
                 </div>
               )}
               <div>

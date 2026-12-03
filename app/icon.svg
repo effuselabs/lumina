@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<style>.horizon{fill:#111A1D}@media (prefers-color-scheme:dark){.horizon{fill:#F0F4F6}}</style>
+<defs><linearGradient id="fl-sun" x1="0" y1="13.5" x2="0" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F9CB52"/><stop offset="1" stop-color="#EDB333"/></linearGradient></defs>
+<path d="M8.5 21A7.5 7.5 0 0 1 23.5 21Z" fill="url(#fl-sun)"/>
+<rect class="horizon" x="3" y="22" width="26" height="2"/>
+</svg>

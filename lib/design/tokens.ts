@@ -748,6 +748,17 @@ export const material = {
 } as const;
 
 /**
+ * First Light, Lumina's mark (docs/visual-language.md, "The mark"): the sun's
+ * vertical gold gradient, the same in both themes. Its horizon is
+ * `inkStrong` in whichever theme it sits on. The geometry is in
+ * lib/brand/first-light.ts.
+ */
+export const mark = {
+  sunTop: '#F9CB52', // oklch(0.86 0.145 88)
+  sunBottom: '#EDB333', // oklch(0.80 0.15 82)
+} as const;
+
+/**
  * Motion (docs/visual-language.md, "Motion"). Nothing runs longer than
  * `slow` except the undo countdown, the skeleton and the sign-in sunrise;
  * under reduced motion, only opacity and colour change, within
@@ -763,6 +774,19 @@ export const material = {
 export const motion = {
   durationMs: { instant: 0, micro: 80, fast: 120, base: 180, slow: 240 },
   reducedMaxMs: 150,
+  /**
+   * The one brand moment, on sign-in: the horizon draws out from its centre,
+   * then the sun rises through it on `smooth`, while the form fades in a
+   * piece at a time. Once per page load, finished within `withinMs`; the
+   * only motion allowed past `slow`. Under reduced motion none of it plays.
+   */
+  sunrise: {
+    horizonMs: 240,
+    sunMs: 520,
+    revealFromMs: 160,
+    revealStepMs: 35,
+    withinMs: 800,
+  },
   spring: {
     /** No overshoot. Presses releasing, panels arriving, calendar snaps. */
     snappy: {
@@ -1129,6 +1153,8 @@ export function cssVariables(): Record<string, string> {
     '--neutral-950': themeSurface.darkBackground,
     '--white': base.white,
     '--chart-blue': chart.blue,
+    '--mark-sun-top': mark.sunTop,
+    '--mark-sun-bottom': mark.sunBottom,
     ...Object.fromEntries(
       Object.entries(themeSurface).map(([name, value]) => [
         `--theme-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`,
@@ -1285,6 +1311,7 @@ export const tokens = {
   radii,
   shadows,
   material,
+  mark,
   motion,
   contrastPairs,
   cssVariables,

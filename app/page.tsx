@@ -1,3 +1,4 @@
+import { FirstLight } from '@/components/brand/first-light';
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
@@ -65,9 +66,7 @@ export default async function HomePage() {
           >
             {/* Enhanced Logo */}
             <div className="flex items-center gap-3">
-              <div className="nav-logo-enhanced flex h-10 w-10 items-center justify-center rounded-xl">
-                <Sparkles className="h-6 w-6 text-white" />
-              </div>
+              <FirstLight size={44} />
               <div className="flex flex-col">
                 <span className="text-ink-brand text-xl font-bold tracking-tight">
                   Lumina
@@ -709,9 +708,7 @@ export default async function HomePage() {
             {/* Enhanced Brand Section */}
             <div className="lg:col-span-2">
               <div className="mb-6 flex items-center gap-3">
-                <div className="bg-lumina-radiant flex h-10 w-10 items-center justify-center rounded-xl shadow-lg">
-                  <Sparkles className="h-6 w-6 text-white" />
-                </div>
+                <FirstLight size={44} className="text-white" />
                 <div>
                   <span className="text-2xl font-bold">Lumina</span>
                   <div className="footer-text-secondary text-sm font-medium">

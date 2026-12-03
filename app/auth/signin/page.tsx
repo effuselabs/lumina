@@ -1,4 +1,5 @@
 import { SignInForm } from '@/components/auth/signin-form';
+import { FirstLight } from '@/components/brand/first-light';
 import { ClientOnly } from '@/components/ui/client-only';
 import { Loader2 } from 'lucide-react';
 
@@ -11,6 +12,13 @@ export default function SignInPage() {
   return (
     <div className="bg-surface-muted flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md">
+        {/* The one brand moment: the sun rises as the page loads, once. */}
+        <FirstLight
+          size={96}
+          rising
+          label="Lumina"
+          className="mx-auto -mt-6 mb-1 block"
+        />
         <div className="bg-surface rounded-lg p-8 shadow-lg">
           <ClientOnly
             fallback={
