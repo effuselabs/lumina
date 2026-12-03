@@ -12,11 +12,9 @@
  */
 import { sun } from '../brand/first-light';
 import {
-  accent,
   brand,
   motion,
   radii,
-  scales,
   status,
   tailwind3Palette,
   themedTailwindColours,
@@ -45,177 +43,25 @@ export const theme: Theme = {
     // Tailwind 3's values for the default-palette shades still in use,
     // so the upgrade to Tailwind 4 changes no colour (#154).
     ...tailwind3Palette,
-    // Canonical brand values, imported from lib/design/tokens.ts.
-    // Use these (`bg-brand-gold`, `text-brand-deepTeal`) in new work.
-    brand: {
-      // Through the property, not the hex, so /book can take gold off the
-      // page (bookThemed in tokens.ts); elsewhere --lumina-gold is brand.gold.
-      gold: 'var(--lumina-gold)',
-      coral: brand.coral,
-      peach: brand.peach,
-      deepTeal: brand.deepTeal,
-      cream: brand.cream,
-      clarityBlue: accent.clarityBlue,
-      sageGreen: accent.sageGreen,
-      lavenderMist: accent.lavenderMist,
-      warmGray: accent.warmGray,
-      success: status.success,
-      warning: status.warning,
-      error: status.error,
-      info: status.info,
-    },
-    // Primary Lumina Colors - Using CSS Variables
-    lumina: {
-      gold: 'var(--lumina-gold)',
-      coral: 'var(--lumina-coral)',
-      orange: 'var(--lumina-coral)', // Alias for coral
-      peach: brand.peach,
-      dark: 'var(--neutral-900)',
-      gray: 'var(--neutral-600)',
-    },
-    // Direct color mappings for easier usage
+    // The destructive button's red, one value in both themes.
+    brand: { error: status.error },
+    // The old accents, kept only while the screens that use them stand: the
+    // legacy inventory (#212) names the stage that retires each.
     'lumina-gold': 'var(--lumina-gold)',
     'lumina-coral': 'var(--lumina-coral)',
+    'lumina-orange': 'var(--lumina-coral)',
     'lumina-peach': brand.peach,
     // Theme-aware: light and dark values from `themed` in tokens.ts.
     // `bg-surface-muted`, `text-ink-strong`, `border-line`, …
     ...themedTailwindColours(),
     'lumina-radiant': 'var(--lumina-radiant-gradient)',
+    // The home page's deep teal band, until stage 5h (#210).
+    'deep-teal': 'var(--deep-teal)',
     // The focus halo: the ring's colour at --focus-halo-share (focusHalo in
     // tokens.ts), so it follows the ring to ink on /book.
     'focus-halo':
       'color-mix(in oklab, var(--ui-focus) var(--focus-halo-share), transparent)',
-    // Secondary Brand Color using CSS Variables
-    'deep-teal': {
-      DEFAULT: 'var(--deep-teal)',
-      50: scales.deepTeal[50],
-      100: scales.deepTeal[100],
-      200: scales.deepTeal[200],
-      300: scales.deepTeal[300],
-      400: scales.deepTeal[400],
-      500: scales.deepTeal[500],
-      600: scales.deepTeal[600],
-      700: scales.deepTeal[700],
-      800: 'var(--deep-teal)',
-      900: scales.deepTeal[900],
-    },
-    // Tertiary Colors using CSS Variables
-    'clarity-blue': {
-      DEFAULT: 'var(--clarity-blue)',
-      50: scales.clarityBlue[50],
-      100: scales.clarityBlue[100],
-      200: scales.clarityBlue[200],
-      300: scales.clarityBlue[300],
-      400: scales.clarityBlue[400],
-      500: 'var(--clarity-blue)',
-      600: scales.clarityBlue[600],
-      700: scales.clarityBlue[700],
-    },
-    'soft-peach': {
-      DEFAULT: brand.peach,
-      50: scales.softPeach[50],
-      100: scales.softPeach[100],
-      200: scales.softPeach[200],
-      300: scales.softPeach[300],
-      400: scales.softPeach[400],
-      500: brand.peach,
-      600: scales.softPeach[600],
-      700: scales.softPeach[700],
-    },
-    // Complementary Colors using CSS Variables
-    'sage-green': {
-      DEFAULT: 'var(--sage-green)',
-      50: scales.sageGreen[50],
-      100: scales.sageGreen[100],
-      200: scales.sageGreen[200],
-      300: scales.sageGreen[300],
-      400: scales.sageGreen[400],
-      500: 'var(--sage-green)',
-      600: scales.sageGreen[600],
-      700: scales.sageGreen[700],
-      800: scales.sageGreen[800],
-      900: scales.sageGreen[900],
-    },
-    'warm-gray': {
-      DEFAULT: 'var(--warm-gray)',
-      50: scales.warmGray[50],
-      100: scales.warmGray[100],
-      200: scales.warmGray[200],
-      300: scales.warmGray[300],
-      400: scales.warmGray[400],
-      500: 'var(--warm-gray)',
-      600: scales.warmGray[600],
-      700: scales.warmGray[700],
-      800: scales.warmGray[800],
-      900: scales.warmGray[900],
-    },
-    'lavender-mist': {
-      DEFAULT: 'var(--lavender-mist)',
-      50: scales.lavenderMist[50],
-      100: scales.lavenderMist[100],
-      200: scales.lavenderMist[200],
-      300: scales.lavenderMist[300],
-      400: scales.lavenderMist[400],
-      500: 'var(--lavender-mist)',
-      600: scales.lavenderMist[600],
-      700: scales.lavenderMist[700],
-      800: scales.lavenderMist[800],
-      900: scales.lavenderMist[900],
-    },
-    cream: {
-      DEFAULT: 'var(--cream)',
-      50: scales.cream[50],
-      100: scales.cream[100],
-      200: 'var(--cream)',
-      300: scales.cream[300],
-      400: scales.cream[400],
-      500: scales.cream[500],
-      600: scales.cream[600],
-      700: scales.cream[700],
-      800: scales.cream[800],
-      900: scales.cream[900],
-    },
-    // Enhanced Semantic Colors using CSS Variables
-    success: {
-      DEFAULT: 'var(--color-success)',
-      50: 'var(--color-success-background)',
-      100: 'var(--color-success-background)',
-      500: 'var(--color-success)',
-      600: 'var(--semantic-success)',
-      700: scales.success[700],
-      800: scales.success[800],
-      foreground: 'var(--color-success-foreground)',
-    },
-    warning: {
-      DEFAULT: 'var(--color-warning)',
-      50: 'var(--color-warning-background)',
-      100: 'var(--color-warning-background)',
-      500: 'var(--color-warning)',
-      600: 'var(--semantic-warning)',
-      700: scales.warning[700],
-      800: scales.warning[800],
-      foreground: 'var(--color-warning-foreground)',
-    },
-    error: {
-      DEFAULT: 'var(--color-error)',
-      50: 'var(--color-error-background)',
-      100: 'var(--color-error-background)',
-      500: 'var(--color-error)',
-      600: 'var(--semantic-error)',
-      700: scales.error[700],
-      800: scales.error[800],
-      foreground: 'var(--color-error-foreground)',
-    },
-    info: {
-      DEFAULT: 'var(--color-info)',
-      50: 'var(--color-info-background)',
-      100: 'var(--color-info-background)',
-      500: 'var(--color-info)',
-      600: 'var(--semantic-info)',
-      700: scales.info[700],
-      800: scales.info[800],
-      foreground: 'var(--color-info-foreground)',
-    },
+    success: 'var(--color-success)',
     // Neutral Colors using CSS Variables
     neutral: {
       50: 'var(--neutral-50)',
@@ -240,10 +86,6 @@ export const theme: Theme = {
       DEFAULT: 'var(--color-primary)',
       foreground: 'var(--color-primary-foreground)',
     },
-    secondary: {
-      DEFAULT: 'var(--color-secondary)',
-      foreground: 'var(--color-secondary-foreground)',
-    },
     destructive: {
       DEFAULT: 'var(--color-error)',
       foreground: 'var(--color-error-foreground)',
@@ -252,24 +94,12 @@ export const theme: Theme = {
       DEFAULT: 'var(--color-background-muted)',
       foreground: 'var(--color-foreground-muted)',
     },
-    accent: {
-      DEFAULT: 'var(--color-primary)',
-      foreground: 'var(--color-primary-foreground)',
-    },
-    popover: {
-      DEFAULT: 'var(--color-surface)',
-      foreground: 'var(--color-foreground)',
-    },
     card: {
       DEFAULT: 'var(--color-surface)',
       foreground: 'var(--color-foreground)',
     },
     // Text color variants for proper inheritance
-    'text-primary': 'var(--color-text-primary)',
     'text-secondary': 'var(--color-text-secondary)',
-    'text-muted': 'var(--color-text-muted)',
-    'text-disabled': 'var(--color-text-disabled)',
-    'text-inverse': 'var(--color-text-inverse)',
   },
   // Lumina Radiant Gradient using CSS Variables
   backgroundImage: {
