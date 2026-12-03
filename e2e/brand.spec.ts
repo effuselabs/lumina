@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seededBusiness } from './support/seeded-business';
 
 /*
  * First Light on the page and in the files other software fetches (#157).
@@ -24,7 +25,8 @@ test.describe('the brand files', () => {
     page,
   }) => {
     await page.goto('/auth/signin');
-    const head = page.locator('head');
+    // Not only <head>: Next may stream metadata in after the body starts.
+    const head = page.locator('html');
     await expect(
       head.locator('link[rel="icon"][href^="/icon.svg"]')
     ).toHaveCount(1);
@@ -35,6 +37,19 @@ test.describe('the brand files', () => {
       head.locator('meta[property="og:image"][content*="/opengraph-image.png"]')
     ).toHaveCount(1);
   });
+});
+
+test("a salon's booking link never previews with Lumina's image", async ({
+  page,
+}) => {
+  const business = await seededBusiness();
+  await page.goto(`/book/${business.id}`);
+  await expect(
+    page.locator('meta[property="og:title"]').first()
+  ).toHaveAttribute('content', business.name);
+  await expect(
+    page.locator('meta[property="og:image"][content*="/opengraph-image.png"]')
+  ).toHaveCount(0);
 });
 
 test.describe('the sign-in sunrise', () => {
