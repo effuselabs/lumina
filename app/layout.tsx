@@ -79,9 +79,7 @@ export default function RootLayout({
         </a>
         <Providers>
           <div id="root" className="min-h-screen">
-            <main id="main-content" className="component-container">
-              {children}
-            </main>
+            <main id="main-content">{children}</main>
           </div>
         </Providers>
       </body>

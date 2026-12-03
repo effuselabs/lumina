@@ -1,6 +1,6 @@
 /*
   The component classes that Tailwind 3 kept in `@layer components` (#154):
-  the dashboard shell, sidebar, grids and cards.
+  the dashboard shell, grids and cards.
 
   Tailwind 3 had no real cascade layers. It printed component classes first,
   then its own utilities, then the utilities written here, then hover:, md:
@@ -123,47 +123,8 @@
     cursor: not-allowed;
   }
 }
-.dashboard-grid {
-  /* Dashboard Grid Layout */
-  display: grid;
-  grid-template-columns: auto 1fr;
-  min-height: 100vh;
-  background-color: var(--color-background);
-}
-.dashboard-sidebar {
-  /* Dashboard Sidebar */
-  width: 280px;
-  background-color: var(--color-surface);
-  border-right: 1px solid var(--color-border);
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 100vh;
-  z-index: 40;
-  transform: translateX(-100%);
-  transition: transform 0.3s ease-in-out;
-  overflow-y: auto;
-  contain: layout style;
-
-  &.open {
-    transform: translateX(0);
-  }
-  @media (min-width: 1024px) {
-    /* Static, the sidebar is the grid's first column, so the content
-       column needs no margin of its own: one here counted the sidebar's
-       width twice and started the content 560px in (#98). */
-    position: static;
-    transform: translateX(0);
-    /* The full height of the grid row, not of the window: at 100vh its
-       background ended one screen down on long pages (#125). The
-       navigation inside stays in view instead (.sidebar-nav). */
-    height: auto;
-    overflow: visible;
-  }
-}
 .dashboard-main {
-  /* Dashboard Main Content Area */
-  grid-column: 2;
+  /* The shell: header, content, and below 1024px the tab bar (#157). */
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -174,122 +135,6 @@
   padding: 2rem;
   background-color: var(--color-background);
   contain: layout style;
-}
-.sidebar-nav {
-  /* Sidebar Navigation Styles */
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 1.5rem 0;
-
-  @media (min-width: 1024px) {
-    /* Pinned while the page scrolls, within the full-height sidebar. */
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow-y: auto;
-  }
-}
-.sidebar-nav-header {
-  padding: 0 1.5rem 1.5rem;
-  border-bottom: 1px solid var(--color-border);
-}
-.sidebar-nav-content {
-  flex: 1;
-  padding: 1.5rem 0;
-  overflow-y: auto;
-}
-.sidebar-nav-footer {
-  padding: 1.5rem;
-  border-top: 1px solid var(--color-border);
-  margin-top: auto;
-}
-.sidebar-nav-group {
-  margin-bottom: 2rem;
-}
-.sidebar-nav-section {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-foreground-muted);
-  padding: 0 1.5rem 0.75rem;
-}
-.sidebar-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1.5rem;
-  color: var(--color-foreground-secondary);
-  text-decoration: none;
-  transition: all 0.2s ease-in-out;
-  border-left: 3px solid transparent;
-  font-weight: 500;
-
-  &:hover {
-    background-color: var(--color-background-muted);
-    color: var(--color-foreground);
-    border-left-color: var(--lumina-coral);
-  }
-
-  &.active {
-    background-color: color-mix(in oklab, var(--lumina-coral) 10%, transparent);
-    color: var(--lumina-coral);
-    border-left-color: var(--lumina-coral);
-    font-weight: 600;
-  }
-}
-.sidebar-nav-badge {
-  background-color: var(--lumina-coral);
-  color: white;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
-  min-width: 1.25rem;
-  text-align: center;
-}
-.sidebar-user-profile {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  background-color: var(--color-background-muted);
-  transition: background-color 0.2s ease-in-out;
-
-  &:hover {
-    background-color: var(--color-border);
-  }
-}
-.sidebar-user-avatar {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: var(--lumina-radiant-gradient);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-.sidebar-user-info {
-  flex: 1;
-  min-width: 0;
-}
-.sidebar-user-name {
-  font-weight: 600;
-  font-size: 0.875rem;
-  color: var(--color-foreground);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sidebar-user-role {
-  font-size: 0.75rem;
-  color: var(--color-foreground-muted);
-  text-transform: capitalize;
 }
 .dashboard-stats-grid {
   /* Dashboard Stats Grid */
@@ -695,18 +540,5 @@
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   @media (prefers-reduced-motion: reduce) {
     transition: none;
-  }
-}
-.open {
-  &.dashboard-sidebar {
-    transform: translateX(0);
-  }
-}
-.active {
-  &.sidebar-nav-item {
-    background-color: color-mix(in oklab, var(--lumina-coral) 10%, transparent);
-    color: var(--lumina-coral);
-    border-left-color: var(--lumina-coral);
-    font-weight: 600;
   }
 }

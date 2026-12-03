@@ -89,7 +89,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 4**                   | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 5a**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -99,10 +99,26 @@ launch).
 
 ## Now, next, and waiting
 
-**Now — stage 4, shell and logo** ([#157](https://github.com/effuselabs/lumina/issues/157)):
-the glass header, the phone tab bar, First Light and the sign-in sunrise.
+**Now — stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)):
+three screens, the salon's band, the ticket.
 
-**Done before it: stage 3, components** ([#156](https://github.com/effuselabs/lumina/issues/156)),
+**Done before it: stage 4, shell and logo** ([#157](https://github.com/effuselabs/lumina/issues/157)),
+in two pull requests. First Light (#207, closing #144) replaced the
+gold-to-coral tile and /book's letter placeholder; its geometry lives once in
+`lib/brand/first-light.ts`, and the favicon, home-screen icon and social
+preview are generated from it (`npm run brand:assets`). Sign-in has its one
+brand moment, the sunrise, held to 800 ms and to reduced motion by
+`e2e/brand.spec.ts`. A salon's booking link previews with the salon's own
+image, never Lumina's. Then the shell: the sidebar is gone; from 1024px the
+header is Glass and carries the navigation, and below that the header is
+Solid and a Glass tab bar holds Overview, Appointments, Clients and More (a
+bottom sheet, loaded only when wanted). The material is one generated class,
+`material-glass`, that the class-hygiene test lets only those two files use.
+`e2e/shell.spec.ts` holds it from 360 to 1920px: no sideways scroll, one Glass
+surface, the tab bar on the screen's edge and clear of the content, axe in
+both themes.
+
+**Stage 3, components** ([#156](https://github.com/effuselabs/lumina/issues/156)),
 in two pull requests. The primitives were rebuilt in place (#205): the
 metallic gold button with its press, loading and success states, one field
 style with a focus halo, Lit menus and dialogs over a plain scrim, and the
@@ -220,7 +236,7 @@ goes before paint.
 | 1 — Plumbing ✓       | [#153](https://github.com/effuselabs/lumina/issues/153), [#154](https://github.com/effuselabs/lumina/issues/154) | Corners round, hovers and headings work. Tailwind 4 pixel-identical |
 | 2 — The look ✓       | [#155](https://github.com/effuselabs/lumina/issues/155)                                                          | **Everything turns gold on ink, dark by default**                   |
 | 3 — Components ✓     | [#156](https://github.com/effuselabs/lumina/issues/156)                                                          | New buttons, inputs, sheets, menus, toasts, ⌘K                      |
-| 4 — Shell and logo   | [#157](https://github.com/effuselabs/lumina/issues/157)                                                          | Glass header, phone tab bar, First Light, the sign-in sunrise       |
+| 4 — Shell and logo ✓ | [#157](https://github.com/effuselabs/lumina/issues/157)                                                          | Glass header, phone tab bar, First Light, the sign-in sunrise       |
 | 5a — Public booking  | [#158](https://github.com/effuselabs/lumina/issues/158)                                                          | Three screens, the salon's band, the ticket                         |
 | 5b — Staff booking   | [#159](https://github.com/effuselabs/lumina/issues/159)                                                          | Book a phone-in client from the calendar                            |
 | 5c — Calendar        | [#160](https://github.com/effuselabs/lumina/issues/160)                                                          | Day view, appointment panel, check-in, drag to move                 |

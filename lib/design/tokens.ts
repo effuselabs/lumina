@@ -1229,6 +1229,73 @@ export function motionVariablesBlock(): string {
 }
 
 /**
+ * The Glass material as one class, `material-glass`, for the two surfaces
+ * allowed it here: the desktop header and the phone tab bar
+ * (docs/visual-language.md, "Materials"). Solid first, so every browser that
+ * cannot or should not blur gets the fallback tint: glass only where
+ * `backdrop-filter` is supported unprefixed, which leaves out Safari before
+ * 18 and so iPadOS 17, where the blur does not render. Reduced
+ * transparency, increased contrast and forced colours fall back too, and
+ * forced colours draw a real border on the system canvas. With
+ * `data-glass="desktop"` a surface is Glass from 1024px and Solid below.
+ *
+ * __tests__/design/class-hygiene.test.ts lets only the shell use the class.
+ */
+export function materialGlassBlock(): string {
+  const { glass, fallback } = material;
+  const tint = (share: number) =>
+    `color-mix(in oklab, var(--ui-canvas) ${Math.round(share * 100)}%, transparent)`;
+  const blur = (radius: string) =>
+    `blur(${radius}) saturate(${glass.saturate})`;
+  return [
+    '.material-glass {',
+    `  background-color: ${tint(fallback.tint)};`,
+    `  border-color: color-mix(in oklab, var(--ui-ink-strong) ${Math.round(glass.border * 100)}%, transparent);`,
+    `  box-shadow: ${glass.rim};`,
+    '}',
+    '',
+    '@supports (backdrop-filter: blur(1px)) {',
+    '  .material-glass {',
+    `    background-color: ${tint(glass.tint)};`,
+    `    backdrop-filter: ${blur(glass.blurCompact)};`,
+    '  }',
+    '',
+    '  @media (min-width: 1024px) {',
+    '    .material-glass {',
+    `      backdrop-filter: ${blur(glass.blur)};`,
+    '    }',
+    '  }',
+    '}',
+    '',
+    // The header is Glass only where it carries the navigation; below 1024px
+    // the tab bar is the one Glass surface, so the header turns Solid.
+    '@media (max-width: 1023.98px) {',
+    "  .material-glass[data-glass='desktop'] {",
+    '    background-color: var(--ui-surface);',
+    '    border-color: var(--ui-line);',
+    '    box-shadow: none;',
+    '    backdrop-filter: none;',
+    '  }',
+    '}',
+    '',
+    '@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {',
+    '  .material-glass {',
+    `    background-color: ${tint(fallback.tint)};`,
+    '    backdrop-filter: none;',
+    '  }',
+    '}',
+    '',
+    '@media (forced-colors: active) {',
+    '  .material-glass {',
+    '    background-color: Canvas;',
+    '    border-color: CanvasText;',
+    '    backdrop-filter: none;',
+    '  }',
+    '}',
+  ].join('\n');
+}
+
+/**
  * Gold never appears on /book (docs/visual-language.md): the booking page is
  * the salon's, so its actions are ink-strong with canvas text, its selected
  * slot is ink-strong, and its focus ring is ink. Each `--ui-*` property gold

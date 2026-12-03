@@ -20,8 +20,8 @@ import { signInAsOwner } from './support/sign-in';
 const THEMES = ['light', 'dark'] as const;
 const WIDTHS = [
   { name: 'desktop', width: 1280, height: 800 },
-  // Below the sidebar's 1024px breakpoint and above the phone layout: the
-  // width where the two meet, which nothing else looks at (#152).
+  // Below the header's 1024px breakpoint and above the phone layout: the
+  // tab bar at tablet width, which nothing else looks at (#152, #157).
   { name: 'tablet', width: 820, height: 1180 },
   { name: 'phone', width: 390, height: 844 },
 ] as const;
@@ -95,6 +95,28 @@ for (const theme of THEMES) {
         await expect(page.locator('.quick-actions-container')).toHaveScreenshot(
           `dashboard-actions-${theme}-${size.name}.png`
         );
+      });
+
+      // The shell (#157): the header at every width, and the tab bar where
+      // there is one. Each is the same on every dashboard page, so the
+      // overview stands for them all.
+      test('shell', async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAsOwner(page);
+        await expect(page.locator('.dashboard-main')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+
+        await expect(page.locator('header').first()).toHaveScreenshot(
+          `shell-header-${theme}-${size.name}.png`
+        );
+        const tabBar = page.locator('nav[aria-label="Main"]').last();
+        if (size.width < 1024) {
+          await expect(tabBar).toHaveScreenshot(
+            `shell-tab-bar-${theme}-${size.name}.png`
+          );
+        } else {
+          await expect(tabBar).toBeHidden();
+        }
       });
 
       test('design system', async ({ page }) => {

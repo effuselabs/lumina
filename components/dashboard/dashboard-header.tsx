@@ -1,55 +1,102 @@
 'use client';
 
+import { FirstLight } from '@/components/brand/first-light';
 import { useThemeSwitcher } from '@/hooks/use-theme-switcher';
-import { Building2, LogOut, Moon, Sun } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { LogOut, Moon, Sun } from 'lucide-react';
 import { signOut } from 'next-auth/react';
-import { MobileMenuButton } from './sidebar-navigation';
+import Link from 'next/link';
+import { type NavigationItem, isCurrent } from './navigation';
+
+/** The ring and halo every control in the shell shows on keyboard focus. */
+export const shellFocus =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:ring-4 focus-visible:ring-focus-halo';
 
 interface DashboardHeaderProps {
   businessName: string;
   userName: string;
-  userRole: string;
-  businessSlug: string;
-  onMenuToggle: () => void;
+  items: NavigationItem[];
+  overviewHref: string;
+  pathname: string;
 }
 
+/**
+ * The app's header. From 1024px it is Glass and carries the navigation;
+ * below that it is Solid, since the tab bar is the one Glass surface a phone
+ * gets (docs/visual-language.md, "Materials"), and the navigation moves to
+ * the tab bar. Text on it is `ink` or stronger, never muted.
+ */
 export function DashboardHeader({
   businessName,
-  userName: _userName,
-  userRole: _userRole,
-  businessSlug: _businessSlug,
-  onMenuToggle,
+  userName,
+  items,
+  overviewHref,
+  pathname,
 }: DashboardHeaderProps) {
   return (
-    <header className="border-line bg-surface flex items-center justify-between gap-4 border-b px-4 py-3 sm:px-6">
-      <div className="flex items-center gap-4">
-        {/* Mobile Menu Button */}
-        <MobileMenuButton onClick={onMenuToggle} />
+    <header
+      data-glass="desktop"
+      className="material-glass sticky top-0 z-30 border-b"
+    >
+      <div className="flex h-14 items-center gap-4 px-4 sm:px-6">
+        <Link
+          href={overviewHref}
+          className={cn(
+            'flex min-w-0 items-center gap-2.5 rounded-md',
+            shellFocus
+          )}
+        >
+          <FirstLight size={22} />
+          <span className="text-ink-strong truncate text-sm font-semibold lg:max-w-[12rem]">
+            {businessName}
+          </span>
+        </Link>
 
-        {/* Business Name */}
-        <div className="hidden sm:block">
-          <div className="flex items-center gap-2">
-            <div className="bg-surface-muted flex h-8 w-8 items-center justify-center rounded-lg">
-              <Building2
-                className="text-ink-brand h-4 w-4"
-                aria-hidden="true"
-              />
-            </div>
-            <h1 className="text-ink-strong text-sm font-semibold">
-              {businessName}
-            </h1>
-          </div>
+        <nav aria-label="Main" className="ml-2 hidden h-full lg:block">
+          <ul className="flex h-full items-stretch">
+            {items.map(item => {
+              const current = isCurrent(item, pathname, overviewHref);
+              return (
+                <li key={item.id} className="flex">
+                  <Link
+                    href={item.href}
+                    aria-current={current ? 'page' : undefined}
+                    className={cn(
+                      'text-ink hover:text-ink-strong aria-[current=page]:text-ink-strong relative flex items-center px-2.5 text-sm font-medium transition-colors duration-(--duration-fast)',
+                      shellFocus,
+                      'focus-visible:outline-offset-[-2px]'
+                    )}
+                  >
+                    {item.label}
+                    {current && (
+                      <span
+                        aria-hidden="true"
+                        className="bg-ink-strong absolute inset-x-2.5 -bottom-px h-0.5 rounded-full"
+                      />
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <span className="text-ink mr-2 hidden text-sm xl:inline">
+            {userName}
+          </span>
+          <ThemeToggle />
+          <SignOutButton />
         </div>
-      </div>
-
-      {/* Header Actions */}
-      <div className="flex items-center gap-1">
-        <ThemeToggle />
-        <SignOutButton />
       </div>
     </header>
   );
 }
+
+const iconButton = cn(
+  'text-ink hover:bg-surface-raised hover:text-ink-strong inline-flex h-10 items-center justify-center gap-2 rounded-lg transition-colors duration-(--duration-fast)',
+  shellFocus
+);
 
 /** Light/dark toggle. Until it is used, the theme follows the OS. */
 function ThemeToggle() {
@@ -58,7 +105,7 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      className="text-ink-soft hover:bg-surface-muted hover:text-ink-strong focus-visible:ring-ring relative inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
+      className={cn(iconButton, 'w-10')}
       onClick={toggleTheme}
       disabled={isTransitioning}
       aria-label={label}
@@ -71,18 +118,18 @@ function ThemeToggle() {
 
 /**
  * Ends the session. The handler existed and nothing rendered it, so there was
- * no way to sign out of a shared salon device (#136). Icon-only on a phone,
- * where the header is narrow; the accessible name is the same everywhere.
+ * no way to sign out of a shared salon device (#136). Icon-only until there
+ * is room for the word; the accessible name is the same everywhere.
  */
 function SignOutButton() {
   return (
     <button
       type="button"
-      className="text-ink-soft hover:bg-surface-muted hover:text-ink-strong focus-visible:ring-ring inline-flex h-10 items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
+      className={cn(iconButton, 'px-2.5 text-sm font-medium')}
       onClick={() => signOut({ callbackUrl: '/auth/signin' })}
     >
       <LogOut className="h-5 w-5" aria-hidden="true" />
-      <span className="sr-only sm:not-sr-only">Sign out</span>
+      <span className="sr-only xl:not-sr-only">Sign out</span>
     </button>
   );
 }

@@ -4686,12 +4686,6 @@
   isolation: isolate;
 }
 
-@utility border-sidebar-border {
-  --tw-sort: forced-color-adjust;
-  /* Border utilities for sidebar */
-  border-color: var(--color-border-muted);
-}
-
 @utility text-lumina-primary {
   --tw-sort: forced-color-adjust;
   /* Lumina brand text colors */
@@ -5049,10 +5043,9 @@
        off view once the page had scrolled (#156). */
   }
 
-  /* CSS Containment for performance */
-  .component-container {
-    contain: layout style paint;
-  }
+  /* No containment on the page's <main> either, for the same reason: the
+     phone's tab bar is fixed to the screen, and layout containment there
+     pinned it to the foot of the page instead (#157). */
 
   /* Ensure Inter font loads correctly across all elements */
   * {
