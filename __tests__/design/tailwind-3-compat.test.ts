@@ -132,18 +132,7 @@ describe('hand-written utilities', () => {
     // These were Tailwind's in version 3 as well, with the same effect, or
     // (delay-*) set a different property from Tailwind's.
     expect(shared.sort()).toEqual(
-      [
-        'aspect-square',
-        'delay-100',
-        'delay-1000',
-        'delay-150',
-        'delay-200',
-        'delay-300',
-        'delay-500',
-        'delay-700',
-        'delay-75',
-        'sr-only',
-      ].sort()
+      ['aspect-square', 'delay-150', 'sr-only'].sort()
     );
   });
 });

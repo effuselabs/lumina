@@ -16,8 +16,7 @@ import { join, relative, sep } from 'path';
  *   - has its own `aria-label` or `aria-labelledby`,
  *   - has an `id` (for a `<label htmlFor>`),
  *   - sits inside `<FormControl>` (react-hook-form's `FormItem` wires its
- *     `FormLabel` to it) or the `FormField` from `components/ui/form-field`
- *     (which does the same), or
+ *     `FormLabel` to it) or its `FormField`, or
  *   - sits inside a `<label>`.
  */
 

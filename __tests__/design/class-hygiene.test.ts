@@ -36,6 +36,12 @@ const RULES = {
     /(?<![\w-])(?:[\w-]+:)*(?:bg-(?:linear|gradient|radial|conic)-|from-[a-z]|via-[a-z])/,
   /** The Glass material itself: the header and the tab bar, nothing else. */
   'material-glass': /(?<![\w-])material-glass(?![\w-])/,
+  /**
+   * A class built from parts (`gap-${size}`) is one Tailwind never sees in
+   * the source, so it is never generated: write each whole name (#212).
+   */
+  'built class':
+    /(?<![\w-])(?:[\w-]+:)*(?:gap|grid-cols|col-span|row-span|bg|text|border|from|via|to|w|h|size|p[xytrbl]?|m[xytrbl]?|rounded|shadow|space-[xy])-\$\{/,
   /** Gold is the only accent (P2); coral read straight from the tokens skips the theme. */
   'brand.coral': /\bbrand\.coral\b/,
 } as const;
@@ -46,7 +52,6 @@ type Rule = keyof typeof RULES;
 const RATCHET: Record<Rule, string[]> = {
   'transition-all': [
     'app/design-system/page.tsx',
-    'app/design-system/theme-test/page.tsx',
     'app/page.tsx',
     'components/appointments/appointment-block.tsx',
     'components/appointments/month-view.tsx',
@@ -56,10 +61,10 @@ const RATCHET: Record<Rule, string[]> = {
     'components/staff/staff-list.tsx',
   ],
   'hover:scale': [],
+  'built class': [],
   'backdrop-*': ['app/design-system/page.tsx', 'app/page.tsx'],
   'material-glass': [],
   gradient: [
-    'app/design-system/buttons/page.tsx',
     'app/onboarding/page.tsx',
     'components/booking/booking-confirmation-step.tsx',
     'components/booking/booking-error-boundary.tsx',
@@ -83,6 +88,7 @@ const RATCHET: Record<Rule, string[]> = {
 const ALLOWED: Record<Rule, Record<string, string>> = {
   'transition-all': {},
   'hover:scale': {},
+  'built class': {},
   'backdrop-*': {},
   'material-glass': {
     'components/dashboard/dashboard-header.tsx':

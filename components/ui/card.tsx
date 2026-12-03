@@ -1,49 +1,25 @@
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
-interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'glass' | 'gradient-border' | 'floating' | 'premium';
-  hover?: 'lift' | 'glow' | 'scale' | 'none';
-  animated?: boolean;
-}
-
-const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  (
-    {
-      className,
-      variant = 'default',
-      hover = 'none',
-      animated = false,
-      ...props
-    },
-    ref
-  ) => (
-    <div
-      ref={ref}
-      className={cn(
-        // Base card styles
-        'bg-card text-card-foreground rounded-lg border shadow-xs transition-shadow duration-(--duration-fast)',
-        // Default hover effect
-        hover === 'none' && 'hover:shadow-md',
-        // Variant styles
-        variant === 'glass' && 'card-glass',
-        variant === 'gradient-border' && 'card-gradient-border',
-        variant === 'floating' && 'card-floating',
-        variant === 'premium' && 'card-premium',
-        // Hover effect styles
-        hover === 'lift' && 'card-hover-lift',
-        hover === 'glow' && 'card-hover-glow',
-        hover === 'scale' && 'card-hover-scale',
-        // Animation styles
-        animated && 'card-animated',
-        // Dark theme border
-        'dark:border-border',
-        className
-      )}
-      {...props}
-    />
-  )
-);
+/*
+ * One card. The glass, gradient-border, floating and premium variants, the
+ * lift, glow and scale hovers and the scroll animation were never used by a
+ * screen, and the visual language keeps glass and gradients for chrome and
+ * the gold button; they were cut in the design audit (#212).
+ */
+const Card = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn(
+      'bg-card text-card-foreground dark:border-border rounded-lg border shadow-xs transition-shadow duration-(--duration-fast) hover:shadow-md',
+      className
+    )}
+    {...props}
+  />
+));
 Card.displayName = 'Card';
 
 const CardHeader = React.forwardRef<

@@ -65,17 +65,6 @@ const currencyFormatter = (value: number): string => {
 };
 
 /**
- * Percentage formatter
- */
-const percentageFormatter = (value: number, decimals: number = 1): string => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'percent',
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(value / 100);
-};
-
-/**
  * Custom hook for smooth count-up animations with easing functions
  *
  * Optimized for StatCard components with proper performance considerations,
@@ -252,47 +241,4 @@ export function useCountUp(options: UseCountUpOptions): UseCountUpReturn {
   };
 }
 
-/**
- * Pre-configured hook for currency count-up animations
- */
-export function useCurrencyCountUp(
-  end: number,
-  options: Omit<UseCountUpOptions, 'end' | 'formatter'> = {}
-): UseCountUpReturn {
-  return useCountUp({
-    ...options,
-    end,
-    formatter: currencyFormatter,
-  });
-}
-
-/**
- * Pre-configured hook for percentage count-up animations
- */
-export function usePercentageCountUp(
-  end: number,
-  options: Omit<UseCountUpOptions, 'end' | 'formatter'> = {}
-): UseCountUpReturn {
-  return useCountUp({
-    ...options,
-    end,
-    formatter: value => percentageFormatter(value, options.decimals || 1),
-  });
-}
-
-/**
- * Pre-configured hook for integer count-up animations
- */
-export function useIntegerCountUp(
-  end: number,
-  options: Omit<UseCountUpOptions, 'end' | 'decimals'> = {}
-): UseCountUpReturn {
-  return useCountUp({
-    ...options,
-    end,
-    decimals: 0,
-  });
-}
-
-// Export easing functions for external use
-export { currencyFormatter, easingFunctions };
+export { currencyFormatter };
