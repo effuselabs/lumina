@@ -1,4 +1,5 @@
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
 import { ThemeProvider, useTheme } from '@/components/theme-provider';
 
 /**
@@ -40,6 +41,26 @@ beforeEach(() => {
 });
 
 describe('ThemeProvider', () => {
+  it('mounts the page once, visible from the first paint (#215)', () => {
+    // The provider used to hold the page in a hidden wrapper until it
+    // mounted, then drop the wrapper, which threw the server-rendered page
+    // away and mounted it again.
+    let mounts = 0;
+    function Page() {
+      useEffect(() => {
+        mounts += 1;
+      }, []);
+      return <p>Today</p>;
+    }
+    const { container } = render(
+      <ThemeProvider defaultTheme="dark" enableTransitions={false}>
+        <Page />
+      </ThemeProvider>
+    );
+    expect(mounts).toBe(1);
+    expect(container.firstElementChild).toBe(screen.getByText('Today'));
+  });
+
   it('follows the OS when nothing is stored', () => {
     setSystemDark(true);
     render(

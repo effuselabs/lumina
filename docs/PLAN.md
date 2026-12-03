@@ -112,8 +112,15 @@ stylesheet whether anything used them or not (CSS 28.0 → 21.8 KB). What is lef
 the stage that retires it (5d holds most, the stat cards and quick actions;
 5h the home page's), and each stage-3 primitive no screen uses yet named to
 its first. Nothing new may be added to the old stylesheets, and the lists only
-shrink. The second pull request rebuilds `/design-system` as the reference
-for the new language, with the frontend-design skill.
+shrink. The second pull request rebuilt `/design-system` as the reference
+for the new language, with the frontend-design skill: the mark, both themes'
+colours side by side with their contrast worked out live, type, space,
+materials, motion you can play, and every primitive. The third cut the old
+token groups nothing read: six colour scales (clarity blue, soft peach, sage,
+warm grey, lavender, cream) and every Tailwind class built from them, the
+supporting accents, the status tints, and the `brand-*` classes but the
+destructive red. Coral, peach and the Tailwind 3 palette stay for the
+screens that still use them, already named in the legacy inventory.
 
 **Next — stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)):
 three screens, the salon's band, the ticket.

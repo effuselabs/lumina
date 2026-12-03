@@ -91,14 +91,18 @@ export function StageThreeComponents() {
 
   return (
     <TooltipProvider>
-      <section aria-labelledby="stage-three-heading">
+      <section aria-labelledby="stage-three-heading" className="scroll-mt-8">
         <h2
           id="stage-three-heading"
-          className="text-foreground mb-6 text-3xl font-bold"
+          className="text-ink-strong text-2xl font-semibold"
         >
           Overlays and choices
         </h2>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <p className="text-ink-soft mt-2 mb-8 max-w-prose">
+          What opens over a screen, and the controls for picking one thing from
+          a few. Each works by keyboard as well as touch.
+        </p>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Bottom sheet and popover</CardTitle>

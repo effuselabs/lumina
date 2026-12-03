@@ -24,7 +24,6 @@ import {
 const STYLESHEETS = ['app/globals.css', 'app/tailwind-3-components.css'];
 
 type Stage =
-  | 'design-system' // 4b, the design-system page as the reference (#212)
   | '5c' // Calendar (#160)
   | '5d' // Today, My day (#161)
   | '5h' // Home page (#210)
@@ -32,16 +31,7 @@ type Stage =
 
 /** Old classes still in use, by the stage that rebuilds their last user. */
 const REFRESH: Record<Stage, string[]> = {
-  'design-system': [
-    'bg-error',
-    'bg-success',
-    'bg-warning',
-    'border-error',
-    'border-success',
-    'border-warning',
-    'text-error',
-  ],
-  '5c': ['bg-lumina-coral', 'border-lumina-coral'],
+  '5c': ['bg-lumina-coral', 'border-lumina-coral', 'text-error'],
   '5d': [
     'dashboard-charts-grid',
     'in-view',

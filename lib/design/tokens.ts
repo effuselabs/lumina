@@ -40,14 +40,6 @@ export const brand = {
   cream: '#F7F5F0',
 } as const;
 
-/** Supporting accents. Used for categorisation and status, not identity. */
-export const accent = {
-  clarityBlue: '#89CFF0',
-  sageGreen: '#87A96B',
-  lavenderMist: '#C8B5D1',
-  warmGray: '#8B8680',
-} as const;
-
 /**
  * Neutral ramp. Canonical values — this ramp previously existed twice with
  * conflicting definitions.
@@ -101,15 +93,6 @@ export const statusOnDark = {
 export const base = {
   white: '#FFFFFF',
   black: '#000000',
-} as const;
-
-/**
- * Tinted surfaces for status messages: a pale fill and its border, paired with
- * `status` text on top.
- */
-export const statusTint = {
-  successSurface: '#ECFDF5',
-  successBorder: '#A7F3D0',
 } as const;
 
 /** Chart series beyond the brand colours. */
@@ -423,105 +406,6 @@ export const email = {
   },
 } as const;
 
-/**
- * Tint and shade steps behind Tailwind's `deep-teal-50`, `sage-green-700` and
- * the like. Each palette's base step is a CSS variable in tailwind-theme.ts;
- * these are the rest, moved here unchanged. The status steps 700 and 800 are
- * shades of the status colours as they were before #29 changed them, so they
- * no longer step from `status` — reconciling that is a visible change.
- */
-export const scales = {
-  deepTeal: {
-    50: '#F0F9FA',
-    100: '#D9F0F2',
-    200: '#B3E1E5',
-    300: '#8DD2D8',
-    400: '#67C3CB',
-    500: '#41B4BE',
-    600: '#2E8A95',
-    700: '#1B5F6C',
-    900: '#081F26',
-  },
-  clarityBlue: {
-    50: '#F0F9FF',
-    100: '#E0F2FE',
-    200: '#BAE6FD',
-    300: '#7DD3FC',
-    400: '#38BDF8',
-    600: '#0284C7',
-    700: '#0369A1',
-  },
-  softPeach: {
-    50: '#FFFBEB',
-    100: '#FEF3C7',
-    200: '#FED7AA',
-    300: '#FDBA74',
-    400: '#FB923C',
-    600: '#EA580C',
-    700: '#C2410C',
-  },
-  sageGreen: {
-    50: '#F6F8F3',
-    100: '#EDF1E7',
-    200: '#DBE3CF',
-    300: '#C9D5B7',
-    400: '#B7C79F',
-    600: '#6C8755',
-    700: '#516540',
-    800: '#36432A',
-    900: '#1B2115',
-  },
-  warmGray: {
-    50: '#F9F8F7',
-    100: '#F3F1EF',
-    200: '#E7E3DF',
-    300: '#DBD5CF',
-    400: '#CFC7BF',
-    600: '#6F6B66',
-    700: '#53504D',
-    800: '#373533',
-    900: '#1B1A1A',
-  },
-  lavenderMist: {
-    50: '#FAF8FB',
-    100: '#F5F1F7',
-    200: '#EBE3EF',
-    300: '#E1D5E7',
-    400: '#D7C7DF',
-    600: '#A091A7',
-    700: '#786D7D',
-    800: '#504853',
-    900: '#282429',
-  },
-  cream: {
-    50: '#FEFEFE',
-    100: '#FDFDFC',
-    300: '#F1EDE6',
-    400: '#EBE5DC',
-    500: '#E5DDD2',
-    600: '#B7B1A8',
-    700: '#89857E',
-    800: '#5B5854',
-    900: '#2D2C2A',
-  },
-  success: {
-    700: '#138B75',
-    800: '#0F7B6C',
-  },
-  warning: {
-    700: '#CC9400',
-    800: '#B38300',
-  },
-  error: {
-    700: '#C12B2C',
-    800: '#AC2627',
-  },
-  info: {
-    700: '#4A8BC2',
-    800: '#397BAF',
-  },
-} as const;
-
 /** Gradients. The radiant gradient is the single strongest brand signal. */
 /**
  * Tailwind 3's default palette, frozen at the shades the app still uses (#154).
@@ -557,7 +441,6 @@ export const tailwind3Palette = {
     200: '#e5e7eb',
     400: '#9ca3af',
     500: '#6b7280',
-    600: '#4b5563',
     700: '#374151',
     900: '#111827',
   },
@@ -607,9 +490,6 @@ export const tailwind3Palette = {
     600: '#dc2626',
     700: '#b91c1c',
     800: '#991b1b',
-  },
-  teal: {
-    50: '#f0fdfa',
   },
   yellow: {
     50: '#fefce8',
@@ -1126,12 +1006,6 @@ export function cssVariables(): Record<string, string> {
     '--lumina-gold': brand.gold,
     '--lumina-coral': brand.coral,
     '--deep-teal': brand.deepTeal,
-    '--soft-peach': brand.peach,
-    '--cream': brand.cream,
-    '--clarity-blue': accent.clarityBlue,
-    '--sage-green': accent.sageGreen,
-    '--warm-gray': accent.warmGray,
-    '--lavender-mist': accent.lavenderMist,
     ...Object.fromEntries(
       Object.entries(status).map(([name, value]) => [
         `--semantic-${name}`,
@@ -1359,19 +1233,16 @@ export function bookVariablesBlock(): string {
  */
 export const tokens = {
   brand,
-  accent,
   neutral,
   status,
   base,
   statusOnDark,
   statusTheme,
-  statusTint,
   chart,
   themeSurface,
   themed,
   stripeAppearance,
   email,
-  scales,
   gradients,
   typography,
   spacing,

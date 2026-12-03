@@ -11,14 +11,14 @@ regression.
 
 ## What's covered
 
-| Page             | Why                                                                     |
-| ---------------- | ----------------------------------------------------------------------- |
-| `/`              | The first thing anyone sees                                             |
-| `/auth/signin`   | Every owner, every day                                                  |
-| `/auth/signup`   | The start of the booking loop                                           |
-| `/design-system` | Every UI primitive, drawn from the tokens (signed in as the demo owner) |
-| `/book/<salon>`  | The first page a client sees: the seeded salon's services               |
-| The shell        | The header at every width, and the phone and tablet tab bar             |
+| Page             | Why                                                                    |
+| ---------------- | ---------------------------------------------------------------------- |
+| `/`              | The first thing anyone sees                                            |
+| `/auth/signin`   | Every owner, every day                                                 |
+| `/auth/signup`   | The start of the booking loop                                          |
+| `/design-system` | The reference: every token and primitive (signed in as the demo owner) |
+| `/book/<salon>`  | The first page a client sees: the seeded salon's services              |
+| The shell        | The header at every width, and the phone and tablet tab bar            |
 
 The booking page shows seeded data. The seed is the same salon every time it
 runs (`faker.seed` in `prisma/seed.ts`, [#112](https://github.com/effuselabs/lumina/issues/112)), so the page is the same on
@@ -79,8 +79,8 @@ Add `--update-snapshots=all` to write new baselines from inside the image.
 - The browser clock is fixed (`page.clock.setFixedTime`), so dates hold still.
 - CSS animations and the text caret are disabled
   (`toHaveScreenshot` defaults in `playwright.config.ts`).
-- Anything that animates on its own timer is masked. Today that's the
-  count-up demo on `/design-system`.
+- Anything that animates on its own timer would be masked. Nothing does
+  today: the count-up demo that did was cut in #212.
 - The job runs against a production build (`E2E_SERVER_COMMAND='npm run
 start'`), because the dev server draws its own indicator on the page.
 - No retries. A retry would pass against the image its first attempt just
