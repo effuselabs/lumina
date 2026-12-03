@@ -2,9 +2,9 @@
 
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { DashboardHeader } from './dashboard-header';
-import { SidebarNavigation } from './sidebar-navigation';
+import { navigationFor } from './navigation';
+import { TabBar } from './tab-bar';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -15,6 +15,12 @@ interface DashboardLayoutProps {
   className?: string;
 }
 
+/**
+ * The app's shell (#157): the header across the top, and below 1024px the
+ * tab bar along the bottom. Content scrolls beneath both, which is what the
+ * Glass on them is for, and keeps clear of the tab bar at the end of the
+ * page.
+ */
 export function DashboardLayout({
   children,
   businessSlug,
@@ -23,53 +29,25 @@ export function DashboardLayout({
   businessName,
   className,
 }: DashboardLayoutProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
-
-  // Close sidebar when route changes (mobile)
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [pathname]);
-
-  // Close sidebar when clicking outside (mobile)
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setSidebarOpen(false);
-      }
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  const items = navigationFor(businessSlug, userRole);
+  const overviewHref = `/dashboard/${businessSlug}`;
 
   return (
-    <div className={cn('dashboard-grid', className)}>
-      {/* Sidebar Navigation */}
-      <SidebarNavigation
-        businessSlug={businessSlug}
-        userRole={userRole}
-        currentPath={pathname}
-        userName={userName}
+    <div className={cn('dashboard-main bg-canvas', className)}>
+      <DashboardHeader
         businessName={businessName}
-        isOpen={sidebarOpen}
-        onToggle={() => setSidebarOpen(!sidebarOpen)}
+        userName={userName}
+        items={items}
+        overviewHref={overviewHref}
+        pathname={pathname}
       />
-
-      {/* Main Content Area */}
-      <div className="dashboard-main">
-        {/* Dashboard Header */}
-        <DashboardHeader
-          businessName={businessName}
-          userName={userName}
-          userRole={userRole}
-          businessSlug={businessSlug}
-          onMenuToggle={() => setSidebarOpen(!sidebarOpen)}
-        />
-
-        {/* Main Content */}
-        <main className="dashboard-content">{children}</main>
+      {/* A div: the page's <main> is the root layout's, and one may not sit
+          inside another. */}
+      <div className="dashboard-content max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+        {children}
       </div>
+      <TabBar items={items} overviewHref={overviewHref} pathname={pathname} />
     </div>
   );
 }

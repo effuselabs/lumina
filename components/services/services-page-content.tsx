@@ -20,7 +20,7 @@ interface ServicesPageContentProps {
  * Services Page Content Component
  *
  * Provides comprehensive service management within the dashboard layout:
- * - Professional dashboard layout with sidebar navigation
+ * - The dashboard shell: header, and the tab bar on phones
  * - Service list with create, edit, and pricing management
  * - Service categories and availability settings
  * - Staff assignment and service configuration

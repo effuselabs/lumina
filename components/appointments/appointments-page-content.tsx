@@ -27,7 +27,7 @@ interface AppointmentsPageContentProps {
  * Appointments Page Content Component
  *
  * Provides comprehensive appointment management within the dashboard layout:
- * - Professional dashboard layout with sidebar navigation
+ * - The dashboard shell: header, and the tab bar on phones
  * - Calendar view with appointment scheduling
  * - Appointment booking and management interface
  * - Staff assignment and service selection

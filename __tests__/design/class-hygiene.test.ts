@@ -34,6 +34,8 @@ const RULES = {
   /** Gradients are for the gold button and the ambient light only. */
   gradient:
     /(?<![\w-])(?:[\w-]+:)*(?:bg-(?:linear|gradient|radial|conic)-|from-[a-z]|via-[a-z])/,
+  /** The Glass material itself: the header and the tab bar, nothing else. */
+  'material-glass': /(?<![\w-])material-glass(?![\w-])/,
   /** Gold is the only accent (P2); coral read straight from the tokens skips the theme. */
   'brand.coral': /\bbrand\.coral\b/,
 } as const;
@@ -55,6 +57,7 @@ const RATCHET: Record<Rule, string[]> = {
   ],
   'hover:scale': [],
   'backdrop-*': ['app/design-system/page.tsx', 'app/page.tsx'],
+  'material-glass': [],
   gradient: [
     'app/design-system/buttons/page.tsx',
     'app/onboarding/page.tsx',
@@ -81,6 +84,12 @@ const ALLOWED: Record<Rule, Record<string, string>> = {
   'transition-all': {},
   'hover:scale': {},
   'backdrop-*': {},
+  'material-glass': {
+    'components/dashboard/dashboard-header.tsx':
+      'the desktop header, Glass from 1024px (visual language, "Materials")',
+    'components/dashboard/tab-bar.tsx':
+      'the phone tab bar, the one Glass surface below 1024px',
+  },
   gradient: {
     'components/ui/button.tsx':
       'the metallic gold button: two stops, top and bottom (visual language)',

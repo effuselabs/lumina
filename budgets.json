@@ -1,9 +1,9 @@
 {
-  "$comment": "Size budgets, checked by scripts/check-budgets.ts after next build (#152). They start at what the app shipped when they were set. Lower one whenever a change makes room; raise one only in a pull request that says what the bytes buy (stage 2's palette and theme rule: 0.4 KB of JavaScript, 0.5 KB of CSS; stage 3's eight new components: 0.8 KB of CSS, back to the 28 KB stage 0 set; stage 4's First Light, its favicon links and the sign-in sunrise: 0.9 KB of dashboard JavaScript, 0.2 KB of CSS, given back when the shell replaces the sidebar). First-load JavaScript counts every layout above the page, which Next's build table leaves out, so it reads about 23 KB above that table. /book's target is 100 KB (docs/visual-language.md); stage 5a's rebuild is where it gets there.",
+  "$comment": "Size budgets, checked by scripts/check-budgets.ts after next build (#152). They start at what the app shipped when they were set. Lower one whenever a change makes room; raise one only in a pull request that says what the bytes buy (stage 2's palette and theme rule: 0.4 KB of JavaScript, 0.5 KB of CSS; stage 3's eight new components: 0.8 KB of CSS, back to the 28 KB stage 0 set; stage 4's First Light and sign-in sunrise spent 0.9 KB of dashboard JavaScript and 0.2 KB of CSS, and its shell gave both back and more by deleting the sidebar and loading the phone's More sheet only when wanted). First-load JavaScript counts every layout above the page, which Next's build table leaves out, so it reads about 23 KB above that table. /book's target is 100 KB (docs/visual-language.md); stage 5a's rebuild is where it gets there.",
   "firstLoadJs": {
     "/book/[businessId]/page": 145,
-    "/dashboard/[businessSlug]/page": 141.5
+    "/dashboard/[businessSlug]/page": 139
   },
-  "css": 28.2,
+  "css": 28,
   "dataUri": 1024
 }

@@ -20,7 +20,7 @@ interface StaffPageContentProps {
  * Staff Page Content Component
  *
  * Provides comprehensive staff management within the dashboard layout:
- * - Professional dashboard layout with sidebar navigation
+ * - The dashboard shell: header, and the tab bar on phones
  * - Staff list with create, edit, and management capabilities
  * - Employment configuration and commission tracking
  * - Role-based access control for staff operations

@@ -20,7 +20,7 @@ interface PaymentsPageContentProps {
  * Payments Page Content Component
  *
  * Provides comprehensive payment and financial management within the dashboard layout:
- * - Professional dashboard layout with sidebar navigation
+ * - The dashboard shell: header, and the tab bar on phones
  * - Point of Sale (POS) interface for processing payments
  * - Transaction history and financial reporting
  * - Commission tracking and payroll calculations

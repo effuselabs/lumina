@@ -90,7 +90,7 @@ describe('appointmentStats', () => {
 describe('dashboard figures come from data', () => {
   it.each([
     'components/dashboard/dashboard-header.tsx',
-    'components/dashboard/sidebar-navigation.tsx',
+    'components/dashboard/navigation.ts',
     'components/appointments/appointments-page-content.tsx',
   ])('%s hardcodes no counts, trends or invented people', path => {
     const source = readFileSync(join(process.cwd(), path), 'utf8');
