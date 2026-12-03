@@ -10,9 +10,11 @@
  * only the build reads it: tokens.ts is imported by components and reaches
  * the browser (#184).
  */
+import { sun } from '../brand/first-light';
 import {
   accent,
   brand,
+  motion,
   radii,
   scales,
   status,
@@ -399,6 +401,10 @@ export const theme: Theme = {
     draw: { from: { 'stroke-dashoffset': '1' } },
     // The undo toast's countdown line; its length is the toast's duration.
     drain: { to: { transform: 'scaleX(0)' } },
+    // The sign-in sunrise (motion.sunrise): the horizon drawing out from its
+    // centre, and the sun rising the height of its radius into view.
+    'horizon-draw': { from: { transform: 'scaleX(0)' } },
+    'sun-rise': { from: { transform: `translateY(${sun.r}px)` } },
     'fade-in': {
       '0%': {
         opacity: '0',
@@ -447,6 +453,10 @@ export const theme: Theme = {
     appear: 'appear var(--duration-fast) ease-out 150ms backwards',
     draw: 'draw 200ms var(--ease-snappy) backwards',
     drain: 'drain 6s linear forwards',
+    'horizon-draw': `horizon-draw ${motion.sunrise.horizonMs}ms var(--ease-smooth) backwards`,
+    'sun-rise': `sun-rise ${motion.sunrise.sunMs}ms var(--ease-smooth) ${motion.sunrise.horizonMs}ms backwards`,
+    // The form arriving under it; each piece sets its own delay.
+    reveal: 'appear var(--duration-fast) ease-out backwards',
     'fade-in': 'fade-in 0.3s ease-out',
     'slide-in': 'slide-in 0.3s ease-out',
     'pulse-glow': 'pulse-glow 2s infinite',

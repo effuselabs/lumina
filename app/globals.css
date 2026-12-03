@@ -3386,18 +3386,6 @@
   }
 }
 
-@utility nav-logo-enhanced {
-  --tw-sort: forced-color-adjust;
-  background: var(--lumina-radiant-gradient);
-  box-shadow: 0 4px 14px 0 rgba(255, 210, 90, 0.4);
-  transition: all 0.3s ease;
-
-  &:hover {
-    transform: scale(1.05);
-    box-shadow: 0 6px 20px 0 rgba(255, 210, 90, 0.6);
-  }
-}
-
 @utility animate-delay-100 {
   --tw-sort: forced-color-adjust;
   /* Animation Delays */

@@ -1,5 +1,6 @@
 'use client';
 
+import { FirstLight } from '@/components/brand/first-light';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
@@ -139,11 +140,9 @@ export function SidebarNavigation({
             <div className="flex items-center justify-between">
               <Link
                 href={`/dashboard/${businessSlug}`}
-                className="text-lumina-primary hover:text-lumina-coral flex items-center gap-3 text-xl font-bold transition-colors"
+                className="text-ink-strong flex items-center gap-2 text-xl font-semibold tracking-tight"
               >
-                <div className="bg-lumina-radiant flex h-8 w-8 items-center justify-center rounded-lg">
-                  <span className="text-sm font-bold text-white">L</span>
-                </div>
+                <FirstLight size={32} />
                 Lumina
               </Link>
 

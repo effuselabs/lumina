@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { motion } from '@/lib/design/tokens';
 import { hardNavigate } from '@/lib/navigation/hard-navigate';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { signIn, useSession } from 'next-auth/react';
@@ -14,6 +15,22 @@ const signInSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
 });
+
+/**
+ * The last beat of the sign-in sunrise: the form arrives a piece at a time,
+ * 35 ms apart. Opacity only, and never in the way: every field takes input
+ * while it fades. Nothing moves under reduced motion.
+ */
+function reveal(step: number): {
+  className: string;
+  style: React.CSSProperties;
+} {
+  const { revealFromMs, revealStepMs } = motion.sunrise;
+  return {
+    className: 'motion-safe:animate-reveal',
+    style: { animationDelay: `${revealFromMs + step * revealStepMs}ms` },
+  };
+}
 
 export function SignInForm() {
   const { data: session, status } = useSession();
@@ -144,7 +161,10 @@ export function SignInForm() {
         noValidate
         aria-label="Sign in form"
       >
-        <div className="space-y-2">
+        <div
+          className={`space-y-2 ${reveal(0).className}`}
+          style={reveal(0).style}
+        >
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
@@ -161,7 +181,10 @@ export function SignInForm() {
           )}
         </div>
 
-        <div className="space-y-2">
+        <div
+          className={`space-y-2 ${reveal(1).className}`}
+          style={reveal(1).style}
+        >
           <Label htmlFor="password">Password</Label>
           <div className="relative">
             <Input
@@ -190,7 +213,8 @@ export function SignInForm() {
 
         <Button
           type="submit"
-          className="bg-lumina-gradient hover:bg-lumina-gradient-hover w-full"
+          className={`bg-lumina-gradient hover:bg-lumina-gradient-hover w-full ${reveal(2).className}`}
+          style={reveal(2).style}
           disabled={isLoading}
         >
           {isLoading ? (
@@ -204,7 +228,10 @@ export function SignInForm() {
         </Button>
       </form>
 
-      <div className="text-center text-sm">
+      <div
+        className={`text-center text-sm ${reveal(3).className}`}
+        style={reveal(3).style}
+      >
         <span className="text-ink-soft">Don&apos;t have an account? </span>
         <a
           href="/auth/signup"
