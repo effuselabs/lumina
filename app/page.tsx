@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { Grid, GridItem } from '@/components/ui/grid';
 import {
   ArrowRight,
@@ -71,37 +72,26 @@ export default async function HomePage() {
                 <span className="text-ink-brand text-xl font-bold tracking-tight">
                   Lumina
                 </span>
-                <span className="text-xs font-medium">Salon Management</span>
+                <span className="hidden text-xs font-medium sm:inline">
+                  Salon Management
+                </span>
               </div>
             </div>
 
-            {/* Enhanced Navigation */}
-            <div className="hidden items-center gap-2 md:flex">
-              <Link href="/design-system" className="nav-link">
-                Design System
-              </Link>
-              <div className="bg-border mx-2 h-6 w-px" aria-hidden="true" />
+            {/* Sign in and sign up, at every width: an owner on a phone
+                needs Sign in as much as anyone (#209). */}
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <Link
                 href="/auth/signin"
-                className="btn-nav-ghost inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-all duration-300"
+                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
               >
-                Sign In
+                Sign in
               </Link>
               <Link
                 href="/auth/signup"
-                className="btn-nav-primary inline-flex items-center justify-center rounded-lg px-5 py-2 text-sm font-semibold transition-all duration-300"
+                className={buttonVariants({ variant: 'primary', size: 'sm' })}
               >
-                Get Started Free
-              </Link>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <div className="md:hidden">
-              <Link
-                href="/auth/signup"
-                className="btn-nav-primary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-300"
-              >
-                Get Started
+                Get started
               </Link>
             </div>
           </nav>
@@ -157,10 +147,13 @@ export default async function HomePage() {
                 <Link
                   href="/auth/signup"
                   aria-describedby="signup-description"
-                  className="btn-primary-gradient inline-flex min-w-56 items-center justify-center rounded-lg px-6 py-3 text-base font-semibold transition-all duration-300"
+                  className={buttonVariants({
+                    size: 'lg',
+                    className: 'min-w-56',
+                  })}
                 >
                   Start Free Trial
-                  <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 </Link>
               </div>
 
@@ -543,10 +536,10 @@ export default async function HomePage() {
 
               <Link
                 href="/auth/signup"
-                className="btn-primary-gradient inline-flex w-full items-center justify-center rounded-lg py-3 text-base font-semibold transition-all duration-300"
+                className={buttonVariants({ size: 'lg', className: 'w-full' })}
               >
                 Join Early Access
-                <ArrowRight className="ml-2 h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
 
               <p className="mt-4 text-xs">
@@ -585,15 +578,9 @@ export default async function HomePage() {
               <div className="mb-6 flex flex-col justify-center gap-4 sm:flex-row">
                 <Link
                   href="/auth/signup"
-                  className="btn-primary-gradient inline-flex items-center justify-center rounded-lg px-6 py-3 text-base font-semibold shadow-lg transition-all duration-300 hover:shadow-xl"
+                  className={buttonVariants({ size: 'lg' })}
                 >
                   Join Early Access
-                </Link>
-                <Link
-                  href="/design-system"
-                  className="btn-secondary-outline inline-flex items-center justify-center rounded-lg border-2 px-6 py-3 text-base font-semibold transition-all duration-300"
-                >
-                  View Design System
                 </Link>
               </div>
 
@@ -723,10 +710,7 @@ export default async function HomePage() {
 
               {/* CTA in Footer */}
               <div className="flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/auth/signup"
-                  className="btn-white-elevated inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-300"
-                >
+                <Link href="/auth/signup" className={buttonVariants()}>
                   Start Free Trial
                 </Link>
               </div>
