@@ -158,22 +158,6 @@
   border-color: var(--lumina-coral);
 }
 
-@utility bg-success {
-  --tw-sort: forced-color-adjust;
-  /* Semantic Colors */
-  background-color: var(--semantic-success);
-}
-
-@utility bg-warning {
-  --tw-sort: forced-color-adjust;
-  background-color: var(--semantic-warning);
-}
-
-@utility bg-error {
-  --tw-sort: forced-color-adjust;
-  background-color: var(--semantic-error);
-}
-
 @utility text-success {
   --tw-sort: forced-color-adjust;
   color: var(--semantic-success);
@@ -192,22 +176,6 @@
 @utility text-info {
   --tw-sort: forced-color-adjust;
   color: var(--semantic-info);
-}
-
-@utility border-success {
-  --tw-sort: forced-color-adjust;
-  /* Semantic Border Colors */
-  border-color: var(--semantic-success);
-}
-
-@utility border-warning {
-  --tw-sort: forced-color-adjust;
-  border-color: var(--semantic-warning);
-}
-
-@utility border-error {
-  --tw-sort: forced-color-adjust;
-  border-color: var(--semantic-error);
 }
 
 @utility bg-success-subtle {

@@ -1,9 +1,9 @@
 # Visual language
 
 **Status: approved, 2026-10-26.** Jeremy answered its four calls (at the
-end), so this is the spec for Phase 6 stages 2–5 in [`PLAN.md`](PLAN.md). Once
-`tokens.ts` carries these values, the generated design-system page replaces
-this file.
+end), so this is the spec for Phase 6 stages 2–5 in [`PLAN.md`](PLAN.md). The
+values themselves live in `lib/design/tokens.ts`, and `/design-system` draws
+them as the page renders (#212); this file keeps the reasons behind them.
 
 Why it exists: the approved direction (gold on ink, structure from type) fixed
 the plumbing and the palette, but on review it still read as bland. This is

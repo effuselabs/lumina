@@ -51,7 +51,6 @@ type Rule = keyof typeof RULES;
 /** Files that break a rule today, until their screen is rebuilt. */
 const RATCHET: Record<Rule, string[]> = {
   'transition-all': [
-    'app/design-system/page.tsx',
     'app/page.tsx',
     'components/appointments/appointment-block.tsx',
     'components/appointments/month-view.tsx',
@@ -62,7 +61,7 @@ const RATCHET: Record<Rule, string[]> = {
   ],
   'hover:scale': [],
   'built class': [],
-  'backdrop-*': ['app/design-system/page.tsx', 'app/page.tsx'],
+  'backdrop-*': ['app/page.tsx'],
   'material-glass': [],
   gradient: [
     'app/onboarding/page.tsx',
@@ -100,9 +99,7 @@ const ALLOWED: Record<Rule, Record<string, string>> = {
     'components/ui/button.tsx':
       'the metallic gold button: two stops, top and bottom (visual language)',
   },
-  'brand.coral': {
-    'app/design-system/page.tsx': 'shows the brand token itself',
-  },
+  'brand.coral': {},
 };
 
 describe.each(Object.keys(RULES) as Rule[])('%s', rule => {

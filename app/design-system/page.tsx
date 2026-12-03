@@ -1,949 +1,608 @@
-'use client';
-
-import { useTheme } from '@/components/theme-provider';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-
-import { Separator } from '@/components/ui/separator';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
-
+import { FirstLight } from '@/components/brand/first-light';
+import { Horizon } from '@/components/brand/horizon';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { contrastRatio } from '@/lib/design/contrast';
-import { accent, base, brand, status } from '@/lib/design/tokens';
-import { AlertCircle, Info, Loader2, Moon, Sun } from 'lucide-react';
-import React, { useState } from 'react';
+import {
+  material,
+  motion,
+  palette,
+  radii,
+  spacing,
+  statusTheme,
+  typography,
+} from '@/lib/design/tokens';
+import { Scissors } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { ComponentSpecimens } from './component-specimens';
+import { MarkSizes, SpringRace, ThemeToggle } from './live';
 import { StageThreeComponents } from './stage-three-components';
 
-// Theme Toggle Component
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+export const metadata: Metadata = { title: 'Design system' };
 
+/*
+ * The reference for Lumina's look (#212). Every value is read from
+ * lib/design/tokens.ts as the page renders, and every figure on it is
+ * computed, so it cannot say something the app does not do.
+ */
+
+const SECTIONS = [
+  ['mark', 'The mark'],
+  ['colour', 'Colour'],
+  ['type', 'Type'],
+  ['space', 'Space and shape'],
+  ['materials', 'Materials'],
+  ['motion', 'Motion'],
+  ['components', 'Components'],
+  ['stage-three-heading', 'Overlays and choices'],
+] as const;
+
+function Section({
+  id,
+  title,
+  lede,
+  children,
+}: {
+  id: string;
+  title: string;
+  lede: string;
+  children: ReactNode;
+}) {
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-      className="border-foreground/20 hover:border-foreground/40 hover:bg-foreground/5 h-9 w-9 border-2 p-0"
+    <section aria-labelledby={id} className="scroll-mt-8">
+      <Horizon className="mb-10" />
+      <h2 id={id} className="text-ink-strong text-2xl font-semibold">
+        {title}
+      </h2>
+      <p className="text-ink-soft mt-2 mb-8 max-w-prose">{lede}</p>
+      {children}
+    </section>
+  );
+}
+
+function ratio(foreground: string, background: string): string {
+  return `${contrastRatio(foreground, background).toFixed(1)}:1`;
+}
+
+const INKS = [
+  ['inkStrong', 'Ink strong', 'Headings, figures, the selected thing'],
+  ['ink', 'Ink', 'Body text'],
+  ['inkSoft', 'Ink soft', 'Secondary text'],
+  ['inkMuted', 'Ink muted', 'Labels and hints, the softest text'],
+] as const;
+
+const SURFACES = ['canvas', 'sunken', 'surface', 'raised'] as const;
+
+const NOTICES = [
+  ['success', 'Deposit received'],
+  ['warning', 'Running 10 minutes behind'],
+  ['error', 'Card declined'],
+  ['info', 'Reminder sent'],
+] as const;
+
+/**
+ * One theme's colours on that theme's own canvas, whichever theme the page
+ * is in, so both can be compared side by side. Inline styles, because these
+ * are the token values themselves rather than the theme's current ones.
+ */
+function ThemePanel({ theme }: { theme: 'dark' | 'light' }) {
+  const p = palette[theme];
+  const notices = statusTheme[theme];
+  return (
+    <div
+      className="rounded-xl border p-5 sm:p-6"
+      style={{ background: p.canvas, borderColor: p.line, color: p.ink }}
     >
-      <Sun className="text-foreground h-4 w-4 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-      <Moon className="text-foreground absolute h-4 w-4 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-      <span className="sr-only">Toggle theme</span>
-    </Button>
-  );
-}
+      <h3 className="text-lg font-semibold" style={{ color: p.inkStrong }}>
+        {theme === 'dark' ? 'Dark' : 'Light'}
+      </h3>
 
-// Color Swatch Component
-interface ColorSwatchProps {
-  name: string;
-  /** A token from lib/design/tokens.ts — the swatch, label and contrast all derive from it. */
-  value: string;
-  description: string;
-  usage: string;
-}
+      <ul className="mt-5 grid grid-cols-4 gap-2">
+        {SURFACES.map(name => (
+          <li key={name} className="min-w-0">
+            <div
+              className="h-12 rounded-md border"
+              style={{ background: p[name], borderColor: p.line }}
+            />
+            <p className="mt-1.5 text-xs font-medium capitalize">{name}</p>
+            <p className="text-xs tabular-nums" style={{ color: p.inkMuted }}>
+              {p[name]}
+            </p>
+          </li>
+        ))}
+      </ul>
 
-/** Computed, not written: the hand-written figures on this page were wrong. */
-function contrastOnWhite(value: string): string {
-  const ratio = contrastRatio(value, base.white);
-  const grade =
-    ratio >= 7
-      ? 'AAA'
-      : ratio >= 4.5
-        ? 'AA'
-        : ratio >= 3
-          ? 'AA large text only'
-          : 'fails AA';
-  return `${ratio.toFixed(2)}:1 on white (${grade})`;
-}
-
-function ColorSwatch({ name, value, description, usage }: ColorSwatchProps) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Silently handle copy failure
-    }
-  };
-
-  return (
-    <Card className="group relative overflow-hidden transition-all duration-200 hover:shadow-md">
-      {/* Color Preview */}
-      <div
-        className="h-24 w-full cursor-pointer transition-all duration-200 group-hover:h-28"
-        style={{ backgroundColor: value }}
-        onClick={handleCopy}
-        role="button"
-        tabIndex={0}
-        aria-label={`Copy ${name} color value`}
-      >
-        {/* Copy indicator */}
-        <div className="flex h-full items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-          <div className="rounded-full bg-black/20 px-3 py-1 text-xs font-medium text-white backdrop-blur-xs">
-            {copied ? 'Copied!' : 'Click to copy'}
-          </div>
-        </div>
-      </div>
-
-      {/* Color Info - Always use proper contrast */}
-      <CardContent className="p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h4 className="text-card-foreground font-semibold">{name}</h4>
-          <button
-            onClick={handleCopy}
-            className="text-muted-foreground hover:bg-muted hover:text-card-foreground rounded px-2 py-1 font-mono text-xs transition-colors"
-            aria-label={`Copy ${name} color value`}
-          >
-            {copied ? 'Copied!' : value}
-          </button>
-        </div>
-        <p className="text-muted-foreground mb-2 text-sm">{description}</p>
-        <p className="text-muted-foreground mb-2 text-xs">{usage}</p>
-        <p className="text-card-foreground text-xs font-medium">
-          {contrastOnWhite(value)}
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-// Main content component
-function DesignSystemContent() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [_selectedDate, _setSelectedDate] = useState<Date | undefined>(
-    new Date()
-  );
-
-  // Prevent hydration issues by ensuring client-side rendering
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
-  }
-
-  // Loading, then the success check, then the label again (#156).
-  const handleLoadingDemo = () => {
-    setSaved(false);
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      setSaved(true);
-    }, 1500);
-  };
-
-  return (
-    <div className="bg-background min-h-screen p-8">
-      <div className="mx-auto max-w-6xl space-y-12">
-        {/* Header with Theme Toggle */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-foreground text-4xl font-bold">
-              Lumina Design System
-            </h1>
-            <p className="text-muted-foreground mt-2 text-lg">
-              Comprehensive component library with WCAG AAA accessibility
-              compliance
+      <ul className="mt-6 space-y-3">
+        {INKS.map(([key, name, use]) => (
+          <li key={key} className="flex items-baseline justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-medium" style={{ color: p[key] }}>
+                {name}
+              </p>
+              <p className="text-xs" style={{ color: p.inkMuted }}>
+                {use}
+              </p>
+            </div>
+            <p className="shrink-0 text-right text-xs tabular-nums">
+              {ratio(p[key], p.canvas)}
+              <span className="block" style={{ color: p.inkMuted }}>
+                {p[key]}
+              </span>
+            </p>
+          </li>
+        ))}
+        <li className="flex items-baseline justify-between gap-3">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 font-medium">
+              <Scissors
+                className="size-4 self-center"
+                style={{ color: p.inkFaint }}
+                aria-hidden="true"
+              />
+              Ink faint
+            </p>
+            <p className="text-xs" style={{ color: p.inkMuted }}>
+              Icons and placeholders, never text
             </p>
           </div>
-          <ThemeToggle />
-        </div>
-
-        {/* Brand Colors Section */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Brand Colors
-          </h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <ColorSwatch
-              name="Lumina Gold"
-              value={brand.gold}
-              description="Primary brand color - warm, inviting gold"
-              usage="Primary buttons, highlights, brand elements"
-            />
-            <ColorSwatch
-              name="Lumina Coral"
-              value={brand.coral}
-              description="Secondary brand color - energetic coral"
-              usage="Secondary buttons, accents, gradients"
-            />
-            <ColorSwatch
-              name="Deep Teal"
-              value={brand.deepTeal}
-              description="Professional dark accent"
-              usage="Headers, navigation, professional elements"
-            />
-          </div>
-        </section>
-
-        {/* Tertiary Brand Colors Section */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Tertiary Brand Colors
-          </h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <ColorSwatch
-              name="Clarity Blue"
-              value={accent.clarityBlue}
-              description="Clear communication and transparency"
-              usage="Information states, links, tertiary elements"
-            />
-            <ColorSwatch
-              name="Soft Peach"
-              value={brand.peach}
-              description="Gentle warmth and approachability"
-              usage="Backgrounds, subtle highlights, warm accents"
-            />
-          </div>
-        </section>
-
-        {/* Complementary Colors Section */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Complementary Colors
-          </h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            <ColorSwatch
-              name="Sage Green"
-              value={accent.sageGreen}
-              description="Natural complement to warm brand colors"
-              usage="Secondary accents, nature themes, calm states"
-            />
-            <ColorSwatch
-              name="Warm Gray"
-              value={accent.warmGray}
-              description="Sophisticated neutral for typography hierarchy"
-              usage="Secondary text, subtle borders, backgrounds"
-            />
-            <ColorSwatch
-              name="Lavender Mist"
-              value={accent.lavenderMist}
-              description="Enhances existing Clarity Blue palette"
-              usage="Accent highlights, soft backgrounds, premium feel"
-            />
-            <ColorSwatch
-              name="Cream"
-              value={brand.cream}
-              description="Warmer alternative to pure white for backgrounds"
-              usage="Page backgrounds, card backgrounds, soft containers"
-            />
-          </div>
-        </section>
-
-        {/* Semantic Colors Section */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Semantic Colors
-          </h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            <ColorSwatch
-              name="Success Green"
-              value={status.success}
-              description="Success states and positive actions"
-              usage="Success messages, confirmations, completed states"
-            />
-            <ColorSwatch
-              name="Warning Amber"
-              value={status.warning}
-              description="Warning states and caution"
-              usage="Warnings, cautions, attention states"
-            />
-            <ColorSwatch
-              name="Error Red"
-              value={status.error}
-              description="Error states and destructive actions"
-              usage="Errors, destructive actions, critical alerts"
-            />
-            <ColorSwatch
-              name="Info Blue"
-              value={status.info}
-              description="Information and neutral notifications"
-              usage="Information, tips, neutral notifications"
-            />
-          </div>
-        </section>
-
-        {/* Typography Section */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Typography
-          </h2>
-          <Card>
-            <CardHeader>
-              <CardTitle>Typography Scale</CardTitle>
-              <CardDescription>
-                Inter font family with proper contrast ratios for accessibility
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div>
-                  <h1 className="text-card-foreground text-4xl font-bold">
-                    Heading 1 - 36px Bold
-                  </h1>
-                  <p className="text-muted-foreground text-sm">
-                    Used for page titles and main headings
-                  </p>
-                </div>
-                <div>
-                  <h2 className="text-card-foreground text-3xl font-semibold">
-                    Heading 2 - 30px Semibold
-                  </h2>
-                  <p className="text-muted-foreground text-sm">
-                    Used for section headings
-                  </p>
-                </div>
-                <div>
-                  <h3 className="text-card-foreground text-2xl font-semibold">
-                    Heading 3 - 24px Semibold
-                  </h3>
-                  <p className="text-muted-foreground text-sm">
-                    Used for subsection headings
-                  </p>
-                </div>
-                <div>
-                  <h4 className="text-card-foreground text-xl font-medium">
-                    Heading 4 - 20px Medium
-                  </h4>
-                  <p className="text-muted-foreground text-sm">
-                    Used for component titles
-                  </p>
-                </div>
-                <div>
-                  <p className="text-card-foreground text-lg">
-                    Body Large - 18px Regular
-                  </p>
-                  <p className="text-muted-foreground text-sm">
-                    Used for important body text and descriptions
-                  </p>
-                </div>
-                <div>
-                  <p className="text-card-foreground text-base">
-                    Body - 16px Regular
-                  </p>
-                  <p className="text-muted-foreground text-sm">
-                    Standard body text for most content
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-sm">
-                    Body Small - 14px Regular
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    Secondary information and captions
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                    Caption - 12px Uppercase
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    Labels and metadata
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Button Components */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">Buttons</h2>
-          <div className="space-y-8">
-            {/* Button Variants */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Button Variants</CardTitle>
-                <CardDescription>
-                  All button variants with proper contrast and accessibility
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-4">
-                  <Button variant="primary">Primary Button</Button>
-                  <Button variant="secondary">Secondary Button</Button>
-                  <Button variant="outline">Outline Button</Button>
-                  <Button variant="ghost">Ghost Button</Button>
-                  <Button variant="link">Link Button</Button>
-                  <Button variant="destructive">Destructive Button</Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Button Sizes */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Button Sizes</CardTitle>
-                <CardDescription>
-                  Different button sizes for various use cases
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap items-center gap-4">
-                  <Button size="sm">Small Button</Button>
-                  <Button size="default">Default Button</Button>
-                  <Button size="lg">Large Button</Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Button States */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Button States</CardTitle>
-                <CardDescription>
-                  Loading, disabled, and interactive states
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex flex-wrap gap-4">
-                    <Button disabled>Disabled Button</Button>
-                    <Button variant="outline" disabled>
-                      Disabled Outline
-                    </Button>
-                    <Button variant="secondary" disabled>
-                      Disabled Secondary
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-4">
-                    <Button loading>Saving</Button>
-                    <Button variant="secondary" loading>
-                      Saving
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={handleLoadingDemo}
-                      loading={isLoading}
-                      success={saved}
-                    >
-                      Save, then see it succeed
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
-        {/* Form Components */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Form Components
-          </h2>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-            {/* Basic Form */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Form Elements</CardTitle>
-                <CardDescription>
-                  Standard form components with proper labeling
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="Enter your email"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="Enter your password"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="message">Message</Label>
-                  <Textarea
-                    id="message"
-                    placeholder="Enter your message"
-                    rows={3}
-                  />
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox id="terms" />
-                  <Label htmlFor="terms">Accept terms and conditions</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Switch id="notifications" />
-                  <Label htmlFor="notifications">Enable notifications</Label>
-                </div>
-                <Button className="w-full">Submit Form</Button>
-              </CardContent>
-            </Card>
-
-            {/* Form Validation States */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Validation States</CardTitle>
-                <CardDescription>
-                  Form components with error and success states
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="valid-input">Valid Input</Label>
-                  <Input
-                    id="valid-input"
-                    defaultValue="valid@example.com"
-                    readOnly
-                    className="border-success focus:border-success focus:ring-success"
-                  />
-                  <p className="text-success text-sm">Email is valid</p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="error-input">Error Input</Label>
-                  <Input
-                    id="error-input"
-                    defaultValue="invalid-email"
-                    readOnly
-                    className="border-error focus:border-error focus:ring-error"
-                  />
-                  <p className="text-error text-sm">
-                    Please enter a valid email address
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="warning-input">Warning Input</Label>
-                  <Input
-                    id="warning-input"
-                    defaultValue="test@example.com"
-                    readOnly
-                    className="border-warning focus:border-warning focus:ring-warning"
-                  />
-                  <p className="text-warning text-sm">
-                    This email domain may not receive emails
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
-        {/* Badge Components */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">Badges</h2>
-          <Card>
-            <CardHeader>
-              <CardTitle>Badge Variants</CardTitle>
-              <CardDescription>
-                Status indicators and labels with semantic meaning
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex flex-wrap gap-4">
-                  <Badge variant="default">Default</Badge>
-                  <Badge variant="secondary">Secondary</Badge>
-                  <Badge variant="outline">Outline</Badge>
-                  <Badge variant="destructive">Destructive</Badge>
-                </div>
-                <div className="flex flex-wrap gap-4">
-                  <Badge variant="success">Success</Badge>
-                  <Badge variant="warning">Warning</Badge>
-                  <Badge variant="info">Info</Badge>
-                  <Badge variant="feature">Feature</Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Card Components */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">Cards</h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <Card>
-              <CardHeader>
-                <CardTitle>Basic Card</CardTitle>
-                <CardDescription>
-                  Simple card with header and content
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">
-                  This is a basic card component with proper contrast and
-                  spacing.
-                </p>
-              </CardContent>
-              <CardFooter>
-                <Button>Action</Button>
-              </CardFooter>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Feature Card</CardTitle>
-                <CardDescription>
-                  Card with badge and multiple actions
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <Badge variant="feature">New Feature</Badge>
-                  <p className="text-muted-foreground">
-                    Cards are versatile components that can hold various types
-                    of content.
-                  </p>
-                </div>
-              </CardContent>
-              <CardFooter className="flex gap-2">
-                <Button size="sm">Primary</Button>
-                <Button variant="outline" size="sm">
-                  Secondary
-                </Button>
-              </CardFooter>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Status Card</CardTitle>
-                <CardDescription>Card showing different states</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <div className="bg-success h-2 w-2 rounded-full"></div>
-                    <span className="text-muted-foreground text-sm">
-                      Active
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="bg-warning h-2 w-2 rounded-full"></div>
-                    <span className="text-muted-foreground text-sm">
-                      Pending
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="bg-error h-2 w-2 rounded-full"></div>
-                    <span className="text-muted-foreground text-sm">Error</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
-        {/* Interactive Components */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Interactive Components
-          </h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Switches and Checkboxes</CardTitle>
-                <CardDescription>
-                  Interactive form controls with proper focus states
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center space-x-2">
-                  <Switch id="switch-1" />
-                  <Label htmlFor="switch-1">Enable feature</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Switch id="switch-2" defaultChecked />
-                  <Label htmlFor="switch-2">Auto-save enabled</Label>
-                </div>
-                <Separator />
-                <div className="flex items-center space-x-2">
-                  <Checkbox id="check-1" />
-                  <Label htmlFor="check-1">Remember me</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox id="check-2" defaultChecked />
-                  <Label htmlFor="check-2">Subscribe to newsletter</Label>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Loading States</CardTitle>
-                <CardDescription>
-                  Components showing loading and processing states
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Processing...</Label>
-                  <div className="flex items-center space-x-2">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span className="text-muted-foreground text-sm">
-                      Loading data
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>Progress Indicator</Label>
-                  <div className="bg-muted h-2 w-full rounded-full">
-                    <div className="bg-primary h-2 w-3/4 rounded-full transition-all duration-300"></div>
-                  </div>
-                </div>
-                <Button
-                  onClick={handleLoadingDemo}
-                  disabled={isLoading}
-                  className="w-full"
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    'Start Process'
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
-        <StageThreeComponents />
-
-        {/* Accessibility Information */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Accessibility Compliance
-          </h2>
-          <Card>
-            <CardHeader>
-              <CardTitle>WCAG AAA Standards</CardTitle>
-              <CardDescription>
-                All components meet or exceed accessibility guidelines
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <div className="space-y-2">
-                  <h4 className="text-card-foreground font-semibold">
-                    Color Contrast
-                  </h4>
-                  <p className="text-muted-foreground text-sm">
-                    All text meets WCAG AAA standards with 7:1+ contrast ratios
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="text-card-foreground font-semibold">
-                    Keyboard Navigation
-                  </h4>
-                  <p className="text-muted-foreground text-sm">
-                    All interactive elements are keyboard accessible
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="text-card-foreground font-semibold">
-                    Screen Readers
-                  </h4>
-                  <p className="text-muted-foreground text-sm">
-                    Proper ARIA labels and semantic HTML throughout
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="text-card-foreground font-semibold">
-                    Focus Management
-                  </h4>
-                  <p className="text-muted-foreground text-sm">
-                    Clear focus indicators and logical tab order
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Alert Components */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Alert Components
-          </h2>
-          <Card>
-            <CardHeader>
-              <CardTitle>Alert Variants</CardTitle>
-              <CardDescription>
-                User feedback and notification components with semantic meaning
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Alert>
-                <Info className="h-4 w-4" />
-                <div className="font-medium">Information</div>
-                <AlertDescription>
-                  This is an informational alert with helpful details for the
-                  user.
-                </AlertDescription>
-              </Alert>
-
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <div className="font-medium">Error</div>
-                <AlertDescription>
-                  Something went wrong. Please check your input and try again.
-                </AlertDescription>
-              </Alert>
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Avatar Components */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Avatar Components
-          </h2>
-          <Card>
-            <CardHeader>
-              <CardTitle>Avatar Variants</CardTitle>
-              <CardDescription>
-                User profile images with fallbacks and different sizes -
-                essential for salon client management
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap items-center gap-6">
-                <div className="space-y-2">
-                  <Label>With Image</Label>
-                  <Avatar>
-                    <AvatarImage
-                      src="https://github.com/shadcn.png"
-                      alt="Client Profile"
-                    />
-                    <AvatarFallback>JD</AvatarFallback>
-                  </Avatar>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Fallback Only</Label>
-                  <Avatar>
-                    <AvatarFallback>SM</AvatarFallback>
-                  </Avatar>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Small (32px)</Label>
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback className="text-xs">SM</AvatarFallback>
-                  </Avatar>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Large (64px)</Label>
-                  <Avatar className="h-16 w-16">
-                    <AvatarFallback className="text-lg">LG</AvatarFallback>
-                  </Avatar>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Loading States */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Loading States
-          </h2>
-          <Card>
-            <CardHeader>
-              <CardTitle>Skeleton Loading</CardTitle>
-              <CardDescription>
-                Placeholder content while data loads - improves perceived
-                performance. Includes enhanced contrast examples for better
-                visibility.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">
-                  Text Content Loading
-                </Label>
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-[250px]" />
-                  <Skeleton className="h-4 w-[200px]" />
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">Article Loading</Label>
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-[300px]" />
-                  <Skeleton className="h-4 w-[280px]" />
-                  <Skeleton className="h-4 w-[150px]" />
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">
-                  Profile Card Loading
-                </Label>
-                <div className="flex items-center space-x-4">
-                  <Skeleton className="h-12 w-12 rounded-full" />
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-[200px]" />
-                    <Skeleton className="h-3 w-[160px]" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">Button Loading</Label>
-                <div className="flex gap-2">
-                  <Skeleton className="h-10 w-[100px] rounded-md" />
-                  <Skeleton className="h-10 w-[80px] rounded-md" />
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">
-                  Enhanced Contrast (if default is too light)
-                </Label>
-                <div className="space-y-2">
-                  <div className="bg-surface-dim h-4 w-[250px] animate-pulse rounded dark:bg-gray-600"></div>
-                  <div className="bg-surface-dim h-4 w-[200px] animate-pulse rounded dark:bg-gray-600"></div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Footer */}
-        <section className="py-8 text-center">
-          <Separator className="mb-6" />
-          <p className="text-muted-foreground">
-            Lumina Design System - Built with accessibility, performance, and
-            developer experience in mind
+          <p className="shrink-0 text-right text-xs tabular-nums">
+            {ratio(p.inkFaint, p.canvas)}
+            <span className="block" style={{ color: p.inkMuted }}>
+              {p.inkFaint}
+            </span>
           </p>
-        </section>
+        </li>
+        <li className="flex items-baseline justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-medium" style={{ color: p.gold }}>
+              Gold
+            </p>
+            <p className="text-xs" style={{ color: p.inkMuted }}>
+              The now-line and its time, nothing else in text
+            </p>
+          </div>
+          <p className="shrink-0 text-right text-xs tabular-nums">
+            {ratio(p.gold, p.canvas)}
+            <span className="block" style={{ color: p.inkMuted }}>
+              {p.gold}
+            </span>
+          </p>
+        </li>
+      </ul>
+
+      <div className="mt-6 flex gap-3">
+        <div
+          className="h-px flex-1 self-center"
+          style={{ background: p.line }}
+        />
+        <p className="text-xs" style={{ color: p.inkMuted }}>
+          Line {p.line}, strong {p.lineStrong}
+        </p>
+        <div
+          className="h-px flex-1 self-center"
+          style={{ background: p.lineStrong }}
+        />
+      </div>
+
+      <ul className="mt-6 space-y-2">
+        {NOTICES.map(([kind, message]) => (
+          <li
+            key={kind}
+            className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm"
+            style={{
+              background: notices[kind].tint,
+              borderColor: notices[kind].line,
+              color: notices[kind].ink,
+            }}
+          >
+            {message}
+            <span className="text-xs tabular-nums">
+              {ratio(notices[kind].ink, notices[kind].tint)}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-6 flex items-center gap-4">
+        <span
+          className="rounded-md px-3 py-1.5 text-sm font-medium"
+          style={{
+            color: p.inkStrong,
+            outline: `2px solid ${palette.focus[theme]}`,
+            outlineOffset: '2px',
+          }}
+        >
+          Focused
+        </span>
+        <p className="text-xs" style={{ color: p.inkMuted }}>
+          The focus ring, {palette.focus[theme]}, with a soft halo
+        </p>
       </div>
     </div>
   );
 }
 
+const FILL_STOPS = [
+  ['top', 'Top'],
+  ['bottom', 'Bottom'],
+  ['hoverTop', 'Hover top'],
+  ['hoverBottom', 'Hover bottom'],
+  ['pressed', 'Pressed'],
+  ['border', 'Border'],
+] as const;
+
+const TYPE_SAMPLES = {
+  xs: 'Reminder sent to Maya a day before',
+  sm: 'Cut and colour with Ana, 90 minutes',
+  base: 'Maya Chen booked Thursday at 2:30 PM',
+  lg: 'Three walk-ins waiting',
+  xl: 'Every chair is full on Thursday',
+  '2xl': '14 appointments today',
+  '3xl': 'Today',
+  '4xl': '2:30 PM',
+  '5xl': '$1,240',
+} as const;
+
+const TYPE_CLASS = {
+  xs: 'text-xs',
+  sm: 'text-sm',
+  base: 'text-base',
+  lg: 'text-lg',
+  xl: 'text-xl',
+  '2xl': 'text-2xl',
+  '3xl': 'text-3xl',
+  '4xl': 'text-4xl',
+  '5xl': 'text-5xl',
+} as const;
+
+const RECEIPT = [
+  ['Cut and colour', '185.00'],
+  ['Gloss', '60.00'],
+  ['Beard trim', '35.00'],
+] as const;
+
+const RADIUS_CLASS = {
+  none: 'rounded-none',
+  sm: 'rounded-sm',
+  md: 'rounded-md',
+  lg: 'rounded-lg',
+  xl: 'rounded-xl',
+  full: 'rounded-full',
+} as const;
+
+const RADIUS_USE: Record<keyof typeof radii, string> = {
+  none: 'Table cells',
+  sm: 'Badges, checkboxes',
+  md: 'Buttons, fields, menus',
+  lg: 'Cards, dialogs',
+  xl: 'Panels',
+  full: 'Avatars, switches',
+};
+
+const SPACE_STEPS = [1, 2, 3, 4, 6, 8, 12, 16, 24] as const;
+
+const px = (rem: string) => `${parseFloat(rem) * 16}px`;
+
 export default function DesignSystemPage() {
-  return <DesignSystemContent />;
+  const durations = Object.entries(motion.durationMs);
+  const longest = motion.durationMs.slow;
+
+  return (
+    <div className="bg-canvas text-ink relative isolate min-h-screen">
+      {/* The ambient light, as the dashboard has it: gold, static, at the top. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] dark:hidden"
+        style={{ backgroundImage: material.ambient.light }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-[560px] dark:block"
+        style={{ backgroundImage: material.ambient.dark }}
+        aria-hidden="true"
+      />
+
+      <div className="mx-auto max-w-6xl px-4 pb-24 sm:px-6 lg:px-8">
+        <header className="flex items-center gap-3 py-5">
+          <FirstLight size={28} />
+          <p className="text-ink-strong font-semibold">Lumina</p>
+          <div className="ml-auto flex items-center gap-1">
+            <Link
+              href="/dashboard"
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            >
+              Dashboard
+            </Link>
+            <ThemeToggle />
+          </div>
+        </header>
+
+        <div className="pt-12 pb-16 sm:pt-20">
+          <h1 className="font-display text-ink-strong text-5xl font-normal sm:text-6xl">
+            Design system
+          </h1>
+          <p className="text-ink-soft mt-5 max-w-prose text-lg">
+            Every colour, size and movement Lumina uses, read from{' '}
+            <code className="text-ink-strong text-base">
+              lib/design/tokens.ts
+            </code>{' '}
+            as this page renders. If something is not here, the app should not
+            be using it.
+          </p>
+        </div>
+
+        <div className="lg:grid lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-14">
+          <nav
+            aria-label="On this page"
+            className="hidden lg:sticky lg:top-8 lg:block lg:self-start"
+          >
+            <ul className="space-y-1 pt-10">
+              {SECTIONS.map(([id, title]) => (
+                <li key={id}>
+                  <a
+                    href={`#${id}`}
+                    className="text-ink-muted hover:text-ink-strong focus-visible:outline-focus block rounded-sm py-1 text-sm transition-colors duration-(--duration-fast) focus-visible:outline-2"
+                  >
+                    {title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="flex min-w-0 flex-col gap-20">
+            <Section
+              id="mark"
+              title="The mark"
+              lede="First Light: a gold half-sun rising over a horizon. Below 24 px the fading horizon becomes a solid bar, so the tab icon stays crisp."
+            >
+              <MarkSizes />
+            </Section>
+
+            <Section
+              id="colour"
+              title="Colour"
+              lede="Gold on ink. The surfaces are near-neutral with a trace of teal, gold is light rather than paint, and every ratio below is worked out from the token as the page renders."
+            >
+              <div className="grid gap-4 md:grid-cols-2">
+                <ThemePanel theme="dark" />
+                <ThemePanel theme="light" />
+              </div>
+
+              <div className="mt-10 grid gap-6 md:grid-cols-2 md:items-center">
+                <div>
+                  <h3 className="text-ink-strong font-semibold">
+                    The gold fill
+                  </h3>
+                  <p className="text-ink-soft mt-2 text-sm">
+                    The primary button, the same in both themes: two stops, a
+                    real border, light along the top edge. Its text is{' '}
+                    {ratio(palette.fill.ink, palette.fill.bottom)} on the lower
+                    stop. On the booking page every gold role turns to ink.
+                  </p>
+                </div>
+                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {FILL_STOPS.map(([key, name]) => (
+                    <li key={key} className="min-w-0">
+                      <div
+                        className="border-line h-10 rounded-md border"
+                        style={{ background: palette.fill[key] }}
+                      />
+                      <p className="text-ink mt-1.5 text-xs font-medium">
+                        {name}
+                      </p>
+                      <p className="text-ink-muted text-xs tabular-nums">
+                        {palette.fill[key]}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Section>
+
+            <Section
+              id="type"
+              title="Type"
+              lede="Inter carries the interface and every number. Fraunces appears twice in the whole product: a dashboard page's heading, and the date on a booking confirmation."
+            >
+              <ul>
+                {(
+                  Object.keys(typography.fontSize) as Array<
+                    keyof typeof typography.fontSize
+                  >
+                ).map(step => (
+                  <li
+                    key={step}
+                    className="border-line grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-4 border-b py-3"
+                  >
+                    <span className="text-ink-muted text-xs tabular-nums">
+                      {step}, {px(typography.fontSize[step])}
+                    </span>
+                    <span
+                      className={`text-ink-strong truncate ${TYPE_CLASS[step]}`}
+                    >
+                      {TYPE_SAMPLES[step]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-12 flex flex-col gap-10 lg:flex-row lg:justify-between">
+                <div>
+                  <p className="font-display text-ink-strong text-[2.5rem]/[2.75rem] font-normal">
+                    Thursday, 4 December
+                  </p>
+                  <p className="text-ink-soft mt-3 text-sm">
+                    Fraunces, one weight, 40 on 44: the confirmation date a
+                    client screenshots. Never in a table, a button, a label or a
+                    figure.
+                  </p>
+                </div>
+                <div>
+                  <table className="w-full max-w-xs text-sm">
+                    <caption className="text-ink-soft mb-3 text-left">
+                      Figures line up: Inter, tabular
+                    </caption>
+                    <tbody>
+                      {RECEIPT.map(([item, amount]) => (
+                        <tr key={item} className="border-line border-b">
+                          <th
+                            scope="row"
+                            className="text-ink py-2 text-left font-normal"
+                          >
+                            {item}
+                          </th>
+                          <td className="text-ink-strong py-2 text-right tabular-nums">
+                            ${amount}
+                          </td>
+                        </tr>
+                      ))}
+                      <tr>
+                        <th
+                          scope="row"
+                          className="text-ink-strong pt-3 text-left font-semibold"
+                        >
+                          Total
+                        </th>
+                        <td className="text-ink-strong pt-3 text-right font-semibold tabular-nums">
+                          $280.00
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </Section>
+
+            <Section
+              id="space"
+              title="Space and shape"
+              lede="A 4 px step for spacing. Corners grow with the size of the thing, so a button and the dialog around it never share a radius."
+            >
+              <div className="grid gap-12 md:grid-cols-2">
+                <ul className="space-y-2">
+                  {SPACE_STEPS.map(step => (
+                    <li
+                      key={step}
+                      className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4"
+                    >
+                      <span className="text-ink-muted text-xs tabular-nums">
+                        {step}, {px(spacing[step])}
+                      </span>
+                      <span
+                        className="bg-ink-muted block h-2 rounded-sm"
+                        style={{ width: spacing[step] }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <ul className="grid grid-cols-3 gap-x-4 gap-y-6">
+                  {(Object.keys(radii) as Array<keyof typeof radii>).map(
+                    name => (
+                      <li key={name}>
+                        <div
+                          className={`border-line-strong bg-surface-sunken size-14 border ${RADIUS_CLASS[name]}`}
+                        />
+                        <p className="text-ink mt-2 text-xs font-medium">
+                          {name}, {name === 'full' ? 'round' : px(radii[name])}
+                        </p>
+                        <p className="text-ink-muted text-xs">
+                          {RADIUS_USE[name]}
+                        </p>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            </Section>
+
+            <Section
+              id="materials"
+              title="Materials"
+              lede="A surface is one of three, never a mix. Solid holds the work, Lit floats above it for a moment, and Glass is kept for the navigation."
+            >
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="bg-surface border-line rounded-lg border p-5">
+                  <h3 className="text-ink-strong font-semibold">Solid</h3>
+                  <p className="text-ink-soft mt-1 text-sm">
+                    Cards, tables, the calendar, forms and sheets.
+                  </p>
+                  <div className="border-line mt-5 flex items-baseline justify-between border-t pt-3 text-sm">
+                    <span className="text-ink-strong tabular-nums">
+                      2:30 PM
+                    </span>
+                    <span className="text-ink">Maya Chen, cut and colour</span>
+                  </div>
+                </div>
+                <div className="bg-surface-raised border-line shadow-lit rounded-lg border p-5">
+                  <h3 className="text-ink-strong font-semibold">Lit</h3>
+                  <p className="text-ink-soft mt-1 text-sm">
+                    Menus, popovers, dialogs, toasts and the command palette.
+                  </p>
+                  <ul className="border-line mt-5 space-y-1 border-t pt-3 text-sm">
+                    <li className="text-ink-strong">Mark as arrived</li>
+                    <li className="text-ink">Reschedule</li>
+                    <li className="text-ink">Cancel</li>
+                  </ul>
+                </div>
+                <div className="border-line-strong rounded-lg border border-dashed p-5">
+                  <h3 className="text-ink-strong font-semibold">Glass</h3>
+                  <p className="text-ink-soft mt-1 text-sm">
+                    The dashboard header from 1024 px, the tab bar below it, and
+                    the booking summary bar. Nowhere else, so it is not drawn
+                    here.
+                  </p>
+                  <p className="text-ink-muted mt-5 text-xs tabular-nums">
+                    Canvas at {material.glass.tint * 100}%, blur{' '}
+                    {material.glass.blur}, saturate {material.glass.saturate}
+                  </p>
+                </div>
+              </div>
+            </Section>
+
+            <Section
+              id="motion"
+              title="Motion"
+              lede="Motion answers a press and shows what changed. Nothing loops, nothing runs longer than 240 ms except the sunrise, and under reduced motion only colour and opacity change."
+            >
+              <div className="grid gap-12 md:grid-cols-2">
+                <ul className="space-y-3">
+                  {durations.map(([name, ms]) => (
+                    <li
+                      key={name}
+                      className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4"
+                    >
+                      <span className="text-ink-muted text-xs tabular-nums">
+                        {name}, {ms} ms
+                      </span>
+                      <span className="bg-surface-sunken block h-2 rounded-full">
+                        <span
+                          className="bg-ink-muted block h-full rounded-full"
+                          style={{ width: `${(ms / longest) * 100}%` }}
+                        />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <SpringRace />
+              </div>
+            </Section>
+
+            <Section
+              id="components"
+              title="Components"
+              lede="The primitives every screen is built from, in the state a person first meets them."
+            >
+              <ComponentSpecimens />
+            </Section>
+
+            <div>
+              <Horizon className="mb-10" />
+              <StageThreeComponents />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
