@@ -2,7 +2,6 @@
 
 import { useTheme } from '@/components/theme-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AnimatedCounter } from '@/components/ui/animated-counter';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,30 +16,18 @@ import {
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 
-import { HeroBackground } from '@/components/ui/hero-background';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { StatCard } from '@/components/ui/stat-card';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 
 import { contrastRatio } from '@/lib/design/contrast';
 import { accent, base, brand, status } from '@/lib/design/tokens';
-import {
-  AlertCircle,
-  DollarSign,
-  Info,
-  Loader2,
-  Moon,
-  Sun,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
+import { AlertCircle, Info, Loader2, Moon, Sun } from 'lucide-react';
 import React, { useState } from 'react';
-import { TestimonialCard } from '../../components/ui/testimonial-card';
 import { StageThreeComponents } from './stage-three-components';
 
 // Theme Toggle Component
@@ -741,137 +728,6 @@ function DesignSystemContent() {
 
         <StageThreeComponents />
 
-        {/* Enhanced StatCard Components */}
-        <section>
-          <h2 className="text-foreground mb-6 text-3xl font-bold">
-            Enhanced StatCard Components
-          </h2>
-          <div className="space-y-8">
-            {/* Basic StatCards */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Animated StatCards</CardTitle>
-                <CardDescription>
-                  StatCards with scroll-triggered animations and count-up
-                  effects
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-                  <StatCard
-                    title="Monthly Revenue"
-                    value={45750}
-                    change={{
-                      value: 15.3,
-                      type: 'increase',
-                      period: 'from last month',
-                    }}
-                    icon="dollar-sign"
-                    animated={true}
-                    countUp={true}
-                  />
-
-                  <StatCard
-                    title="Active Users"
-                    value={1234}
-                    change={{
-                      value: 23.1,
-                      type: 'increase',
-                      period: 'this month',
-                    }}
-                    icon="users"
-                    animated={true}
-                    countUp={true}
-                    animationDelay={100}
-                  />
-
-                  <StatCard
-                    title="Completed Orders"
-                    value={1847}
-                    change={{
-                      value: 5.7,
-                      type: 'increase',
-                      period: 'from last week',
-                    }}
-                    icon="bar-chart"
-                    animated={true}
-                    countUp={true}
-                    animationDelay={200}
-                  />
-
-                  <StatCard
-                    title="Average Rating"
-                    value="4.8"
-                    change={{
-                      value: 0.2,
-                      type: 'increase',
-                      period: 'from last month',
-                    }}
-                    icon="star"
-                    animated={true}
-                    animationDelay={300}
-                  />
-                </div>
-              </CardContent>
-              <CardFooter>
-                <p className="text-muted-foreground text-sm">
-                  <strong>Note:</strong> Visit the{' '}
-                  <a
-                    href="/design-system/stat-cards"
-                    className="text-ink-brand hover:underline"
-                  >
-                    StatCard showcase page
-                  </a>{' '}
-                  to see the full animated versions with count-up effects and
-                  scroll triggers.
-                </p>
-              </CardFooter>
-            </Card>
-
-            {/* StatCard Features */}
-            <Card>
-              <CardHeader>
-                <CardTitle>StatCard Features</CardTitle>
-                <CardDescription>
-                  Advanced features for data visualization and user engagement
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                  <div className="space-y-3">
-                    <h4 className="text-card-foreground font-semibold">
-                      Animation Features
-                    </h4>
-                    <ul className="text-muted-foreground space-y-1 text-sm">
-                      <li>
-                        • Scroll-triggered animations with Intersection Observer
-                      </li>
-                      <li>• Smooth count-up effects for numeric values</li>
-                      <li>• Staggered animation delays for multiple cards</li>
-                      <li>
-                        • Visual progress indicators with gradient effects
-                      </li>
-                      <li>• Customizable animation timing and easing</li>
-                    </ul>
-                  </div>
-                  <div className="space-y-3">
-                    <h4 className="text-card-foreground font-semibold">
-                      Accessibility & Performance
-                    </h4>
-                    <ul className="text-muted-foreground space-y-1 text-sm">
-                      <li>• Respects prefers-reduced-motion setting</li>
-                      <li>• GPU-accelerated animations for 60fps</li>
-                      <li>• Proper ARIA labels during animations</li>
-                      <li>• CSS containment for optimized rendering</li>
-                      <li>• Automatic cleanup to prevent memory leaks</li>
-                    </ul>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
         {/* Accessibility Information */}
         <section>
           <h2 className="text-foreground mb-6 text-3xl font-bold">
@@ -1070,157 +926,6 @@ function DesignSystemContent() {
                   <div className="bg-surface-dim h-4 w-[250px] animate-pulse rounded dark:bg-gray-600"></div>
                   <div className="bg-surface-dim h-4 w-[200px] animate-pulse rounded dark:bg-gray-600"></div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Specialized Components */}
-        <section className="space-y-6">
-          <h2 className="text-foreground text-3xl font-bold tracking-tight">
-            Specialized Components
-          </h2>
-
-          {/* Hero Background */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Hero Background</CardTitle>
-              <CardDescription>
-                Animated background components for hero sections with multiple
-                variants
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <div className="space-y-4">
-                  <h4 className="text-foreground font-semibold">
-                    Gradient Mesh
-                  </h4>
-                  <div className="border-border bg-background relative h-32 overflow-hidden rounded-lg border-2">
-                    <HeroBackground
-                      variant="gradient-mesh"
-                      animation={true}
-                      intensity="strong"
-                      className="h-full w-full opacity-100"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="bg-background/90 border-border text-foreground rounded-md border px-3 py-1 text-sm font-semibold shadow-xs">
-                        Gradient Mesh
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <h4 className="text-foreground font-semibold">
-                    Particle Field
-                  </h4>
-                  <div className="border-border bg-background relative h-32 overflow-hidden rounded-lg border-2">
-                    <HeroBackground
-                      variant="particle-field"
-                      animation={true}
-                      intensity="strong"
-                      className="h-full w-full opacity-100"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="bg-background/90 border-border text-foreground rounded-md border px-3 py-1 text-sm font-semibold shadow-xs">
-                        Particle Field
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Testimonial Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Testimonial Card</CardTitle>
-              <CardDescription>
-                Social proof components with ratings, avatars, and hover effects
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <TestimonialCard
-                  quote="Lumina has transformed how we manage our salon. The booking system is intuitive and our clients love it."
-                  author="Sarah Martinez"
-                  role="Owner"
-                  company="Bella Salon"
-                  rating={5}
-                  variant="floating"
-                  hover="lift"
-                  animated={true}
-                />
-
-                <TestimonialCard
-                  quote="The analytics and insights help us make better business decisions. Revenue is up 30% since we started using Lumina."
-                  author="Michael Johnson"
-                  role="Manager"
-                  company="Urban Cuts"
-                  rating={5}
-                  variant="gradient-border"
-                  hover="glow"
-                  animated={true}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Animated Counter */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Animated Counter</CardTitle>
-              <CardDescription>
-                Statistics components with smooth count-up animations and
-                multiple formats
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                <AnimatedCounter
-                  value={125000}
-                  format="currency"
-                  duration={1500}
-                  icon={<DollarSign />}
-                  iconPosition="top"
-                  label="Revenue Generated"
-                  labelPosition="bottom"
-                  variant="success"
-                  size="default"
-                  triggerOnScroll={false}
-                  preserveValue={true}
-                />
-
-                <AnimatedCounter
-                  value={98.5}
-                  format="percentage"
-                  duration={1500}
-                  icon={<TrendingUp />}
-                  iconPosition="top"
-                  label="Customer Satisfaction"
-                  labelPosition="bottom"
-                  variant="primary"
-                  size="default"
-                  triggerOnScroll={false}
-                  preserveValue={true}
-                />
-
-                <AnimatedCounter
-                  value={2500}
-                  format="integer"
-                  suffix="+"
-                  duration={1500}
-                  icon={<Users />}
-                  iconPosition="top"
-                  label="Happy Clients"
-                  labelPosition="bottom"
-                  variant="info"
-                  size="default"
-                  triggerOnScroll={false}
-                  preserveValue={true}
-                />
               </div>
             </CardContent>
           </Card>

@@ -15,11 +15,7 @@ import { join, relative } from 'path';
 const ROOTS = ['app', 'components'];
 
 /** Gold used as a colour on icons that decorate rather than inform. */
-const DECORATIVE: Record<string, string> = {
-  'components/ui/testimonial-card.tsx': 'star rating fills and the quote mark',
-  'app/design-system/theme-test/page.tsx':
-    'a swatch labelled "Lumina gold text", which shows the colour itself',
-};
+const DECORATIVE: Record<string, string> = {};
 
 function tsx(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

@@ -46,7 +46,6 @@ type Rule = keyof typeof RULES;
 const RATCHET: Record<Rule, string[]> = {
   'transition-all': [
     'app/design-system/page.tsx',
-    'app/design-system/theme-test/page.tsx',
     'app/page.tsx',
     'components/appointments/appointment-block.tsx',
     'components/appointments/month-view.tsx',
@@ -59,7 +58,6 @@ const RATCHET: Record<Rule, string[]> = {
   'backdrop-*': ['app/design-system/page.tsx', 'app/page.tsx'],
   'material-glass': [],
   gradient: [
-    'app/design-system/buttons/page.tsx',
     'app/onboarding/page.tsx',
     'components/booking/booking-confirmation-step.tsx',
     'components/booking/booking-error-boundary.tsx',

@@ -125,12 +125,7 @@ for (const theme of THEMES) {
         await settle(page, '/design-system');
         await expect(page).toHaveScreenshot(
           `design-system-${theme}-${size.name}.png`,
-          {
-            fullPage: true,
-            // The count-up demo animates on its own timer and is caught at a
-            // different frame each run. Everything around it is compared.
-            mask: [page.getByTestId('animated-counter')],
-          }
+          { fullPage: true }
         );
       });
 

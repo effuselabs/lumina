@@ -89,7 +89,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 5a**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 4b**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -99,7 +99,23 @@ launch).
 
 ## Now, next, and waiting
 
-**Now — stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)):
+**Now — stage 4b, design audit** ([#212](https://github.com/effuselabs/lumina/issues/212)),
+asked for by Jeremy on 2026-12-03 before 5a: every element the old design
+left behind gets a verdict — keep, refresh in a named stage, or cut. The
+first pull request cut what nothing used: eight design-system sub-pages, five
+components only those pages showed (the hero background, testimonial card,
+count-up counter, form field and theme switcher), the card's unused glass,
+premium, floating and hover variants, about 4,200 lines of dead CSS with
+their keyframes, and the Tailwind 3 safelist, which built 70 classes into the
+stylesheet whether anything used them or not (CSS 28.0 → 21.8 KB). What is left is
+`__tests__/design/legacy-inventory.test.ts`: each remaining old class named to
+the stage that retires it (5d holds most, the stat cards and quick actions;
+5h the home page's), and each stage-3 primitive no screen uses yet named to
+its first. Nothing new may be added to the old stylesheets, and the lists only
+shrink. The second pull request rebuilds `/design-system` as the reference
+for the new language, with the frontend-design skill.
+
+**Next — stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)):
 three screens, the salon's band, the ticket.
 
 **Done before it: stage 4, shell and logo** ([#157](https://github.com/effuselabs/lumina/issues/157)),
@@ -237,6 +253,7 @@ goes before paint.
 | 2 — The look ✓       | [#155](https://github.com/effuselabs/lumina/issues/155)                                                          | **Everything turns gold on ink, dark by default**                   |
 | 3 — Components ✓     | [#156](https://github.com/effuselabs/lumina/issues/156)                                                          | New buttons, inputs, sheets, menus, toasts, ⌘K                      |
 | 4 — Shell and logo ✓ | [#157](https://github.com/effuselabs/lumina/issues/157)                                                          | Glass header, phone tab bar, First Light, the sign-in sunrise       |
+| 4b — Design audit    | [#212](https://github.com/effuselabs/lumina/issues/212)                                                          | Dead styles and demo pages gone; `/design-system` the reference     |
 | 5a — Public booking  | [#158](https://github.com/effuselabs/lumina/issues/158)                                                          | Three screens, the salon's band, the ticket                         |
 | 5b — Staff booking   | [#159](https://github.com/effuselabs/lumina/issues/159)                                                          | Book a phone-in client from the calendar                            |
 | 5c — Calendar        | [#160](https://github.com/effuselabs/lumina/issues/160)                                                          | Day view, appointment panel, check-in, drag to move                 |
@@ -270,7 +287,8 @@ staging — book as a client, check them in, see the day — which is what Jerem
 asked to test on 2026-10-26. Stages 2–4 should already make it feel like a
 different product.
 
-**Done when** every screen is rebuilt with its baselines re-approved; AA holds
+**Done when** every screen is rebuilt with its baselines re-approved;
+the legacy inventory (#212) has nothing left to refresh; AA holds
 in both themes, glass included; nothing scrolls sideways from 360px to
 1920px; the booking loop and the tap budget are green; `/book` stays under
 100 KB of first-load JavaScript with LCP of 2.5 s or better under throttling;
@@ -307,9 +325,12 @@ Alongside: **a brand voice and writing style**
 and whether the guide is shared with Effuse Labs. The home page is its first
 test: it still promises a 14-day free trial, "AI-powered" insights, priority
 support and launch pricing, none of which exist. Also the `effuselabs`
-organisation profile ([#79](https://github.com/effuselabs/lumina/issues/79))
-and scoping the performance report to one business
-([#73](https://github.com/effuselabs/lumina/issues/73)).
+organisation profile ([#79](https://github.com/effuselabs/lumina/issues/79)),
+scoping the performance report to one business
+([#73](https://github.com/effuselabs/lumina/issues/73)), and one name for staging
+on GitHub's deployments, with the stale entries cleared
+([#213](https://github.com/effuselabs/lumina/issues/213); low priority, any time
+before launch).
 
 ### Releases
 

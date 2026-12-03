@@ -43,7 +43,7 @@ interface UseIntersectionObserverReturn {
  * );
  * ```
  */
-export function useIntersectionObserver(
+function useIntersectionObserver(
   options: UseIntersectionObserverOptions = {}
 ): UseIntersectionObserverReturn {
   const {
