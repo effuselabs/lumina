@@ -225,26 +225,17 @@ export function ThemeProvider({
     isTransitioning,
   };
 
-  // Always provide context, but handle mounting state in the wrapper
+  /*
+   * Children render as they are, from the first paint. They used to sit in a
+   * hidden wrapper until this mounted, which kept every page blank until its
+   * script ran and then threw the whole server-rendered tree away and mounted
+   * it again (#215). The theme needs no wait: the inline script in
+   * app/layout.tsx sets it before the first paint, and the state above starts
+   * the same on the server and the client, so hydration matches.
+   */
   return (
     <ThemeContext.Provider value={contextValue}>
-      {!mounted ? (
-        <div
-          style={{
-            visibility: 'hidden',
-            // Prevent layout shift during hydration
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-          }}
-        >
-          {children}
-        </div>
-      ) : (
-        children
-      )}
+      {children}
     </ThemeContext.Provider>
   );
 }
