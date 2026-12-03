@@ -241,9 +241,10 @@ goes before paint.
 | 5b — Staff booking   | [#159](https://github.com/effuselabs/lumina/issues/159)                                                          | Book a phone-in client from the calendar                            |
 | 5c — Calendar        | [#160](https://github.com/effuselabs/lumina/issues/160)                                                          | Day view, appointment panel, check-in, drag to move                 |
 | 5d — Today, My day   | [#161](https://github.com/effuselabs/lumina/issues/161)                                                          | The new overview; stylists' own day; real notifications             |
+| 5h — Home page       | [#210](https://github.com/effuselabs/lumina/issues/210)                                                          | Runs after 5d: the real booking ticket on it, only true claims      |
 | 5e — Settings        | [#162](https://github.com/effuselabs/lumina/issues/162)                                                          | Hours, booking link, logo and preset, the brand try-on              |
 | 5f — Shared devices  | [#163](https://github.com/effuselabs/lumina/issues/163)                                                          | Front-desk privacy                                                  |
-| 5g — Everything else | [#164](https://github.com/effuselabs/lumina/issues/164)                                                          | Clients, staff, services, onboarding, sign-in; the home page last   |
+| 5g — Everything else | [#164](https://github.com/effuselabs/lumina/issues/164)                                                          | Clients, staff, services, onboarding, sign-in                       |
 
 **What Tailwind 4 leaves behind** (#154): the JavaScript config is gone
 (#179; the theme is generated into `app/theme.css` from
@@ -255,6 +256,14 @@ in `lib/design/tokens.ts` (the default palette's old colours) and
 `lib/design/postcss-tailwind-3-order.js` (the old order of hand-written
 utilities). `__tests__/design/tailwind-3-compat.test.ts` keeps the palette and
 spacing lists equal to what is still used, so they only shrink.
+
+**The home page** was the pre-Phase-6 marketing page with gold swapped in.
+Jeremy found white text on its gold buttons at 1.35:1 and no way to sign in
+from a phone; both were fixed at once (#209), with a check that measures text
+against every stop of a gradient, since axe reports a gradient as
+"incomplete" rather than failing it. Its redesign moved out of 5g into its own
+stage after 5d (#210, decided 2026-12-03), so it can show the real booking
+ticket rather than a "coming soon" panel.
 
 **When it is testable as a first iteration:** after 5a, 5c and 5d are on
 staging — book as a client, check them in, see the day — which is what Jeremy

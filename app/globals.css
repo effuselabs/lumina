@@ -3165,39 +3165,6 @@
   }
 }
 
-@utility btn-primary-gradient {
-  --tw-sort: forced-color-adjust;
-  /* Primary Button Variants */
-  background: var(--lumina-radiant-gradient);
-  color: white;
-  border: none;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 14px 0 rgba(255, 210, 90, 0.4);
-
-  &:hover {
-    background: var(--lumina-radiant-gradient-reverse);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px 0 rgba(255, 210, 90, 0.6);
-  }
-}
-
-@utility btn-secondary-outline {
-  --tw-sort: forced-color-adjust;
-  background: transparent;
-  color: var(--deep-teal);
-  border: 2px solid var(--deep-teal);
-  font-weight: 600;
-  transition: all 0.3s ease;
-
-  &:hover {
-    background: var(--deep-teal);
-    color: white;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px 0 rgba(11, 43, 51, 0.3);
-  }
-}
-
 @utility btn-ghost-coral {
   --tw-sort: forced-color-adjust;
   background: color-mix(in oklab, var(--lumina-coral) 10%, transparent);
@@ -3210,56 +3177,6 @@
     background: color-mix(in oklab, var(--lumina-coral) 20%, transparent);
     border-color: var(--lumina-coral);
     transform: translateY(-1px);
-  }
-}
-
-@utility btn-white-elevated {
-  --tw-sort: forced-color-adjust;
-  background: white;
-  color: var(--deep-teal);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  font-weight: 600;
-  box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.95);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px 0 rgba(0, 0, 0, 0.15);
-  }
-}
-
-@utility btn-nav-ghost {
-  --tw-sort: forced-color-adjust;
-  /* Navigation Button Variants */
-  background: transparent;
-  color: var(--color-foreground-secondary);
-  border: 1px solid transparent;
-  font-weight: 500;
-  transition: all 0.3s ease;
-  padding: 0.5rem 1rem;
-
-  &:hover {
-    background: rgba(255, 210, 90, 0.1);
-    color: var(--deep-teal);
-    border-color: rgba(255, 210, 90, 0.3);
-  }
-}
-
-@utility btn-nav-primary {
-  --tw-sort: forced-color-adjust;
-  background: var(--lumina-radiant-gradient);
-  color: white;
-  border: none;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px 0 rgba(255, 210, 90, 0.3);
-  padding: 0.5rem 1.25rem;
-
-  &:hover {
-    background: var(--lumina-radiant-gradient-reverse);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px 0 rgba(255, 210, 90, 0.5);
   }
 }
 
