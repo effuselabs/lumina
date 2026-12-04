@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Lumina Demo Salon">
+  <!-- The demo salon's own logo, for seeded data only (prisma/seed.ts). -->
+  <rect width="64" height="64" rx="14" fill="#2F4A2B"/>
+  <path d="M32 50C21 43 18 30 32 14c14 16 11 29 0 36Z" fill="#E9EFDF"/>
+  <path d="M32 50V24" stroke="#2F4A2B" stroke-width="2" stroke-linecap="round"/>
+  <path d="M32 36l-6-5M32 30l5-4" stroke="#2F4A2B" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

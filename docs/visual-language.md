@@ -68,7 +68,10 @@ themes, and this system sheet was built from these values for review.
   applies to Lumina's own brand surfaces only.
 - **Booking presets (8):** Champagne 85, Rosewood 15, Terracotta 45, Sage 140,
   Lagoon 200, Midnight 260, Amethyst 305, Graphite (C .015). Chroma ≤ .14 dark
-  / .09 light, and ≤ 90% of the gamut maximum.
+  / .09 light, and ≤ 90% of the gamut maximum. Each sits at a lightness that
+  suits its name (Champagne .65, Midnight .51) and holds 3:1 against the
+  canvas and the logo plate in both themes; a preset is never text (#67).
+  Graphite is the default.
 
 ## Type
 

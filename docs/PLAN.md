@@ -89,7 +89,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 4b**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 5a**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -99,7 +99,18 @@ launch).
 
 ## Now, next, and waiting
 
-**Now — stage 4b, design audit** ([#212](https://github.com/effuselabs/lumina/issues/212)),
+**Now — stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)):
+three screens, the salon's band, the ticket, in two pull requests. The
+first is the storefront: a salon's colour is one of eight presets
+(`bookingPresets` in `lib/design/tokens.ts`, stored as
+`PublicBookingConfig.brandPreset`), each held to its hue, chroma cap, gamut
+and 3:1 against the canvas and the logo plate in both themes
+(`booking-presets.test.ts`). It paints the band and nothing else: the
+salon's name, contact details and hours are ink, so no salon colour can make
+them unreadable (#67, #186). The never-written `brandColors` column is no
+longer read. The second rebuilds the flow inside it.
+
+**Before it, stage 4b, design audit** ([#212](https://github.com/effuselabs/lumina/issues/212)),
 asked for by Jeremy on 2026-12-03 before 5a: every element the old design
 left behind gets a verdict — keep, refresh in a named stage, or cut. The
 first pull request cut what nothing used: eight design-system sub-pages, five
@@ -122,10 +133,7 @@ supporting accents, the status tints, and the `brand-*` classes but the
 destructive red. Coral, peach and the Tailwind 3 palette stay for the
 screens that still use them, already named in the legacy inventory.
 
-**Next — stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)):
-three screens, the salon's band, the ticket.
-
-**Done before it: stage 4, shell and logo** ([#157](https://github.com/effuselabs/lumina/issues/157)),
+**Stage 4, shell and logo** ([#157](https://github.com/effuselabs/lumina/issues/157)),
 in two pull requests. First Light (#207, closing #144) replaced the
 gold-to-coral tile and /book's letter placeholder; its geometry lives once in
 `lib/brand/first-light.ts`, and the favicon, home-screen icon and social

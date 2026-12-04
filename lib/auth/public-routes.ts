@@ -34,6 +34,10 @@ const PUBLIC_EXACT_ROUTES = [
   '/icon.svg',
   '/apple-icon.png',
   '/opengraph-image.png',
+  // The seeded demo salon's logo (#158), so its booking page shows the
+  // storefront as a client sees it. A static image with no data in it; real
+  // salons' logos are stored elsewhere (stage 5e).
+  '/demo/salon-logo.svg',
 ] as const;
 
 /**

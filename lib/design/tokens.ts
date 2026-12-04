@@ -122,9 +122,6 @@ export const themeSurface = {
   darkBorder: '#27272A',
   darkBorderMuted: '#1F1F23',
   darkTextDisabled: '#3F3F46',
-  /** The loading shimmer in app/booking-mobile.css. */
-  skeletonBase: '#F0F0F0',
-  skeletonHighlight: '#E0E0E0',
 } as const;
 
 /**
@@ -1200,14 +1197,66 @@ export function bookThemed() {
 }
 
 /**
- * The booking page's colours for a salon that has chosen none: ink, never
- * Lumina's gold. Stage 5a replaces these with the salon's preset (P4).
+ * The salon's colour on its booking page: one of eight tested presets (P4,
+ * docs/visual-language.md, "Booking presets"), never a free hex. It paints
+ * the band at the top of `/book` and nothing else on the page, and never
+ * text, so a salon cannot make its own name or phone number unreadable (#67,
+ * #186). The email header takes it later (#120).
+ *
+ * Each is one hue at a lightness chosen for its name (Champagne the lightest,
+ * Midnight the deepest), within 90% of the sRGB gamut at that lightness, with
+ * chroma at most .14 on dark and .09 on light. Every one holds 3:1, the
+ * WCAG non-text floor, against the page's canvas and against the logo plate
+ * that overlaps it, in both themes: booking-presets.test.ts measures them.
+ * The OKLCH source of each is beside it.
  */
-export const bookBrandFallback = {
-  primary: 'var(--ui-ink-strong)',
-  secondary: 'var(--ui-ink)',
-  accent: 'var(--ui-ink-strong)',
+export const bookingPresets = {
+  champagne: {
+    name: 'Champagne',
+    dark: '#AB8A41', // oklch(0.65 0.100 85)
+    light: '#A88B4B', // oklch(0.65 0.090 85)
+  },
+  rosewood: {
+    name: 'Rosewood',
+    dark: '#B3505B', // oklch(0.56 0.130 15)
+    light: '#A25E63', // oklch(0.56 0.090 15)
+  },
+  terracotta: {
+    name: 'Terracotta',
+    dark: '#B85E31', // oklch(0.58 0.130 45)
+    light: '#A7694C', // oklch(0.58 0.090 45)
+  },
+  sage: {
+    name: 'Sage',
+    dark: '#64855D', // oklch(0.58 0.070 140)
+    light: '#64855D', // oklch(0.58 0.070 140)
+  },
+  lagoon: {
+    name: 'Lagoon',
+    dark: '#258A8F', // oklch(0.58 0.089 200)
+    light: '#258A8F', // oklch(0.58 0.089 200)
+  },
+  midnight: {
+    name: 'Midnight',
+    dark: '#3B65AA', // oklch(0.51 0.120 260)
+    light: '#476699', // oklch(0.51 0.090 260)
+  },
+  amethyst: {
+    name: 'Amethyst',
+    dark: '#8058AB', // oklch(0.54 0.130 305)
+    light: '#7B6199', // oklch(0.54 0.090 305)
+  },
+  graphite: {
+    name: 'Graphite',
+    dark: '#606B6F', // oklch(0.52 0.015 220)
+    light: '#606B6F', // oklch(0.52 0.015 220)
+  },
 } as const;
+
+export type BookingPresetId = keyof typeof bookingPresets;
+
+/** A salon that has not chosen one gets the quiet one. */
+export const defaultBookingPreset: BookingPresetId = 'graphite';
 
 export function bookVariablesBlock(): string {
   const body = Object.entries(bookThemed())
