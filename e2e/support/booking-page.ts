@@ -20,56 +20,74 @@ export interface BookingClient {
   phone: string;
 }
 
+/** A string as a regular expression that matches it literally. */
+const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
- * Click a specific date in the booking calendar, advancing the month first
- * if the target falls outside the one on screen.
+ * Choose one service on the first screen, which moves on to the times.
  *
- * Day cells are buttons labelled with the day number alone, so the match is
- * exact — otherwise "1" also matches "13" and "21".
+ * Each row is a button named "<service>, <duration>, <price>". A tap before
+ * hydration is lost, so it is retried until the next screen shows; choosing
+ * the same service twice is harmless.
+ */
+export async function chooseService(
+  page: Page,
+  serviceName: string
+): Promise<void> {
+  await expect(
+    page.getByRole('heading', { name: 'Choose a service' })
+  ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
+  const service = page.getByRole('button', {
+    name: new RegExp(`^${literally(serviceName)}, `),
+  });
+  const next = page.getByRole('heading', { name: 'Choose a time' });
+  await expect(async () => {
+    await service.click();
+    await expect(next).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/**
+ * Pick a day in the strip of days on the time screen. Each is a button named
+ * by its full date, "Thursday, December 10", which is unique within the
+ * strip's 60 days at most.
  */
 export async function selectOpenDate(
   page: Page,
   isoDate: string
 ): Promise<void> {
-  const target = new Date(`${isoDate}T00:00:00Z`);
-  const targetMonth = target.toLocaleDateString('en-US', {
+  const name = new Date(`${isoDate}T12:00:00Z`).toLocaleDateString('en-US', {
+    weekday: 'long',
     month: 'long',
-    year: 'numeric',
+    day: 'numeric',
     timeZone: 'UTC',
   });
+  const day = page
+    .getByRole('group', { name: 'Day' })
+    .getByRole('button', { name, exact: true });
+  await day.click();
+  await expect(day).toHaveAttribute('aria-pressed', 'true');
+}
 
-  // Matched on its text rather than its level. `CardTitle` renders an <h3>,
-  // so "Select Date" and "Available Times" are level-3 headings too, and
-  // `{ level: 3 }` picks whichever comes first — not the month.
-  const monthHeading = page.getByRole('heading', {
-    name: /^[A-Z][a-z]+ \d{4}$/,
-  });
+/** The first time offered on the day on screen. */
+export function firstTime(page: Page) {
+  return page.getByRole('button', { name: /^\d{1,2}:\d{2}\s(AM|PM)$/ }).first();
+}
 
-  /*
-   * Advance until the month matches, rather than clicking once.
-   *
-   * A single click was enough while every project booked the same day about
-   * a week out. Now each project takes its own open day, so the target can
-   * be three weeks out and land two months ahead when the run starts near
-   * the end of a month. Three clicks is more than that ever needs; the bound
-   * is there so a mislabelled control fails the test rather than hanging it.
-   */
-  for (let hop = 0; hop < 3; hop += 1) {
-    if ((await monthHeading.textContent())?.trim() === targetMonth) break;
-    await page.getByRole('button', { name: /^next month$/i }).click();
-  }
-  await expect(monthHeading).toHaveText(targetMonth);
-
-  // Day cells are buttons labelled with the number alone, so the match is
-  // exact — otherwise "1" also matches "13" and "21".
-  await page
-    .getByRole('button', { name: String(target.getUTCDate()), exact: true })
-    .click();
+/** Fill the details form on the third screen. */
+export async function fillDetails(
+  page: Page,
+  client: BookingClient
+): Promise<void> {
+  await page.getByLabel('First name').fill(client.firstName);
+  await page.getByLabel('Last name').fill(client.lastName);
+  await page.getByLabel('Email').fill(client.email);
+  await page.getByLabel('Phone').fill(client.phone);
 }
 
 /**
  * Book the first offered time for one service on one day, as a client would,
- * and wait for the confirmation.
+ * and wait for the ticket.
  */
 export async function bookFirstSlot(
   page: Page,
@@ -81,55 +99,21 @@ export async function bookFirstSlot(
   }
 ): Promise<void> {
   await page.goto(`/book/${booking.businessId}`);
-  await expect(
-    page.getByRole('heading', { name: /select your services/i })
-  ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
-
-  // Selecting toggles, so only click while Continue is still disabled: a
-  // click before hydration is lost, and a second one would deselect.
-  const serviceButton = page.getByRole('button', {
-    name: `Add Service: ${booking.serviceName}`,
-    exact: true,
-  });
-  const continueButton = page.getByRole('button', { name: /^continue/i });
-  await expect(async () => {
-    if (await continueButton.isDisabled()) await serviceButton.click();
-    await expect(continueButton).toBeEnabled({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
-  await continueButton.click();
-
-  await expect(page.getByText(/date & time|choose a time/i)).toBeVisible({
-    timeout: STEP_TRANSITION_TIMEOUT,
-  });
+  await chooseService(page, booking.serviceName);
   await selectOpenDate(page, booking.isoDate);
-  const firstSlot = page
-    .getByRole('button', { name: /\d{1,2}:\d{2}\s*(am|pm)/i })
-    .first();
-  await expect(
-    firstSlot,
-    'at least one bookable time slot is offered'
-  ).toBeVisible({ timeout: 15_000 });
-  await firstSlot.click();
-  await page.getByRole('button', { name: /^continue/i }).click();
-
-  await expect(page.getByText(/your information/i)).toBeVisible({
-    timeout: STEP_TRANSITION_TIMEOUT,
+  const time = firstTime(page);
+  await expect(time, 'at least one bookable time is offered').toBeVisible({
+    timeout: 15_000,
   });
-  const { client } = booking;
-  await page
-    .getByRole('textbox', { name: /first name/i })
-    .fill(client.firstName);
-  await page.getByRole('textbox', { name: /last name/i }).fill(client.lastName);
-  await page.getByRole('textbox', { name: /email/i }).fill(client.email);
-  await page.getByRole('textbox', { name: /phone/i }).fill(client.phone);
-  await page.getByRole('button', { name: /continue to confirmation/i }).click();
+  await time.click();
 
-  await expect(page.getByText(/review your booking/i)).toBeVisible({
-    timeout: STEP_TRANSITION_TIMEOUT,
-  });
-  await page.getByRole('button', { name: /confirm booking/i }).click();
+  await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible(
+    { timeout: STEP_TRANSITION_TIMEOUT }
+  );
+  await fillDetails(page, booking.client);
+  await page.getByRole('button', { name: 'Book appointment' }).click();
   await expect(
-    page.getByRole('heading', { name: /booking confirmed/i }),
-    'the client is shown a confirmation'
+    page.getByRole('heading', { name: /booked/i }),
+    'the client is shown the ticket'
   ).toBeVisible({ timeout: 30_000 });
 }

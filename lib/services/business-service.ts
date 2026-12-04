@@ -72,6 +72,9 @@ export const getBusinessForPublicBooking = cache(
         })),
         timezone: business.timezone,
         preset: presetOf(business.publicBookingConfig.brandPreset),
+        currency: business.currency,
+        maxServicesPerBooking:
+          business.publicBookingConfig.maxServicesPerBooking,
         policies: {
           cancellationPolicy: business.cancellationPolicy || undefined,
           noShowPolicy: business.noShowPolicy || undefined,

@@ -209,3 +209,14 @@
     backdrop-filter: none;
   }
 }
+
+::view-transition-group(booking-time),
+::view-transition-group(booking-summary) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-smooth);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 120ms;
+}

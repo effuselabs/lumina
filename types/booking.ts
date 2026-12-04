@@ -15,6 +15,10 @@ export interface BusinessInfo {
   businessHours: BusinessHours[];
   /** The colour of the band at the top of its booking page (P4). */
   preset: BookingPresetId;
+  /** ISO 4217, for its prices. */
+  currency: string;
+  /** How many services one booking may hold. */
+  maxServicesPerBooking: number;
   policies?: BusinessPolicies;
   isActive: boolean;
   publicBookingEnabled: boolean;

@@ -1,11 +1,18 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { DateTime } from 'luxon';
-import { selectOpenDate } from './support/booking-page';
+import {
+  STEP_TRANSITION_TIMEOUT,
+  chooseService,
+  fillDetails,
+  firstTime,
+  selectOpenDate,
+} from './support/booking-page';
 import { waitForEmail } from './support/outbox';
 import {
   bookableServiceOn,
   nextOpenDate,
+  projectIndex,
   seededBusiness,
 } from './support/seeded-business';
 import { DEMO_OWNER_EMAIL, signInAsOwner } from './support/sign-in';
@@ -199,17 +206,7 @@ test.describe('booking loop', () => {
    * Derived from the position in `projects` rather than a hardcoded map, so a
    * third project gets its own day instead of silently sharing Chromium's.
    */
-  /** A step is a lazily-loaded chunk the dev server compiles on first use. */
-  const STEP_TRANSITION_TIMEOUT = 20_000;
-
-  function projectDayOffset(): number {
-    const info = test.info();
-    const index = info.config.projects.findIndex(
-      project => project.name === info.project.name
-    );
-
-    return index < 0 ? 0 : index;
-  }
+  const projectDayOffset = projectIndex;
 
   test('availability returns bookable slots for a service', async ({
     request,
@@ -328,44 +325,63 @@ test.describe('booking loop', () => {
     }
   });
 
+  /** The strip of days names each day in full: "Friday, December 11". */
+  const dayName = (date: Date) =>
+    date.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+
   /**
-   * A visitor who arrives on a day the salon is closed.
-   *
-   * The page opened on today and showed an empty list. The availability
-   * response already names the next open day, and a button offered it — but
-   * the button parsed "2026-10-12" as UTC midnight, which in Los Angeles is the
-   * evening before: it was labelled with the closed day and, clicked, selected
-   * it again. The project's browser runs in Sydney, east of UTC, where that
-   * never shows, so this test moves the browser to the salon's own zone.
+   * The salon's open weekdays, and the first day after a date that is open
+   * (or, with `closed`, closed).
    */
-  test('a visitor arriving on a closed day lands on the next open day', async ({
-    browser,
-  }) => {
-    test.setTimeout(90_000);
-    const business = await seededBusiness();
+  async function openDays(businessId: string) {
     const hours = await prisma.businessHours.findMany({
-      where: { businessId: business.id },
+      where: { businessId },
       select: { dayOfWeek: true, isClosed: true },
     });
     const open = new Set(
       hours.filter(day => !day.isClosed).map(day => day.dayOfWeek)
     );
+    const after = (from: Date, closed = false) => {
+      const day = new Date(from);
+      do day.setUTCDate(day.getUTCDate() + 1);
+      while (open.has(day.getUTCDay()) === closed);
+      return day;
+    };
+    return { open, after };
+  }
+
+  /**
+   * A visitor whose first day has no times.
+   *
+   * The page opens on the salon's today. When that day has nothing free, it
+   * moves to the next day that does, once, and says so; the client should
+   * not have to hunt. The salon's today is the server's, so to make "today"
+   * a closed day the first request is sent for a closed day a week out: the
+   * answer is the server's own, only the day asked about differs.
+   *
+   * The old page parsed "2026-10-12" as UTC midnight, which in Los Angeles is
+   * the evening before, and labelled the next day wrongly; the browser runs
+   * in the salon's zone here so that would show.
+   */
+  test('a visitor whose first day has no times lands on the next day that does', async ({
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    const business = await seededBusiness();
+    const { open, after } = await openDays(business.id);
     test.skip(open.size === 7, 'the seeded salon is open every day');
 
-    // A closed day a week or more out, then the open day after it.
-    const closed = new Date();
-    closed.setUTCDate(closed.getUTCDate() + 7);
-    while (open.has(closed.getUTCDay())) {
-      closed.setUTCDate(closed.getUTCDate() + 1);
-    }
-    const nextOpen = new Date(closed);
-    do nextOpen.setUTCDate(nextOpen.getUTCDate() + 1);
-    while (!open.has(nextOpen.getUTCDay()));
+    const weekOut = new Date();
+    weekOut.setUTCDate(weekOut.getUTCDate() + 6);
+    const closed = after(weekOut, true);
+    const nextOpen = after(closed);
+    const later = after(nextOpen);
     const service = await bookableServiceOn(business.id, nextOpen.getUTCDay());
-    const nextOpenWeekday = nextOpen.toLocaleDateString('en-US', {
-      weekday: 'long',
-      timeZone: 'UTC',
-    });
 
     const context = await browser.newContext({
       baseURL: test.info().project.use.baseURL,
@@ -374,110 +390,128 @@ test.describe('booking loop', () => {
     try {
       const page = await context.newPage();
       recordBrowserActivity(page);
-      // Midday UTC on the closed day: the same calendar day anywhere from
-      // UTC-11 to UTC+11, so the salon's own zone included.
-      await page.clock.setFixedTime(
-        new Date(`${closed.toISOString().slice(0, 10)}T12:00:00Z`)
-      );
-      // Hold back the first answer for the closed day, so it lands after the
-      // page has moved on — as a slow network, or React's development double
-      // render, delivers it. A late answer for a day the page is no longer
-      // showing must be ignored, not drawn over the new day (#92).
-      const closedParam = closed.toISOString().slice(0, 10);
-      let heldBack = false;
+      // Asked about the day the page opens on (or, later, `later`), the
+      // server is asked about the closed day instead. Every such request,
+      // not only the first: React's development double render sends two.
+      const asClosed = new Set<string>();
       await page.route('**/availability?**', async route => {
-        const day = new URL(route.request().url()).searchParams.get('date');
-        if (day === closedParam && !heldBack) {
-          heldBack = true;
-          // While it is held, a network-status change re-runs the page's
-          // fetch for the same day, which shares the pending request: two
-          // handlers for one answer, the second drawing the closed day over
-          // the day the first moved to.
-          await page.evaluate(() => window.dispatchEvent(new Event('online')));
-          await new Promise(resolve => setTimeout(resolve, 1_500));
-        }
-        await route.continue();
+        const url = new URL(route.request().url());
+        const day = url.searchParams.get('date') ?? '';
+        if (asClosed.size === 0) asClosed.add(day);
+        if (!asClosed.has(day)) return route.continue();
+        url.searchParams.set('date', closed.toISOString().slice(0, 10));
+        await route.continue({ url: url.toString() });
       });
-      // Record whether the empty state is ever drawn for the day the page
-      // moved to, however briefly — a later fetch can paint over it.
-      await page.addInitScript(() => {
-        const seen: string[] = [];
-        (window as unknown as { __emptyStates: string[] }).__emptyStates = seen;
-        new MutationObserver(() => {
-          const text = document.body?.innerText ?? '';
-          const match = /No available times for ([^\n]+)/.exec(text);
-          if (match && !seen.includes(match[1])) seen.push(match[1]);
-        }).observe(document, {
-          subtree: true,
-          childList: true,
-          characterData: true,
-        });
-      });
+
       await page.goto(`/book/${business.id}`);
+      await chooseService(page, service.name);
 
-      const serviceButton = page.getByRole('button', {
-        name: `Add Service: ${service.name}`,
-        exact: true,
-      });
-      const continueButton = page.getByRole('button', { name: /^continue/i });
-      await expect(async () => {
-        if (await continueButton.isDisabled()) await serviceButton.click();
-        await expect(continueButton).toBeEnabled({ timeout: 2_000 });
-      }).toPass({ timeout: 30_000 });
-      await continueButton.click();
-
-      // No date clicked: the page should have moved on by itself, and said so.
+      // No day tapped: the page moved on by itself, and said so.
       await expect(
-        page.getByRole('status').filter({ hasText: nextOpenWeekday })
+        page.getByRole('status').filter({ hasText: dayName(nextOpen) })
       ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
-      // Real time slots, whose names start with the time — not the
-      // closed day's "other times" tiles, which start with a date and
-      // satisfied a looser check while the page showed the wrong day (#92).
       await expect(
-        page.getByRole('button', { name: /^\d{1,2}:\d{2}\s*(am|pm)/i }).first()
-      ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
-      // And they stay: a late response for the closed day must not replace
-      // them with its empty list once every request has settled.
-      await page.waitForLoadState('networkidle');
-      await expect(page.getByText(/no available times/i)).toHaveCount(0);
-      const nextOpenDay = nextOpen.toLocaleDateString('en-US', {
-        weekday: 'long',
-        timeZone: 'UTC',
-      });
-      const emptyStates = await page.evaluate(
-        () => (window as unknown as { __emptyStates: string[] }).__emptyStates
-      );
-      expect(
-        emptyStates.filter(day => day.startsWith(nextOpenDay)),
-        'the day the page moved to was never shown as empty'
-      ).toEqual([]);
+        page.getByRole('button', { name: dayName(nextOpen), exact: true })
+      ).toHaveAttribute('aria-pressed', 'true');
       const times = page.getByRole('button', {
-        name: /^\d{1,2}:\d{2}\s*(am|pm)/i,
+        name: /^\d{1,2}:\d{2}\s(AM|PM)$/,
       });
       await expect(times.first()).toBeVisible();
+      // Every time shows its whole label (#90).
+      expect(await clippedButtons(times), 'clipped time buttons').toEqual([]);
 
-      // Every time button shows its whole label (#90): they had a fixed
-      // one-line height and two lines of text, so both lines were clipped.
-      expect(
-        await clippedButtons(times),
-        'time buttons with clipped text'
-      ).toEqual([]);
-
-      // Back to the closed day: its "other times" tiles must fit too.
+      // A day the client picks themselves, with no times, offers others,
+      // and stays put: the page moves on only once, on arrival.
+      asClosed.add(later.toISOString().slice(0, 10));
       await page
-        .getByRole('button', { name: String(closed.getUTCDate()), exact: true })
+        .getByRole('button', { name: dayName(later), exact: true })
         .click();
+      await expect(
+        page.getByText(`No times on ${dayName(later)}.`)
+      ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
       const alternatives = page.getByRole('button', { name: / with /i });
-      await expect(alternatives.first()).toBeVisible({
-        timeout: STEP_TRANSITION_TIMEOUT,
-      });
+      await expect(alternatives.first()).toBeVisible();
       expect(
         await clippedButtons(alternatives),
-        'alternative-time tiles with clipped text'
+        'clipped alternative-time tiles'
       ).toEqual([]);
+      await expect(
+        page.getByRole('button', { name: dayName(later), exact: true })
+      ).toHaveAttribute('aria-pressed', 'true');
     } finally {
       await context.close();
     }
+  });
+
+  /**
+   * A late answer for a day the client has left (#92).
+   *
+   * The first answer, for the day the page opened on, is held back while the
+   * client taps another day, as a slow network delivers it. It must not be
+   * drawn over the day they chose, nor move them on from it.
+   */
+  test('a late answer for a day the client has left is never drawn', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    recordBrowserActivity(page);
+    const business = await seededBusiness();
+    const { after } = await openDays(business.id);
+    const weekOut = new Date();
+    weekOut.setUTCDate(weekOut.getUTCDate() + 6);
+    const chosen = after(weekOut);
+    const service = await bookableServiceOn(business.id, chosen.getUTCDay());
+
+    // Every request for the day the page opens on is held back (React's
+    // development double render sends two).
+    let opening: string | undefined;
+    await page.route('**/availability?**', async route => {
+      const day = new URL(route.request().url()).searchParams.get('date');
+      opening ??= day ?? undefined;
+      if (day === opening) {
+        await new Promise(resolve => setTimeout(resolve, 1_500));
+      }
+      await route.continue().catch(() => {});
+    });
+    // Whether the empty state is ever drawn, however briefly.
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { __emptyStates: string[] }).__emptyStates = seen;
+      new MutationObserver(() => {
+        const match = /No times on ([^.]+)\./.exec(
+          document.body?.innerText ?? ''
+        );
+        if (match && !seen.includes(match[1])) seen.push(match[1]);
+      }).observe(document, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      });
+    });
+
+    await page.goto(`/book/${business.id}`);
+    await chooseService(page, service.name);
+    const day = page.getByRole('button', {
+      name: dayName(chosen),
+      exact: true,
+    });
+    await day.click();
+
+    await expect(firstTime(page)).toBeVisible({
+      timeout: STEP_TRANSITION_TIMEOUT,
+    });
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
+    await expect(day).toHaveAttribute('aria-pressed', 'true');
+    await expect(firstTime(page)).toBeVisible();
+    await expect(page.getByText(/Showing .*, the next day/)).toHaveCount(0);
+    const emptyStates = await page.evaluate(
+      () => (window as unknown as { __emptyStates: string[] }).__emptyStates
+    );
+    expect(
+      emptyStates.filter(name => name === dayName(chosen)),
+      'the chosen day was never shown as empty'
+    ).toEqual([]);
   });
 
   /** The labels of buttons whose content overflows their own box. */
@@ -756,131 +790,43 @@ test.describe('booking loop', () => {
     };
 
     await page.goto(`/book/${business.id}`);
-
-    // Step 1 — Select Services
     await expect(
       page.getByRole('heading', { name: business.name })
     ).toBeVisible();
-    // The step's own <h2>, not the progress stepper's "Select Services" label.
-    // That label is hidden below the stepper's breakpoint, so this assertion
-    // could never pass on Mobile Safari, and on desktop it passed only once the
-    // stepper had hydrated — which is why this line failed CI on `main` in one
-    // run and its own retry. The heading is the actual content of the step and
-    // is present in both viewports.
-    //
-    // It gets the step timeout too, and for the same reason as the steps after
-    // it: step 1 is a lazily-loaded chunk behind a <Suspense> fallback
-    // ("Loading Services"). Under the default 5s this failed two runs in three
-    // at `--repeat-each=3` locally, on `main` as well as here, with the page
-    // still showing the fallback at "4s elapsed" — the dev server compiling
-    // the chunk while the other worker competed for it. This was the "one
-    // local run in twenty" flake docs/PLAN.md recorded as unexplained.
-    await expect(
-      page.getByRole('heading', { name: /select your services/i })
-    ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
 
-    // By name, not "the first card": the first card is whichever service
-    // sorts first, and it may have nobody working on bookingDate.
-    const serviceButton = page.getByRole('button', {
-      name: `Add Service: ${service.name}`,
-      exact: true,
-    });
-    const continueButton = page.getByRole('button', { name: /^continue/i });
-
-    /*
-     * Wait for the click to actually register before moving on.
-     *
-     * `Continue` starts disabled and is enabled by React state once a service
-     * is selected. On a cold dev server the first navigation compiles the
-     * route, so hydration can land after the button is painted — the click
-     * then hits an element with no handler attached, the selection never
-     * happens, and the spec sat on `continueButton.click()` until the
-     * 120s test timeout, reporting a click failure rather than a lost one.
-     *
-     * `toPass` retries the whole block, and the guard makes the retry safe:
-     * selecting a service toggles it, so re-clicking an already-selected card
-     * would deselect it. Only click while `Continue` is still disabled.
-     */
-    await expect(async () => {
-      if (await continueButton.isDisabled()) {
-        await serviceButton.click();
-      }
-      await expect(continueButton).toBeEnabled({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
-
-    await continueButton.click();
-
-    // Step 2 — Choose Date & Time
-    /*
-     * Step transitions get an explicit timeout, not the 5s default.
-     *
-     * Each step is a lazily-loaded chunk, and the dev server compiles it on
-     * first request — so the transition that takes a moment in production can
-     * take several seconds on a cold run, and on the mobile project it renders
-     * a different component tree that has to compile separately. The default
-     * expired mid-compile and reported "element(s) not found", which reads as
-     * a broken flow rather than a slow one.
-     */
-    await expect(page.getByText(/date & time|choose a time/i)).toBeVisible({
-      timeout: STEP_TRANSITION_TIMEOUT,
-    });
-
-    // The calendar opens on today. When today is a day the salon is closed —
-    // Sunday, for the demo salon — there are no slots to click and this test
-    // fails for a reason that has nothing to do with the booking flow. Move to
-    // a day the business is actually open before looking for a time.
+    // A service, a day, a time, the details, Book: the flow in its three
+    // screens (#158). Each wait is explained in support/booking-page.ts.
+    // By name, not "the first row": the first row is whichever service sorts
+    // first, and it may have nobody working on bookingDate.
+    await chooseService(page, service.name);
+    // The strip opens on the salon's today, which may be a day it is closed.
     await selectOpenDate(page, bookingDate);
-
-    const firstSlot = page
-      .getByRole('button', { name: /\d{1,2}:\d{2}\s*(am|pm)/i })
-      .first();
-    await expect(
-      firstSlot,
-      'at least one bookable time slot is offered'
-    ).toBeVisible({ timeout: 15_000 });
-    await firstSlot.click();
-    await page.getByRole('button', { name: /^continue/i }).click();
-
-    // Step 3 — Your Information
-    // Matched by role, not getByLabel: the marketing opt-in is labelled
-    // "...reminders and special offers via email", so getByLabel(/email/i)
-    // resolves to both the text box and that checkbox.
-    await expect(page.getByText(/your information/i)).toBeVisible({
-      timeout: STEP_TRANSITION_TIMEOUT,
+    const time = firstTime(page);
+    await expect(time, 'at least one bookable time is offered').toBeVisible({
+      timeout: 15_000,
     });
-    await page
-      .getByRole('textbox', { name: /first name/i })
-      .fill(client.firstName);
-    await page
-      .getByRole('textbox', { name: /last name/i })
-      .fill(client.lastName);
-    await page.getByRole('textbox', { name: /email/i }).fill(client.email);
-    await page.getByRole('textbox', { name: /phone/i }).fill(client.phone);
-    await page
-      .getByRole('button', { name: /continue to confirmation/i })
-      .click();
+    const chosen = (await time.textContent())!.trim();
+    await time.click();
 
-    // Step 4 — Review, then confirm. The button here is what actually creates
-    // the appointment; reaching this screen is not the same as booking.
-    await expect(page.getByText(/review your booking/i)).toBeVisible({
-      timeout: STEP_TRANSITION_TIMEOUT,
-    });
-    await page.getByRole('button', { name: /confirm booking/i }).click();
-
-    // Confirmed to the client.
-    //
-    // Matched on the success heading specifically. A looser
-    // /confirmed|thank you|your appointment/ also matches the in-flight
-    // "Creating Your Appointment..." progress panel, so the spec sailed past
-    // this line while the POST was still running and then failed on the
-    // database check below — reporting a booking bug where there was none.
     await expect(
-      page.getByRole('heading', { name: /booking confirmed/i }),
-      'the client is shown a confirmation'
+      page.getByRole('heading', { name: 'Your details' })
+    ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
+    // The time the client tapped is the one the summary bar holds.
+    await expect(page.getByText(new RegExp(`, ${chosen}$`))).toBeVisible();
+    await fillDetails(page, client);
+    // The bar's button is what creates the appointment: there is no review
+    // screen after this one.
+    await page.getByRole('button', { name: 'Book appointment' }).click();
+
+    // Matched on the ticket's heading, not on "booked" anywhere: the bar's
+    // button reads "Book appointment" while the POST is in flight.
+    await expect(
+      page.getByRole('heading', { name: 'You’re booked' }),
+      'the client is shown the ticket'
     ).toBeVisible({ timeout: 30_000 });
     await expect(
-      page.getByText(/confirmation number/i),
-      'the confirmation carries the number the server generated'
+      page.getByText('Confirmation', { exact: true }),
+      'the ticket carries the number the server generated'
     ).toBeVisible();
 
     // Persisted, scoped to the right tenant, and linked to the right client.

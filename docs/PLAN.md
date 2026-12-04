@@ -89,7 +89,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 5a**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 5b**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -99,18 +99,36 @@ launch).
 
 ## Now, next, and waiting
 
-**Now — stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)):
-three screens, the salon's band, the ticket, in two pull requests. The
-first is the storefront: a salon's colour is one of eight presets
-(`bookingPresets` in `lib/design/tokens.ts`, stored as
+**Next — stage 5b, staff booking** ([#159](https://github.com/effuselabs/lumina/issues/159)).
+
+**Before it, stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)),
+in two pull requests. The first is the storefront: a salon's colour is one of
+eight presets (`bookingPresets` in `lib/design/tokens.ts`, stored as
 `PublicBookingConfig.brandPreset`), each held to its hue, chroma cap, gamut
 and 3:1 against the canvas and the logo plate in both themes
 (`booking-presets.test.ts`). It paints the band and nothing else: the
 salon's name, contact details and hours are ink, so no salon colour can make
 them unreadable (#67, #186). The never-written `brandColors` column is no
-longer read. The second rebuilds the flow inside it.
+longer read. The second rebuilt the flow inside it, in three screens
+(`components/booking/flow/`): a price list where a tap on a service goes
+straight to its times and "+" adds another; a strip of days (#94) that opens
+on the salon's today and moves once to the next day with times, with times
+by morning, afternoon and evening and "Anyone" showing each time once; and
+the client's details, remembered on the device only when they ask. There is
+no review screen: the glass summary bar holds the visit and books it, the
+tapped time travels into it, and once the server confirms it becomes the
+ticket, the date in Fraunces. A new client books in five taps and a returning
+one in three (`e2e/book-taps.spec.ts` holds both, against budgets of six and
+four). The availability service no longer offers times that have passed or
+start inside the salon's notice, and with "Anyone" counts each time once
+before its 50-a-day cap, which had cut the day off at noon. Ten old booking
+components went with the old page. **Open:** `/book`'s 100 KB JavaScript
+target is below the 103 KB Next and React ship to every page; it measures
+135.8 KB by the budget script (124 KB in Next's table), with LCP about 0.8 s
+under mobile throttling. Restating the target is Jeremy's call
+([#218](https://github.com/effuselabs/lumina/issues/218)).
 
-**Before it, stage 4b, design audit** ([#212](https://github.com/effuselabs/lumina/issues/212)),
+**Before that, stage 4b, design audit** ([#212](https://github.com/effuselabs/lumina/issues/212)),
 asked for by Jeremy on 2026-12-03 before 5a: every element the old design
 left behind gets a verdict — keep, refresh in a named stage, or cut. The
 first pull request cut what nothing used: eight design-system sub-pages, five
@@ -261,22 +279,22 @@ spec's 240 ms ceiling, and the spec says so.
 change, never both, so every screenshot difference has one cause. Plumbing
 goes before paint.
 
-| Stage                | Issue                                                                                                            | What changes on staging                                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 0 — Groundwork ✓     | #147 ✓, #150 ✓, #151 ✓, #152 ✓, #123 ✓                                                                           | Dead ends gone; analytics shows real figures                        |
-| 1 — Plumbing ✓       | [#153](https://github.com/effuselabs/lumina/issues/153), [#154](https://github.com/effuselabs/lumina/issues/154) | Corners round, hovers and headings work. Tailwind 4 pixel-identical |
-| 2 — The look ✓       | [#155](https://github.com/effuselabs/lumina/issues/155)                                                          | **Everything turns gold on ink, dark by default**                   |
-| 3 — Components ✓     | [#156](https://github.com/effuselabs/lumina/issues/156)                                                          | New buttons, inputs, sheets, menus, toasts, ⌘K                      |
-| 4 — Shell and logo ✓ | [#157](https://github.com/effuselabs/lumina/issues/157)                                                          | Glass header, phone tab bar, First Light, the sign-in sunrise       |
-| 4b — Design audit    | [#212](https://github.com/effuselabs/lumina/issues/212)                                                          | Dead styles and demo pages gone; `/design-system` the reference     |
-| 5a — Public booking  | [#158](https://github.com/effuselabs/lumina/issues/158)                                                          | Three screens, the salon's band, the ticket                         |
-| 5b — Staff booking   | [#159](https://github.com/effuselabs/lumina/issues/159)                                                          | Book a phone-in client from the calendar                            |
-| 5c — Calendar        | [#160](https://github.com/effuselabs/lumina/issues/160)                                                          | Day view, appointment panel, check-in, drag to move                 |
-| 5d — Today, My day   | [#161](https://github.com/effuselabs/lumina/issues/161)                                                          | The new overview; stylists' own day; real notifications             |
-| 5h — Home page       | [#210](https://github.com/effuselabs/lumina/issues/210)                                                          | Runs after 5d: the real booking ticket on it, only true claims      |
-| 5e — Settings        | [#162](https://github.com/effuselabs/lumina/issues/162)                                                          | Hours, booking link, logo and preset, the brand try-on              |
-| 5f — Shared devices  | [#163](https://github.com/effuselabs/lumina/issues/163)                                                          | Front-desk privacy                                                  |
-| 5g — Everything else | [#164](https://github.com/effuselabs/lumina/issues/164)                                                          | Clients, staff, services, onboarding, sign-in                       |
+| Stage                 | Issue                                                                                                            | What changes on staging                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 0 — Groundwork ✓      | #147 ✓, #150 ✓, #151 ✓, #152 ✓, #123 ✓                                                                           | Dead ends gone; analytics shows real figures                        |
+| 1 — Plumbing ✓        | [#153](https://github.com/effuselabs/lumina/issues/153), [#154](https://github.com/effuselabs/lumina/issues/154) | Corners round, hovers and headings work. Tailwind 4 pixel-identical |
+| 2 — The look ✓        | [#155](https://github.com/effuselabs/lumina/issues/155)                                                          | **Everything turns gold on ink, dark by default**                   |
+| 3 — Components ✓      | [#156](https://github.com/effuselabs/lumina/issues/156)                                                          | New buttons, inputs, sheets, menus, toasts, ⌘K                      |
+| 4 — Shell and logo ✓  | [#157](https://github.com/effuselabs/lumina/issues/157)                                                          | Glass header, phone tab bar, First Light, the sign-in sunrise       |
+| 4b — Design audit     | [#212](https://github.com/effuselabs/lumina/issues/212)                                                          | Dead styles and demo pages gone; `/design-system` the reference     |
+| 5a — Public booking ✓ | [#158](https://github.com/effuselabs/lumina/issues/158)                                                          | Three screens, the salon's band, the ticket                         |
+| 5b — Staff booking    | [#159](https://github.com/effuselabs/lumina/issues/159)                                                          | Book a phone-in client from the calendar                            |
+| 5c — Calendar         | [#160](https://github.com/effuselabs/lumina/issues/160)                                                          | Day view, appointment panel, check-in, drag to move                 |
+| 5d — Today, My day    | [#161](https://github.com/effuselabs/lumina/issues/161)                                                          | The new overview; stylists' own day; real notifications             |
+| 5h — Home page        | [#210](https://github.com/effuselabs/lumina/issues/210)                                                          | Runs after 5d: the real booking ticket on it, only true claims      |
+| 5e — Settings         | [#162](https://github.com/effuselabs/lumina/issues/162)                                                          | Hours, booking link, logo and preset, the brand try-on              |
+| 5f — Shared devices   | [#163](https://github.com/effuselabs/lumina/issues/163)                                                          | Front-desk privacy                                                  |
+| 5g — Everything else  | [#164](https://github.com/effuselabs/lumina/issues/164)                                                          | Clients, staff, services, onboarding, sign-in                       |
 
 **What Tailwind 4 leaves behind** (#154): the JavaScript config is gone
 (#179; the theme is generated into `app/theme.css` from

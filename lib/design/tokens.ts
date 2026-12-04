@@ -451,7 +451,6 @@ export const tailwind3Palette = {
     600: '#16a34a',
     700: '#15803d',
     800: '#166534',
-    900: '#14532d',
   },
   orange: {
     50: '#fff7ed',
@@ -1162,6 +1161,29 @@ export function materialGlassBlock(): string {
     '    border-color: CanvasText;',
     '    backdrop-filter: none;',
     '  }',
+    '}',
+  ].join('\n');
+}
+
+/**
+ * The booking page's signature moment (docs/visual-language.md, "Signature
+ * moments", 2): the time a client taps travels into the summary bar, and once
+ * the server confirms, the bar becomes the ticket. Two named elements, on
+ * `smooth` over `slow`. The page itself cross-fades on `fast` around them,
+ * inside the 240 ms ceiling, where the browser's default is 250 ms.
+ * hooks/use-view-transition.ts skips all of it under reduced motion.
+ */
+export function viewTransitionBlock(): string {
+  return [
+    '::view-transition-group(booking-time),',
+    '::view-transition-group(booking-summary) {',
+    `  animation-duration: ${motion.durationMs.slow}ms;`,
+    '  animation-timing-function: var(--ease-smooth);',
+    '}',
+    '',
+    '::view-transition-old(root),',
+    '::view-transition-new(root) {',
+    `  animation-duration: ${motion.durationMs.fast}ms;`,
     '}',
   ].join('\n');
 }
