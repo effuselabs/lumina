@@ -15,8 +15,9 @@ import {
  * Gold is Lumina's accent, and the booking page belongs to the salon: its
  * actions are ink, and the only colour of its own is the salon's preset on
  * the band (stage 5a), which this leaves out. Gold reaches a page by many
- * roads — a `bg-primary`, a focus ring, a `brand-gold` class, a `--lumina-gold` in globals.css — so rather
- * than list the roads, this reads what the browser actually paints: every
+ * roads (a `bg-primary`, a focus ring, a `brand-gold` class, a
+ * `--lumina-gold` in globals.css), so rather than list the roads, this
+ * reads what the browser actually paints: every
  * colour of every element and pseudo-element, at each step of a booking, in
  * both themes, with a keyboard focus ring showing.
  */
