@@ -122,11 +122,14 @@ one in three (`e2e/book-taps.spec.ts` holds both, against budgets of six and
 four). The availability service no longer offers times that have passed or
 start inside the salon's notice, and with "Anyone" counts each time once
 before its 50-a-day cap, which had cut the day off at noon. Ten old booking
-components went with the old page. **Open:** `/book`'s 100 KB JavaScript
-target is below the 103 KB Next and React ship to every page; it measures
-135.8 KB by the budget script (124 KB in Next's table), with LCP about 0.8 s
-under mobile throttling. Restating the target is Jeremy's call
-([#218](https://github.com/effuselabs/lumina/issues/218)).
+components went with the old page. `/book`'s first JavaScript target of
+100 KB was below the 103 KB Next and React ship to every page, so Jeremy
+restated it (2026-12-04, [#218](https://github.com/effuselabs/lumina/issues/218))
+at 125 KB as `scripts/check-budgets.ts` counts it, every layout above the page
+included. Getting there took NextAuth's session provider out of the root
+layout (only sign-in and onboarding read the session) and loading the toaster
+after the page is interactive: 135.8 → 124.4 KB, and the dashboard
+137.7 → 129.3 KB. LCP is about 0.8 s under mobile throttling.
 
 **Before that, stage 4b, design audit** ([#212](https://github.com/effuselabs/lumina/issues/212)),
 asked for by Jeremy on 2026-12-03 before 5a: every element the old design
@@ -324,7 +327,8 @@ different product.
 the legacy inventory (#212) has nothing left to refresh; AA holds
 in both themes, glass included; nothing scrolls sideways from 360px to
 1920px; the booking loop and the tap budget are green; `/book` stays under
-100 KB of first-load JavaScript with LCP of 2.5 s or better under throttling;
+125 KB of first-load JavaScript, every layout counted (#218), with LCP of
+2.5 s or better under throttling;
 and Jeremy's 2019 iPad passes a manual check.
 
 ## Phase 7 — brand, releases, production launch

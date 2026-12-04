@@ -1,10 +1,9 @@
 'use client';
 
-import { SessionProvider } from 'next-auth/react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { ReactNode, useSyncExternalStore } from 'react';
 import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/theme/initial-theme';
-import { Toaster } from './ui/toaster';
 import { ThemeProvider } from './theme-provider';
 
 interface ProvidersProps {
@@ -17,6 +16,16 @@ interface ProvidersProps {
  * /book following the client's phone, and the home page light. The inline
  * script in app/layout.tsx applies it before the first paint; this keeps it.
  */
+/**
+ * Toasts only ever answer something the person did, so the toaster (Sonner,
+ * about 9 KB) loads just after the page is interactive rather than with it:
+ * every page's first load is lighter, /book's most of all (#218).
+ */
+const Toaster = dynamic(
+  () => import('./ui/toaster').then(module => module.Toaster),
+  { ssr: false }
+);
+
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 function subscribeToSystemTheme(onChange: () => void) {
@@ -51,14 +60,8 @@ export function Providers({ children }: ProvidersProps) {
       storageKey={THEME_STORAGE_KEY}
       forcedTheme={forcedTheme}
     >
-      <SessionProvider
-        basePath="/api/auth"
-        refetchInterval={5 * 60} // Refetch session every 5 minutes
-        refetchOnWindowFocus={false} // Disable to prevent 404 errors during development
-      >
-        {children}
-        <Toaster />
-      </SessionProvider>
+      {children}
+      <Toaster />
     </ThemeProvider>
   );
 }
