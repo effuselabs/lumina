@@ -55,7 +55,6 @@ const RATCHET: Record<Rule, string[]> = {
     'components/appointments/appointment-block.tsx',
     'components/appointments/month-view.tsx',
     'components/appointments/undo-notification.tsx',
-    'components/booking/service-selection.tsx',
     'components/staff/employment-type-selector.tsx',
     'components/staff/staff-list.tsx',
   ],
@@ -65,8 +64,6 @@ const RATCHET: Record<Rule, string[]> = {
   'material-glass': [],
   gradient: [
     'app/onboarding/page.tsx',
-    'components/booking/booking-confirmation-step.tsx',
-    'components/booking/booking-error-boundary.tsx',
     'components/clients/client-details-dialog.tsx',
     'components/dashboard/schedule-item.tsx',
     'components/onboarding/steps/address-step.tsx',
@@ -93,6 +90,8 @@ const ALLOWED: Record<Rule, Record<string, string>> = {
       'the desktop header, Glass from 1024px (visual language, "Materials")',
     'components/dashboard/tab-bar.tsx':
       'the phone tab bar, the one Glass surface below 1024px',
+    'components/booking/flow/summary-bar.tsx':
+      "/book's summary bar, the booking page's only Glass (#158)",
   },
   gradient: {
     'components/ui/button.tsx':

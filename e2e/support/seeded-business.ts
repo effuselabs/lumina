@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 
 let prisma: PrismaClient | undefined;
@@ -6,6 +6,19 @@ let prisma: PrismaClient | undefined;
 function client(): PrismaClient {
   prisma ??= new PrismaClient();
   return prisma;
+}
+
+/**
+ * This browser project's place in the config, from 0. Specs that book use it
+ * to keep each project to its own day or time, so projects running at once
+ * never compete for one slot.
+ */
+export function projectIndex(): number {
+  const info = test.info();
+  const index = info.config.projects.findIndex(
+    project => project.name === info.project.name
+  );
+  return index < 0 ? 0 : index;
 }
 
 /** The seeded salon. Looked up, not hardcoded, because each seed mints new IDs. */

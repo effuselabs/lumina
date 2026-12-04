@@ -1,63 +1,58 @@
-import { BookingErrorBoundary } from '@/components/booking/booking-error-boundary';
-import { OptimizedBookingInterface } from '@/components/booking/optimized-booking-interface';
+import { BookingFlow } from '@/components/booking/flow/booking-flow';
+import { bookingDays, salonToday } from '@/lib/booking/booking-days';
+import { bookingPresets } from '@/lib/design/tokens';
 import { getBusinessForPublicBooking } from '@/lib/services/business-service';
-import { Suspense } from 'react';
+import { listBookableServices } from '@/lib/services/public-booking-catalogue';
 
 interface BookingPageProps {
   params: Promise<{ businessId: string }>;
 }
 
+/**
+ * The days on offer: from today at the salon, as far ahead as it takes
+ * bookings, within reason for a strip of days.
+ */
+const MAX_DAYS = 60;
+
+/**
+ * A salon's public booking page (#158). The layout draws the storefront and
+ * has already turned away a salon that does not take online bookings; this
+ * renders its menu on the server and hands the flow what it needs.
+ */
 export default async function BookingPage(props: BookingPageProps) {
-  const params = await props.params;
-  try {
-    const business = await getBusinessForPublicBooking(params.businessId);
+  const { businessId } = await props.params;
+  const [business, services] = await Promise.all([
+    getBusinessForPublicBooking(businessId),
+    listBookableServices(businessId),
+  ]);
+  const span = Math.min(
+    (business.policies?.advanceBookingDays ?? 30) + 1,
+    MAX_DAYS
+  );
 
-    return (
-      <BookingErrorBoundary
-        businessName={business.name}
-        businessPhone={business.phone}
-        businessEmail={business.email}
-      >
-        <Suspense fallback={<BookingLoadingSkeleton />}>
-          <OptimizedBookingInterface
-            businessId={params.businessId}
-            business={business}
-          />
-        </Suspense>
-      </BookingErrorBoundary>
-    );
-  } catch (error) {
-    // This will be caught by the error boundary
-    throw error;
-  }
-}
-
-function BookingLoadingSkeleton() {
   return (
-    <div className="space-y-6">
-      {/* Progress skeleton */}
-      <div className="space-y-3">
-        <div className="bg-surface-strong h-2 animate-pulse rounded-full" />
-        <div className="bg-surface-strong h-4 w-1/3 animate-pulse rounded" />
-      </div>
-
-      {/* Content skeleton */}
-      <div className="space-y-4">
-        <div className="bg-surface-strong h-8 w-1/2 animate-pulse rounded" />
-        <div className="space-y-3">
-          {[...Array(3)].map((_, i) => (
-            <div
-              key={i}
-              className="bg-surface-strong h-16 animate-pulse rounded-lg"
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* Button skeleton */}
-      <div className="flex justify-end">
-        <div className="bg-surface-strong h-10 w-24 animate-pulse rounded" />
-      </div>
-    </div>
+    <BookingFlow
+      salon={{
+        id: business.id,
+        name: business.name,
+        timezone: business.timezone,
+        currency: business.currency,
+        address: business.address,
+        city: business.city,
+        phone: business.phone,
+        logo: business.logo,
+        preset: business.preset,
+        band: {
+          light: bookingPresets[business.preset].light,
+          dark: bookingPresets[business.preset].dark,
+        },
+        maxServices: business.maxServicesPerBooking,
+      }}
+      services={services}
+      days={bookingDays(salonToday(business.timezone), span)}
+      closedWeekdays={business.businessHours
+        .filter(day => day.isClosed)
+        .map(day => day.dayOfWeek)}
+    />
   );
 }

@@ -1,11 +1,13 @@
 import { type Page, expect, test } from '@playwright/test';
 import {
   STEP_TRANSITION_TIMEOUT,
+  fillDetails,
   selectOpenDate,
 } from './support/booking-page';
 import {
   bookableServiceOn,
   nextOpenDate,
+  projectIndex,
   seededBusiness,
 } from './support/seeded-business';
 
@@ -145,7 +147,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
 
     const business = await seededBusiness();
-    const date = await nextOpenDate(business.id);
+    // A day of its own for each theme and project, two to five open days
+    // out: booking-loop takes the first two, so no two runs at once compete
+    // for one time.
+    const date = await nextOpenDate(
+      business.id,
+      2 + (colorScheme === 'dark' ? 2 : 0) + projectIndex()
+    );
     const service = await bookableServiceOn(
       business.id,
       new Date(`${date}T00:00:00Z`).getUTCDay()
@@ -153,55 +161,55 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await page.goto(`/book/${business.id}`);
     await expect(
-      page.getByRole('heading', { name: /select your services/i })
+      page.getByRole('heading', { name: 'Choose a service' })
     ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
     await expectNoGold(page, 'services');
 
-    // A selected service draws its own card and the summary above the list.
-    const serviceButton = page.getByRole('button', {
-      name: `Add Service: ${service.name}`,
-      exact: true,
+    // Added, not chosen: the row's mark and the summary bar draw.
+    const add = page.getByRole('button', {
+      name: `Add ${service.name} to this visit`,
     });
-    const continueButton = page.getByRole('button', { name: /^continue/i });
     await expect(async () => {
-      if (await continueButton.isDisabled()) await serviceButton.click();
-      await expect(continueButton).toBeEnabled({ timeout: 2_000 });
+      if ((await add.getAttribute('aria-pressed')) !== 'true')
+        await add.click();
+      await expect(add).toHaveAttribute('aria-pressed', 'true', {
+        timeout: 2_000,
+      });
     }).toPass({ timeout: 30_000 });
-    await expectNoGold(page, 'a service selected');
-    await continueButton.click();
+    await expectNoGold(page, 'a service added');
+    await page.getByRole('button', { name: 'Choose a time' }).click();
 
-    await expect(page.getByText(/date & time|choose a time/i)).toBeVisible({
-      timeout: STEP_TRANSITION_TIMEOUT,
-    });
+    await expect(
+      page.getByRole('heading', { name: 'Choose a time' })
+    ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
     await selectOpenDate(page, date);
-    const firstSlot = page
-      .getByRole('button', { name: /\d{1,2}:\d{2}\s*(am|pm)/i })
-      .first();
-    await expect(firstSlot).toBeVisible({ timeout: 15_000 });
-    await firstSlot.click();
-    await expectNoGold(page, 'a time selected');
-    await page.getByRole('button', { name: /^continue/i }).click();
+    const time = page
+      .getByRole('button', { name: /^\d{1,2}:\d{2}\s(AM|PM)$/ })
+      .last();
+    await expect(time).toBeVisible({ timeout: 15_000 });
+    await expectNoGold(page, 'times');
+    await time.click();
 
-    await expect(page.getByText(/your information/i)).toBeVisible({
-      timeout: STEP_TRANSITION_TIMEOUT,
+    await expect(
+      page.getByRole('heading', { name: 'Your details' })
+    ).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
+    const stamp = String(Date.now());
+    await fillDetails(page, {
+      firstName: 'Ink',
+      lastName: 'Only',
+      email: `ink-only-${stamp}@example.test`,
+      phone: `555${stamp.slice(-7)}`,
     });
-    await page.getByRole('textbox', { name: /first name/i }).fill('Ink');
-    await page.getByRole('textbox', { name: /last name/i }).fill('Only');
-    await page
-      .getByRole('textbox', { name: /email/i })
-      .fill('ink.only@example.com');
-    await page.getByRole('textbox', { name: /phone/i }).fill('5555550123');
+    await page.getByText('Add a note for the salon').click();
     for (const checkbox of await page.getByRole('checkbox').all()) {
       await checkbox.check();
     }
-    await expectNoGold(page, 'your information');
-    await page
-      .getByRole('button', { name: /continue to confirmation/i })
-      .click();
+    await expectNoGold(page, 'your details');
+    await page.getByRole('button', { name: 'Book appointment' }).click();
 
-    await expect(page.getByText(/review your booking/i)).toBeVisible({
-      timeout: STEP_TRANSITION_TIMEOUT,
-    });
-    await expectNoGold(page, 'review');
+    await expect(
+      page.getByRole('heading', { name: 'You’re booked' })
+    ).toBeVisible({ timeout: 30_000 });
+    await expectNoGold(page, 'the ticket');
   });
 }

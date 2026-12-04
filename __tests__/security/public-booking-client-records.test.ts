@@ -4,7 +4,7 @@
 import { ClientService } from '@/lib/services/client-service';
 import { prisma } from '@/lib/prisma';
 import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 
 /**
@@ -111,12 +111,19 @@ describe('the public booking page says nothing about who is a client', () => {
   });
 
   it('never asks whether someone is a client while they type', () => {
-    const form = readFileSync(
-      join(process.cwd(), 'components/booking/client-information-form.tsx'),
-      'utf8'
+    // The whole flow and the client it talks to, so that a lookup cannot
+    // move into a file this does not name. A returning client is remembered
+    // on their own device only, when they ask to be (#158).
+    const folders = ['components/booking/flow', 'lib/booking'];
+    const sources = folders.flatMap(folder =>
+      readdirSync(join(process.cwd(), folder))
+        .filter(file => /\.tsx?$/.test(file))
+        .map(file => readFileSync(join(process.cwd(), folder, file), 'utf8'))
     );
-
-    expect(form).not.toMatch(/client-lookup/);
-    expect(form).not.toMatch(/welcome back|recognise you/i);
+    expect(sources.length).toBeGreaterThan(5);
+    for (const source of sources) {
+      expect(source).not.toMatch(/client-lookup/);
+      expect(source).not.toMatch(/welcome back|recognise you/i);
+    }
   });
 });

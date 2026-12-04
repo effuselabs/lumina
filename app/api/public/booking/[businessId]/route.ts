@@ -1,4 +1,5 @@
 import { PublicBusinessResponse } from '@/lib/booking/public-responses';
+import { bookableServicesWhere } from '@/lib/services/public-booking-catalogue';
 import { prisma } from '@/lib/prisma';
 import { InputSanitizer } from '@/lib/security/rate-limiter';
 import { NextRequest, NextResponse } from 'next/server';
@@ -191,19 +192,7 @@ export async function GET(
      * person who offered something leaves.
      */
     const services = await prisma.service.findMany({
-      where: {
-        businessId: params.businessId,
-        isActive: true,
-        isOnline: true, // Only services available for online booking
-        staff: {
-          some: {
-            staff: {
-              isActive: true,
-              acceptsOnlineBookings: true,
-            },
-          },
-        },
-      },
+      where: bookableServicesWhere(params.businessId),
       select: {
         id: true,
         name: true,

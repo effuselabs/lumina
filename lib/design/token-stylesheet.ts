@@ -4,6 +4,7 @@ import {
   materialGlassBlock,
   motionVariablesBlock,
   themedVariablesBlock,
+  viewTransitionBlock,
 } from './tokens';
 
 /** The full contents of app/tokens.css. */
@@ -21,6 +22,8 @@ export function tokenStylesheet(): string {
     motionVariablesBlock(),
     '',
     materialGlassBlock(),
+    '',
+    viewTransitionBlock(),
     '',
   ].join('\n');
 }

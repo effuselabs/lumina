@@ -47,6 +47,15 @@ describe('RealTimeAvailabilityService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // Before every slot here: a slot that has started is never offered.
+    jest.useFakeTimers({
+      doNotFake: ['setTimeout', 'setImmediate', 'nextTick'],
+    });
+    jest.setSystemTime(new Date('2024-01-14T00:00:00Z'));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   describe('getAvailableSlots', () => {
@@ -277,6 +286,113 @@ describe('RealTimeAvailabilityService', () => {
         new Date('2024-01-15T09:00:00Z')
       );
       expect(result.metadata.availableSlots).toBe(1);
+    });
+
+    it('never offers a time that has gone, or starts inside the notice', async () => {
+      // 10:15 on the day, and the salon wants an hour's notice.
+      jest.setSystemTime(new Date('2024-01-15T10:15:00Z'));
+      asMock(mockPrisma.business.findUnique).mockResolvedValue({
+        id: businessId,
+        bookingEnabled: true,
+        onlineBooking: true,
+        publicBookingConfig: { minimumNoticeHours: 1 },
+      } as any);
+      asMock(mockPrisma.service.findMany).mockResolvedValue([
+        { id: 'service-1', name: 'Haircut', duration: 60, price: 50 },
+      ] as any);
+      asMock(mockPrisma.staff.findMany).mockResolvedValue([
+        {
+          id: staffId,
+          displayName: 'John Doe',
+          services: [{ serviceId: 'service-1' }],
+        },
+      ] as any);
+      const slot = (hour: string) => ({
+        startTime: new Date(`2024-01-15T${hour}:00Z`),
+        endTime: new Date(`2024-01-15T${hour}:00Z`),
+        staffId,
+        staffName: 'John Doe',
+        isAvailable: true,
+      });
+      mockAvailabilityCalculator.calculateAvailability.mockResolvedValue({
+        slots: [slot('09:00'), slot('11:00'), slot('11:15'), slot('12:00')],
+        metadata: {
+          totalSlots: 4,
+          availableSlots: 4,
+          conflictedSlots: 0,
+          cacheHit: false,
+          calculationTime: 1,
+          timezone: 'UTC',
+        },
+      });
+
+      const result = await RealTimeAvailabilityService.getAvailableSlots({
+        businessId,
+        serviceIds: ['service-1'],
+        date: testDate,
+        staffId,
+        includeNextAvailableDate: false,
+      });
+
+      expect(result.slots.map(offered => offered.startTime)).toEqual([
+        new Date('2024-01-15T11:15:00Z'),
+        new Date('2024-01-15T12:00:00Z'),
+      ]);
+    });
+
+    it('offers each time once when the client will see anyone', async () => {
+      asMock(mockPrisma.business.findUnique).mockResolvedValue({
+        id: businessId,
+        bookingEnabled: true,
+        onlineBooking: true,
+      } as any);
+      asMock(mockPrisma.service.findMany).mockResolvedValue([
+        { id: 'service-1', name: 'Haircut', duration: 60, price: 50 },
+      ] as any);
+      asMock(mockPrisma.staff.findMany).mockResolvedValue([
+        {
+          id: 'ana',
+          displayName: 'Ana',
+          services: [{ serviceId: 'service-1' }],
+        },
+        {
+          id: 'ben',
+          displayName: 'Ben',
+          services: [{ serviceId: 'service-1' }],
+        },
+      ] as any);
+      mockAvailabilityCalculator.calculateAvailability.mockImplementation(
+        async query => ({
+          slots: ['09:00', '10:00'].map(hour => ({
+            startTime: new Date(`2024-01-15T${hour}:00Z`),
+            endTime: new Date(`2024-01-15T${hour}:00Z`),
+            staffId: query.staffId ?? '',
+            staffName: query.staffId ?? '',
+            isAvailable: true,
+          })),
+          metadata: {
+            totalSlots: 2,
+            availableSlots: 2,
+            conflictedSlots: 0,
+            cacheHit: false,
+            calculationTime: 1,
+            timezone: 'UTC',
+          },
+        })
+      );
+
+      const anyone = await RealTimeAvailabilityService.getAvailableSlots({
+        businessId,
+        serviceIds: ['service-1'],
+        date: testDate,
+        includeNextAvailableDate: false,
+      });
+      expect(
+        anyone.slots.map(slot => [slot.startTime.getUTCHours(), slot.staffId])
+      ).toEqual([
+        [9, 'ana'],
+        [10, 'ana'],
+      ]);
     });
 
     it('should handle business validation errors', async () => {

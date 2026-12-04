@@ -97,10 +97,15 @@ export class RealTimeAvailabilityService {
 
     try {
       // Validate business and services
-      await this.validateBusinessAndServices(
+      const { minimumNoticeHours } = await this.validateBusinessAndServices(
         request.businessId,
         request.serviceIds
       );
+      // Nothing that has started, or starts sooner than the salon's notice.
+      // The calculator lays out a whole day, so today's list held times
+      // that had already gone; the booking page opens on today, and booking
+      // one failed with "Cannot book appointments in the past".
+      const earliest = Date.now() + minimumNoticeHours * 60 * 60 * 1000;
 
       // Get service details for duration and pricing
       const services = await this.getServiceDetails(
@@ -175,6 +180,7 @@ export class RealTimeAvailabilityService {
           // has to be right when it is drawn.
           for (const slot of availabilityResult.slots) {
             if (!slot.isAvailable) continue;
+            if (slot.startTime.getTime() < earliest) continue;
             allSlots.push({
               startTime: slot.startTime,
               endTime: slot.endTime,
@@ -210,7 +216,19 @@ export class RealTimeAvailabilityService {
       // Limit slots and find next available date if needed.
       // The lookahead is skipped when this call IS the lookahead — otherwise
       // each searched day searches 14 more and the work grows as 14^depth.
-      const limitedSlots = allSlots.slice(0, this.MAX_SLOTS_PER_DAY);
+      //
+      // Asked for anyone, a time is offered once, with the first stylist
+      // free then. Five stylists free at 9:00 used to be five 9:00 slots,
+      // and the cap below then ended a 9-to-6 day at noon.
+      const offered = request.staffId
+        ? allSlots
+        : allSlots.filter(
+            (slot, index) =>
+              index === 0 ||
+              slot.startTime.getTime() !==
+                allSlots[index - 1].startTime.getTime()
+          );
+      const limitedSlots = offered.slice(0, this.MAX_SLOTS_PER_DAY);
       const shouldLookAhead = request.includeNextAvailableDate !== false;
       const nextAvailableDate =
         limitedSlots.length === 0 && shouldLookAhead
@@ -296,10 +314,11 @@ export class RealTimeAvailabilityService {
   /**
    * Validate business exists and services are available for online booking
    */
+  /** Throws unless the salon takes online bookings for these services. */
   private static async validateBusinessAndServices(
     businessId: string,
     serviceIds: string[]
-  ): Promise<void> {
+  ): Promise<{ minimumNoticeHours: number }> {
     // Validate business
     const business = await prisma.business.findUnique({
       where: { id: businessId },
@@ -307,6 +326,7 @@ export class RealTimeAvailabilityService {
         id: true,
         bookingEnabled: true,
         onlineBooking: true,
+        publicBookingConfig: { select: { minimumNoticeHours: true } },
       },
     });
 
@@ -333,6 +353,10 @@ export class RealTimeAvailabilityService {
         'One or more services are not available for online booking'
       );
     }
+
+    return {
+      minimumNoticeHours: business.publicBookingConfig?.minimumNoticeHours ?? 0,
+    };
   }
 
   /**
