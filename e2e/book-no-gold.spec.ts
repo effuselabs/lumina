@@ -13,9 +13,9 @@ import {
  * Gold never appears on /book (docs/visual-language.md, #155).
  *
  * Gold is Lumina's accent, and the booking page belongs to the salon: its
- * actions are ink, and the only colour of its own is the salon's preset on the
- * band (stage 5a). Gold reaches a page by many roads — a `bg-primary`, a focus
- * ring, a `brand-gold` class, a `--lumina-gold` in globals.css — so rather
+ * actions are ink, and the only colour of its own is the salon's preset on
+ * the band (stage 5a), which this leaves out. Gold reaches a page by many
+ * roads — a `bg-primary`, a focus ring, a `brand-gold` class, a `--lumina-gold` in globals.css — so rather
  * than list the roads, this reads what the browser actually paints: every
  * colour of every element and pseudo-element, at each step of a booking, in
  * both themes, with a keyboard focus ring showing.
@@ -96,6 +96,10 @@ function goldOnPage(page: Page): Promise<string[]> {
 
     const found = new Set<string>();
     for (const element of document.querySelectorAll('body, body *')) {
+      // The band is the salon's own colour, not Lumina's gold, and the
+      // Champagne preset is warm by design: it is held to its own rules in
+      // __tests__/design/booking-presets.test.ts.
+      if (element.closest('[data-salon-band]')) continue;
       for (const pseudo of [null, '::before', '::after']) {
         const style = getComputedStyle(element, pseudo);
         if (pseudo && style.content === 'none') continue;

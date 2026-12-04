@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { PrismaClient } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import { DateTime } from 'luxon';
-import { brand } from '../lib/design/tokens';
+import { type BookingPresetId, brand } from '../lib/design/tokens';
 import {
   initializeSeedSystem,
   loadSeedConfig,
@@ -22,6 +22,12 @@ const prisma = new PrismaClient();
  * salon.
  */
 const DEMO_SEED = Number(process.env.SEED_FAKER ?? 20260601);
+
+/** The demo salon's logo, committed under public/ (#158). */
+const DEMO_SALON_LOGO = '/demo/salon-logo.svg';
+
+/** One of the booking presets in lib/design/tokens.ts. */
+const DEMO_SALON_PRESET: BookingPresetId = 'sage';
 
 async function main() {
   console.log('🌱 Starting enhanced database seed...');
@@ -80,9 +86,12 @@ async function main() {
   // Create demo business
   const demoBusiness = await prisma.business.upsert({
     where: { slug: 'lumina-demo-salon' },
-    update: {},
+    // Its logo and booking colour are set on every run, so a database seeded
+    // before stage 5a (#158) shows the storefront too.
+    update: { logo: DEMO_SALON_LOGO },
     create: {
       name: 'Lumina Demo Salon',
+      logo: DEMO_SALON_LOGO,
       slug: 'lumina-demo-salon',
       description:
         'A modern full-service salon offering cutting-edge hair, nail, and beauty services.',
@@ -114,6 +123,13 @@ async function main() {
   });
 
   console.log('✅ Created demo business');
+
+  // Its booking page's colour (#158), on every run like its logo above, so a
+  // database seeded before stage 5a shows the storefront without a refresh.
+  await prisma.publicBookingConfig.updateMany({
+    where: { businessId: demoBusiness.id },
+    data: { brandPreset: DEMO_SALON_PRESET },
+  });
 
   // Everything above is upserted; everything below is created, because the
   // factories generate fresh rows. Running this twice used to append a second
@@ -244,10 +260,11 @@ async function main() {
    */
   await prisma.publicBookingConfig.upsert({
     where: { businessId: demoBusiness.id },
-    update: { isEnabled: true },
+    update: { isEnabled: true, brandPreset: DEMO_SALON_PRESET },
     create: {
       businessId: demoBusiness.id,
       isEnabled: true,
+      brandPreset: DEMO_SALON_PRESET,
       advanceBookingDays: 60,
       // Low enough that a slot later today is still bookable, so the flow can
       // be exercised without waiting for tomorrow.

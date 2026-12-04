@@ -1316,7 +1316,9 @@ model PublicBookingConfig {
 
   // Branding
   customDomain String?
-  brandColors  Json? // { primary, secondary, accent }
+  brandColors  Json? // { primary, secondary, accent }; never written, not read since stage 5a (#158)
+  /// One of the eight booking presets in lib/design/tokens.ts (`bookingPresets`); null is the default.
+  brandPreset  String?
 
   // Notifications
   sendConfirmationEmail Boolean @default(true)

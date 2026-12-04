@@ -1,290 +1,226 @@
-import { buttonVariants } from '@/components/ui/button-variants';
-import { Card } from '@/components/ui/card';
-import { BrandColors, BusinessInfo } from '@/types/booking';
-import { Mail, MapPin, Phone } from 'lucide-react';
-import Image from 'next/image';
+import { bookingPresets } from '@/lib/design/tokens';
+import { BusinessInfo } from '@/types/booking';
 import { ReactNode } from 'react';
 
 interface PublicBookingLayoutProps {
   business: BusinessInfo;
-  /**
-   * Resolved by the route, ink as the fallback. This layout is a server
-   * component (it has no state or handlers), so none of it, and nothing from
-   * lib/design/tokens.ts, reaches /book's bundle (#184, #156).
-   */
-  brandColors: BrandColors;
   children: ReactNode;
 }
 
+/** Where the Source link in the footer points (AGPL §13). */
+const SOURCE_URL = 'https://github.com/effuselabs/lumina';
+
+/**
+ * A salon's storefront: the frame around its booking flow
+ * (docs/visual-language.md, "Booking page"; #158).
+ *
+ * A band in the salon's preset with nothing on it, its logo on a Solid plate
+ * overlapping the band's lower edge, its name, and one line under it. The
+ * preset paints the band and nothing else: every word on the page is ink, in
+ * whichever theme the client's phone is in, so no salon colour can make its
+ * own phone number unreadable (#67, #186). Lumina appears once, in the footer.
+ *
+ * A server component: nothing here reaches /book's JavaScript.
+ */
 export function PublicBookingLayout({
   business,
-  brandColors,
   children,
 }: PublicBookingLayoutProps) {
+  const preset = bookingPresets[business.preset];
+  const line = [business.address, business.city].filter(Boolean).join(', ');
+
   return (
     <div
       // Takes gold off the page: see bookThemed in lib/design/tokens.ts.
       data-book
-      className="from-surface-muted to-surface-sunken min-h-screen bg-linear-to-br/srgb"
-      style={
-        {
-          '--brand-primary': brandColors.primary,
-          '--brand-secondary': brandColors.secondary,
-          '--brand-accent': brandColors.accent,
-        } as React.CSSProperties
-      }
+      className="bg-canvas text-ink flex min-h-screen flex-col"
     >
-      {/* Header */}
-      <header className="bg-surface border-b shadow-xs">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between sm:h-20">
-            {/* Business Logo and Name */}
-            <div className="flex flex-1 items-center justify-center gap-3 sm:justify-start">
-              {/* A salon without a logo shows its name alone, never a
-                  placeholder tile (docs/visual-language.md, "Booking page"). */}
-              {business.logo && (
-                <div className="bg-surface-sunken relative h-10 w-10 overflow-hidden rounded-lg sm:h-12 sm:w-12">
-                  <Image
-                    src={business.logo}
-                    alt={`${business.name} logo`}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 640px) 40px, 48px"
-                  />
-                </div>
-              )}
-              <div>
-                <h1 className="text-ink-strong max-w-[200px] truncate text-lg font-bold sm:max-w-none sm:text-xl">
-                  {business.name}
-                </h1>
-                <p className="text-ink-soft hidden text-sm sm:block">
-                  Book your appointment
-                </p>
-              </div>
+      <header>
+        <div
+          data-salon-band={business.preset}
+          aria-hidden="true"
+          className={`bg-(--salon-band-light) dark:bg-(--salon-band-dark) ${
+            business.logo ? 'h-24 lg:h-40' : 'h-12'
+          }`}
+          style={
+            {
+              '--salon-band-light': preset.light,
+              '--salon-band-dark': preset.dark,
+            } as React.CSSProperties
+          }
+        />
+        <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+          {business.logo && (
+            <div className="bg-surface border-line -mt-8 size-16 overflow-hidden rounded-xl border p-1.5 shadow-sm lg:-mt-10 lg:size-20">
+              {/* A plain <img>: the optimiser is off (next.config.ts), and
+                  next/image would add a client component to a server page. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={business.logo}
+                alt={`${business.name} logo`}
+                className="size-full rounded-lg object-contain"
+              />
             </div>
-
-            {/* Contact Info - Desktop Only */}
-            <div className="text-ink-soft hidden items-center gap-4 text-sm lg:flex">
-              {business.phone && (
-                <a
-                  href={`tel:${business.phone}`}
-                  className="hover:text-ink-strong flex items-center gap-1 transition-colors"
-                >
-                  <Phone className="h-4 w-4" />
-                  {business.phone}
-                </a>
-              )}
-            </div>
-          </div>
+          )}
+          <h1 className="text-ink-strong mt-4 text-2xl font-semibold tracking-tight">
+            {business.name}
+          </h1>
+          {line && <p className="text-ink-soft mt-1 text-sm">{line}</p>}
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
-          {/* Booking Content */}
-          <div className="lg:col-span-2">
-            <Card className="p-4 sm:p-6 lg:p-8">{children}</Card>
-          </div>
+      <div className="mx-auto w-full max-w-5xl flex-1 px-4 pt-8 pb-12 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-16">
+        <div className="min-w-0">{children}</div>
+        <SalonDetails business={business} />
+      </div>
 
-          {/* Business Information Sidebar */}
-          <div className="lg:col-span-1">
-            <BusinessInfoSidebar
-              business={business}
-              brandColors={brandColors}
-            />
-          </div>
-        </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="bg-surface mt-12 border-t">
-        <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="text-ink-soft text-center text-sm">
-            <p>
-              © {new Date().getFullYear()} {business.name}. All rights reserved.
-            </p>
-            <p className="mt-1">
-              Powered by{' '}
-              <span className="text-ink-brand font-medium">Lumina</span>
-            </p>
-          </div>
-        </div>
+      <footer className="text-ink-muted border-line border-t py-6 text-center text-[11px] leading-4">
+        Booking by Lumina ·{' '}
+        <a
+          href={SOURCE_URL}
+          className="hover:text-ink-strong underline underline-offset-2"
+        >
+          Source
+        </a>
       </footer>
     </div>
   );
 }
 
-interface BusinessInfoSidebarProps {
-  business: BusinessInfo;
-  brandColors: BrandColors;
+/** Monday first, as a salon's week reads. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const DAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+/** "09:00" → "9 AM", "17:30" → "5:30 PM". */
+function clock(time: string | null): string {
+  if (!time) return '';
+  const [hours, minutes] = time.split(':').map(Number);
+  const suffix = hours < 12 ? 'AM' : 'PM';
+  const hour = hours % 12 || 12;
+  return minutes
+    ? `${hour}:${String(minutes).padStart(2, '0')} ${suffix}`
+    : `${hour} ${suffix}`;
 }
 
-function BusinessInfoSidebar({
-  business,
-  brandColors,
-}: BusinessInfoSidebarProps) {
-  return (
-    <div className="space-y-6">
-      {/* Contact Information */}
-      <Card className="p-4 sm:p-6">
-        <h3 className="text-ink-strong mb-4 flex items-center gap-2 font-semibold">
-          <div
-            className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: brandColors.primary }}
-          />
-          Contact Information
-        </h3>
-        <div className="space-y-3">
-          {business.address && (
-            <div className="flex items-start gap-3">
-              <MapPin className="text-ink-muted mt-0.5 h-4 w-4 shrink-0" />
-              <div>
-                <p className="text-ink-strong text-sm font-medium">Address</p>
-                <p className="text-ink-soft text-sm">{business.address}</p>
-              </div>
-            </div>
-          )}
+/** Today's day of the week where the salon is. */
+function salonWeekday(timezone: string): number {
+  const name = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    timeZone: timezone,
+  }).format(new Date());
+  return DAY_NAMES.indexOf(name);
+}
 
-          {business.phone && (
-            <div className="flex items-center gap-3">
-              <Phone className="text-ink-muted h-4 w-4 shrink-0" />
-              <div>
-                <p className="text-ink-strong text-sm font-medium">Phone</p>
-                <a
-                  href={`tel:${business.phone}`}
-                  className="text-sm hover:underline"
-                  style={{ color: brandColors.accent }}
-                >
+/**
+ * How to reach the salon, when it is open, and what it asks of clients. Every
+ * link is ink, underlined, in both themes (#67, #186).
+ */
+function SalonDetails({ business }: { business: BusinessInfo }) {
+  const today = salonWeekday(business.timezone);
+  const hours = new Map(
+    business.businessHours.map(day => [day.dayOfWeek, day])
+  );
+  const policies = [
+    ['Cancellations', business.policies?.cancellationPolicy],
+    ['Missed appointments', business.policies?.noShowPolicy],
+    ['Before you come in', business.policies?.preparationInstructions],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const link =
+    'text-ink-strong decoration-line-strong hover:decoration-ink-strong underline underline-offset-4';
+
+  return (
+    <aside
+      aria-label={`About ${business.name}`}
+      className="border-line text-ink-soft mt-12 space-y-8 border-t pt-8 text-sm lg:mt-0 lg:border-t-0 lg:pt-1"
+    >
+      {(business.phone || business.email || business.address) && (
+        <section>
+          <h2 className="text-ink-strong mb-2 text-sm font-semibold">
+            Get in touch
+          </h2>
+          <ul className="space-y-1.5">
+            {business.address && (
+              <li>
+                {[business.address, business.city].filter(Boolean).join(', ')}
+              </li>
+            )}
+            {business.phone && (
+              <li>
+                <a href={`tel:${business.phone}`} className={link}>
                   {business.phone}
                 </a>
-              </div>
-            </div>
-          )}
-
-          {business.email && (
-            <div className="flex items-center gap-3">
-              <Mail className="text-ink-muted h-4 w-4 shrink-0" />
-              <div>
-                <p className="text-ink-strong text-sm font-medium">Email</p>
+              </li>
+            )}
+            {business.email && (
+              <li>
                 <a
                   href={`mailto:${business.email}`}
-                  className="text-sm hover:underline"
-                  style={{ color: brandColors.accent }}
+                  className={`${link} break-all`}
                 >
                   {business.email}
                 </a>
-              </div>
-            </div>
-          )}
-        </div>
-      </Card>
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
 
-      {/* Business Hours */}
-      {business.businessHours && business.businessHours.length > 0 && (
-        <Card className="p-4 sm:p-6">
-          <h3 className="text-ink-strong mb-4 flex items-center gap-2 font-semibold">
-            <div
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: brandColors.primary }}
-            />
-            Business Hours
-          </h3>
-          <div className="space-y-2">
-            {business.businessHours.map((hours, index) => {
-              const dayNames = [
-                'Sunday',
-                'Monday',
-                'Tuesday',
-                'Wednesday',
-                'Thursday',
-                'Friday',
-                'Saturday',
-              ];
+      {hours.size > 0 && (
+        <section>
+          <h2 className="text-ink-strong mb-2 text-sm font-semibold">Hours</h2>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 tabular-nums">
+            {WEEK.map(day => {
+              const entry = hours.get(day);
+              if (!entry) return null;
+              const isToday = day === today;
               return (
                 <div
-                  key={index}
-                  className="flex items-center justify-between text-sm"
+                  key={day}
+                  className={`col-span-2 grid grid-cols-subgrid ${
+                    isToday ? 'text-ink-strong font-medium' : ''
+                  }`}
                 >
-                  <span className="text-ink-strong font-medium">
-                    {dayNames[hours.dayOfWeek]}
-                  </span>
-                  <span className="text-ink-soft">
-                    {hours.isClosed
+                  <dt>
+                    {DAY_NAMES[day]}
+                    {isToday && <span className="sr-only"> (today)</span>}
+                  </dt>
+                  <dd className="text-right">
+                    {entry.isClosed || !entry.openTime
                       ? 'Closed'
-                      : `${hours.openTime || 'N/A'} - ${hours.closeTime || 'N/A'}`}
-                  </span>
+                      : `${clock(entry.openTime)} – ${clock(entry.closeTime)}`}
+                  </dd>
                 </div>
               );
             })}
-          </div>
-        </Card>
+          </dl>
+        </section>
       )}
 
-      {/* Policies */}
-      {business.policies && (
-        <Card className="p-4 sm:p-6">
-          <h3 className="text-ink-strong mb-4 flex items-center gap-2 font-semibold">
-            <div
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: brandColors.primary }}
-            />
-            Policies
-          </h3>
-          <div className="text-ink-soft space-y-3 text-sm">
-            {business.policies.cancellationPolicy && (
-              <div>
-                <p className="text-ink-strong mb-1 font-medium">
-                  Cancellation Policy
-                </p>
-                <p>{business.policies.cancellationPolicy}</p>
-              </div>
-            )}
-            {business.policies.noShowPolicy && (
-              <div>
-                <p className="text-ink-strong mb-1 font-medium">
-                  No-Show Policy
-                </p>
-                <p>{business.policies.noShowPolicy}</p>
-              </div>
-            )}
-            {business.policies.preparationInstructions && (
-              <div>
-                <p className="text-ink-strong mb-1 font-medium">
-                  Preparation Instructions
-                </p>
-                <p>{business.policies.preparationInstructions}</p>
-              </div>
-            )}
-          </div>
-        </Card>
+      {policies.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-ink-strong text-sm font-semibold">
+            Good to know
+          </h2>
+          {policies.map(([title, text]) => (
+            <details key={title}>
+              <summary className="text-ink hover:text-ink-strong cursor-pointer list-none">
+                <span className="decoration-line-strong underline underline-offset-4">
+                  {title}
+                </span>
+              </summary>
+              <p className="mt-1.5 leading-relaxed">{text}</p>
+            </details>
+          ))}
+        </section>
       )}
-
-      {/* Quick Actions - Mobile */}
-      <div className="lg:hidden">
-        <Card className="p-4">
-          <div className="grid grid-cols-2 gap-3">
-            {business.phone && (
-              <a
-                href={`tel:${business.phone}`}
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-              >
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                Call
-              </a>
-            )}
-            {business.email && (
-              <a
-                href={`mailto:${business.email}`}
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-              >
-                <Mail className="h-4 w-4" aria-hidden="true" />
-                Email
-              </a>
-            )}
-          </div>
-        </Card>
-      </div>
-    </div>
+    </aside>
   );
 }

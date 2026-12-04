@@ -1,14 +1,20 @@
 // Public Booking Interface Types
 
+import type { BookingPresetId } from '@/lib/design/tokens';
+
 export interface BusinessInfo {
   id: string;
   name: string;
   logo?: string;
   address?: string;
+  city?: string;
   phone?: string;
   email?: string;
+  /** The salon's own zone: every time on its booking page is in it. */
+  timezone: string;
   businessHours: BusinessHours[];
-  branding?: BrandingConfig;
+  /** The colour of the band at the top of its booking page (P4). */
+  preset: BookingPresetId;
   policies?: BusinessPolicies;
   isActive: boolean;
   publicBookingEnabled: boolean;
@@ -20,17 +26,6 @@ interface BusinessHours {
   closeTime: string | null; // HH:MM format
   isClosed: boolean;
 }
-
-interface BrandingConfig {
-  brandColors: {
-    primary: string;
-    secondary: string;
-    accent: string;
-  };
-  customDomain?: string;
-}
-
-export type BrandColors = BrandingConfig['brandColors'];
 
 interface BusinessPolicies {
   cancellationPolicy?: string;

@@ -21,7 +21,11 @@ import {
  * the same pull request. Phase 6 is done when REFRESH is empty.
  */
 
-const STYLESHEETS = ['app/globals.css', 'app/tailwind-3-components.css'];
+const STYLESHEETS = [
+  'app/globals.css',
+  'app/tailwind-3-components.css',
+  'app/booking-mobile.css',
+];
 
 type Stage =
   | '5c' // Calendar (#160)
@@ -181,6 +185,7 @@ const REFRESH: Record<Stage, string[]> = {
     'text-lumina-coral',
     'text-lumina-primary',
     'text-lumina-secondary',
+    'touch-target',
   ],
 };
 

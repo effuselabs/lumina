@@ -38,8 +38,6 @@
   --theme-dark-border: #27272a;
   --theme-dark-border-muted: #1f1f23;
   --theme-dark-text-disabled: #3f3f46;
-  --theme-skeleton-base: #f0f0f0;
-  --theme-skeleton-highlight: #e0e0e0;
 }
 
 :root {

@@ -31,10 +31,13 @@ beforeAll(async () => {
 
 /**
  * Defined outside the stylesheet: Radix sets its two on the element at
- * runtime, and next/font defines the font variables in the classes it puts
- * on <html> (app/layout.tsx, app/fonts/index.ts).
+ * runtime, next/font defines the font variables in the classes it puts on
+ * <html> (app/layout.tsx, app/fonts/index.ts), and the booking page sets the
+ * salon's preset on its band (components/booking/public-booking-layout.tsx).
  */
 const RUNTIME = new Set([
+  '--salon-band-dark',
+  '--salon-band-light',
   '--font-fraunces',
   '--font-inter',
   '--font-inter-extended',

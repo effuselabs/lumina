@@ -67,7 +67,6 @@ const RATCHET: Record<Rule, string[]> = {
     'app/onboarding/page.tsx',
     'components/booking/booking-confirmation-step.tsx',
     'components/booking/booking-error-boundary.tsx',
-    'components/booking/public-booking-layout.tsx',
     'components/clients/client-details-dialog.tsx',
     'components/dashboard/schedule-item.tsx',
     'components/onboarding/steps/address-step.tsx',
