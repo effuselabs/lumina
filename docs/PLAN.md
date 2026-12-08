@@ -99,7 +99,27 @@ launch).
 
 ## Now, next, and waiting
 
-**Next — stage 5b, staff booking** ([#159](https://github.com/effuselabs/lumina/issues/159)).
+**Now — stage 5b, staff booking** ([#159](https://github.com/effuselabs/lumina/issues/159)),
+in two pull requests, plumbing first. The first puts `/book` and the front
+desk on one booking engine (`lib/services/booking-engine.ts`): one set of
+checks and one write under the staff lock, with the rules as the only
+difference. Online needs the salon, the service and the stylist to take
+online bookings and the salon's notice; the desk needs none of those, and
+may book the quarter hour already under way for a walk-in. Both must fall in
+the stylist's hours, asked of the same calculator that lists the times —
+the public route never checked, so a request could book 3 AM
+([#221](https://github.com/effuselabs/lumina/issues/221)), and it held every
+salon to two hours' notice while the listing used the salon's own. Owners and
+managers may also book outside hours ("any time"); letting stylists do so is a
+setting for 5e. The desk reads its menu, times and clients from
+`/api/businesses/[businessId]/desk` (client search matches each word to a
+name's start, or phone digits however the number was typed). Who is told is
+the same both ways, less whoever booked at the desk. Found on the way: the
+check that a booking's total matches what `/book` showed never ran, and a
+stylist's own price would be charged without being shown
+([#222](https://github.com/effuselabs/lumina/issues/222), no screen sets one
+yet). The second pull request is the sheet itself, opened from the calendar,
+Today and ⌘K.
 
 **Before it, stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)),
 in two pull requests. The first is the storefront: a salon's colour is one of
