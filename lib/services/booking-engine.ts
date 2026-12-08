@@ -1,0 +1,548 @@
+import { prisma } from '@/lib/prisma';
+import { InputSanitizer } from '@/lib/security/input-sanitizer';
+import {
+  type BookingRules,
+  earliestStart,
+  onlineNoticeHours,
+} from '@/lib/booking/booking-rules';
+import type { TimeSlot } from '@/types/booking';
+import { AvailabilityCacheInvalidation } from './availability-cache-invalidation';
+import { AvailabilityCalculator } from './availability-calculator';
+import { dateKeyIn } from './business-time';
+import { ClientService } from './client-service';
+import { claimSlot, hasOverlappingAppointment } from './staff-schedule-lock';
+
+/**
+ * The one way an appointment is booked (#159).
+ *
+ * `/book` and the front desk's booking sheet both write through `bookVisit`,
+ * so there is one set of checks and one write under the staff member's lock.
+ * What differs between them is the rules, and only these:
+ *
+ * |                                  | online | desk | desk-any-time |
+ * | -------------------------------- | ------ | ---- | ------------- |
+ * | salon takes online bookings      | needed | —    | —             |
+ * | service is bookable online       | needed | —    | —             |
+ * | stylist takes online bookings    | needed | —    | —             |
+ * | salon's minimum notice           | needed | —    | —             |
+ * | inside the stylist's hours       | needed | needed | —           |
+ * | not already started              | needed | the current 15 minutes may have | same |
+ * | not double-booked (the lock)     | needed | needed | needed      |
+ *
+ * Who may use `desk-any-time` is the caller's decision (owners and managers;
+ * see `canBookAnyTime`); nothing here trusts a client to say so.
+ */
+export type { BookingRules };
+export { canBookAnyTime, earliestStart } from '@/lib/booking/booking-rules';
+
+export enum BookingErrorType {
+  BUSINESS_NOT_FOUND = 'BUSINESS_NOT_FOUND',
+  BUSINESS_INACTIVE = 'BUSINESS_INACTIVE',
+  VALIDATION_ERROR = 'VALIDATION_ERROR',
+  SLOT_UNAVAILABLE = 'SLOT_UNAVAILABLE',
+  BOOKING_CONFLICT = 'BOOKING_CONFLICT',
+  SERVICES_UNAVAILABLE = 'SERVICES_UNAVAILABLE',
+  STAFF_UNAVAILABLE = 'STAFF_UNAVAILABLE',
+  CLIENT_NOT_FOUND = 'CLIENT_NOT_FOUND',
+  SUSPICIOUS_ACTIVITY = 'SUSPICIOUS_ACTIVITY',
+  SYSTEM_ERROR = 'SYSTEM_ERROR',
+}
+
+export class BookingError extends Error {
+  constructor(
+    readonly type: BookingErrorType,
+    message: string,
+    readonly userMessage: string,
+    readonly suggestions?: string[],
+    readonly alternativeSlots?: TimeSlot[]
+  ) {
+    super(message);
+    this.name = 'BookingError';
+  }
+}
+
+/** Someone new, as the person booking typed them. */
+export interface NewClient {
+  firstName: string;
+  lastName: string;
+  /** Required online; optional at the desk, where a caller may give none. */
+  email?: string;
+  phone: string;
+  notes?: string;
+  marketingOptIn?: boolean;
+}
+
+export interface VisitRequest {
+  businessId: string;
+  rules: BookingRules;
+  serviceIds: string[];
+  staffId: string;
+  startTime: Date;
+  client: NewClient | { clientId: string };
+  /** The visit's notes, shown to the client. */
+  notes?: string;
+  /** For tests: the moment the booking is made. */
+  now?: Date;
+}
+
+export interface BookedService {
+  id: string;
+  name: string;
+  duration: number;
+  price: number;
+}
+
+export interface BookedVisit {
+  appointment: {
+    id: string;
+    startTime: Date;
+    endTime: Date;
+    confirmationNumber: string;
+  };
+  business: {
+    id: string;
+    name: string;
+    slug: string;
+    timezone: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+  };
+  services: BookedService[];
+  staff: { id: string; displayName: string; title?: string };
+  /** As typed for a new client; from the record for an existing one. */
+  client: {
+    id: string;
+    isNew: boolean;
+    firstName: string;
+    lastName: string;
+    email?: string;
+    phone?: string;
+  };
+  totalDuration: number;
+  totalPrice: number;
+}
+
+const MINUTE = 60 * 1000;
+
+const isOnline = (rules: BookingRules) => rules === 'online';
+
+async function loadBusiness(businessId: string, rules: BookingRules) {
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      email: true,
+      phone: true,
+      address: true,
+      timezone: true,
+      bookingEnabled: true,
+      onlineBooking: true,
+      publicBookingConfig: { select: { minimumNoticeHours: true } },
+    },
+  });
+
+  if (!business) {
+    throw new BookingError(
+      BookingErrorType.BUSINESS_NOT_FOUND,
+      'Business not found',
+      'The business you are trying to book with could not be found.',
+      ['Please check the booking link and try again']
+    );
+  }
+  if (
+    isOnline(rules) &&
+    (!business.bookingEnabled || !business.onlineBooking)
+  ) {
+    throw new BookingError(
+      BookingErrorType.BUSINESS_INACTIVE,
+      'Booking disabled for business',
+      'Online booking is currently unavailable for this business.',
+      ['Please call the business directly to schedule an appointment']
+    );
+  }
+  return business;
+}
+
+/**
+ * The services as this stylist does them, and what the visit costs. A
+ * stylist's own price for a service wins over the menu's.
+ */
+async function priceVisit(
+  businessId: string,
+  rules: BookingRules,
+  serviceIds: string[],
+  staffId: string
+) {
+  const online = isOnline(rules);
+  const services = await prisma.service.findMany({
+    where: {
+      id: { in: serviceIds },
+      businessId,
+      isActive: true,
+      ...(online && { isOnline: true }),
+    },
+    include: {
+      staff: {
+        where: {
+          staffId,
+          staff: {
+            businessId,
+            isActive: true,
+            ...(online && { acceptsOnlineBookings: true }),
+          },
+        },
+        include: {
+          staff: { select: { id: true, displayName: true, title: true } },
+        },
+      },
+    },
+  });
+
+  if (services.length !== new Set(serviceIds).size) {
+    throw new BookingError(
+      BookingErrorType.SERVICES_UNAVAILABLE,
+      'Some services are not available',
+      online
+        ? 'One or more selected services are no longer available for online booking.'
+        : 'One or more of these services is no longer on the menu.',
+      ['Please select different services']
+    );
+  }
+
+  const staff = services[0].staff[0]?.staff;
+  if (!staff || !services.every(service => service.staff.length > 0)) {
+    throw new BookingError(
+      BookingErrorType.STAFF_UNAVAILABLE,
+      'Staff member cannot perform all selected services',
+      'The selected staff member is not available for all chosen services.',
+      ['Please select a different staff member', 'Choose different services']
+    );
+  }
+
+  // In the order asked for: it is the order they happen in.
+  const ordered = serviceIds.map(id =>
+    services.find(service => service.id === id)!
+  );
+  const booked: BookedService[] = ordered.map(service => ({
+    id: service.id,
+    name: service.name,
+    duration: service.duration,
+    price: Number(service.staff[0].customPrice ?? service.price),
+  }));
+
+  return {
+    services: booked,
+    staff,
+    duration: booked.reduce((sum, service) => sum + service.duration, 0),
+    price: booked.reduce((sum, service) => sum + service.price, 0),
+  };
+}
+
+/**
+ * Whether the stylist works at `start` for `duration` minutes: the same
+ * question, answered by the same calculator, as the listing the time was
+ * picked from. Without it a request could book any minute of the night.
+ * Returns whether a slot exists and whether it is free; a taken slot is left
+ * to the caller, which offers alternatives.
+ */
+async function slotInHours(
+  businessId: string,
+  staffId: string,
+  serviceId: string,
+  start: Date,
+  duration: number,
+  timezone: string
+): Promise<{ inHours: boolean; free: boolean }> {
+  const result = await AvailabilityCalculator.calculateAvailability({
+    businessId,
+    staffId,
+    serviceId,
+    // A day label at UTC midnight, as the availability routes pass it.
+    date: new Date(dateKeyIn(start, timezone)),
+    duration,
+  });
+  const slot = result.slots.find(
+    candidate => candidate.startTime.getTime() === start.getTime()
+  );
+  return { inHours: Boolean(slot), free: Boolean(slot?.isAvailable) };
+}
+
+async function slotTakenError(
+  businessId: string,
+  staffId: string,
+  startTime: Date,
+  serviceIds: string[]
+): Promise<BookingError> {
+  let alternativeSlots: TimeSlot[] = [];
+  try {
+    const { AlternativeSlotsService } =
+      await import('./alternative-slots-service');
+    alternativeSlots = (await AlternativeSlotsService.findNearbyAlternatives({
+      businessId,
+      serviceIds,
+      originalStartTime: startTime,
+      staffId,
+      maxAlternatives: 6,
+      timeWindowHours: 4,
+    })) as unknown as TimeSlot[];
+  } catch (error) {
+    console.error('Failed to fetch alternative slots:', error);
+  }
+
+  return new BookingError(
+    BookingErrorType.BOOKING_CONFLICT,
+    'Time slot is no longer available',
+    'The selected time slot has been booked by another client.',
+    [
+      'Please select a different time slot',
+      'Refresh the page to see updated availability',
+    ],
+    alternativeSlots
+  );
+}
+
+function checkTiming(
+  rules: BookingRules,
+  start: Date,
+  now: Date,
+  noticeHours: number
+) {
+  if (start.getTime() < earliestStart('desk', now, 0).getTime()) {
+    throw new BookingError(
+      BookingErrorType.SLOT_UNAVAILABLE,
+      'Cannot book appointments in the past',
+      'The selected time slot is in the past.',
+      ['Please select a future time slot']
+    );
+  }
+  if (
+    isOnline(rules) &&
+    start.getTime() < earliestStart(rules, now, noticeHours).getTime()
+  ) {
+    throw new BookingError(
+      BookingErrorType.SLOT_UNAVAILABLE,
+      'Insufficient notice for booking',
+      `Appointments must be booked at least ${noticeHours} hour${noticeHours === 1 ? '' : 's'} in advance.`,
+      [
+        'Please choose a later time',
+        'Call the business for sooner appointments',
+      ]
+    );
+  }
+}
+
+async function resolveClient(
+  businessId: string,
+  client: VisitRequest['client']
+): Promise<BookedVisit['client']> {
+  if ('clientId' in client) {
+    const record = await prisma.client.findFirst({
+      where: { id: client.clientId, businessId },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+      },
+    });
+    if (!record) {
+      throw new BookingError(
+        BookingErrorType.CLIENT_NOT_FOUND,
+        'Client not found in this business',
+        'That client could not be found. Search again or add them as new.'
+      );
+    }
+    return {
+      id: record.id,
+      isNew: false,
+      firstName: record.firstName,
+      lastName: record.lastName,
+      email: record.email ?? undefined,
+      phone: record.phone ?? undefined,
+    };
+  }
+
+  // A booking attaches to an existing client but never edits their record;
+  // everything said back to the person booking uses what they typed.
+  const typed = {
+    firstName: InputSanitizer.sanitizeString(client.firstName),
+    lastName: InputSanitizer.sanitizeString(client.lastName),
+    email: client.email?.toLowerCase().trim() || undefined,
+    phone: client.phone,
+  };
+  const { client: record, created } =
+    await ClientService.findOrCreateForBooking({
+      businessId,
+      ...typed,
+      notes: client.notes,
+      marketingOptIn: client.marketingOptIn ?? false,
+    });
+  return { id: record.id, isNew: created, ...typed };
+}
+
+function confirmationNumber(): string {
+  const timestamp = Date.now().toString(36);
+  const random = Math.random().toString(36).substring(2, 8);
+  return `${timestamp}${random}`.toUpperCase();
+}
+
+/**
+ * Book a visit under the given rules. Throws a `BookingError` the caller can
+ * show as it is; anything else is a fault.
+ */
+export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
+  const { businessId, rules, serviceIds, staffId, startTime } = request;
+  const now = request.now ?? new Date();
+
+  const business = await loadBusiness(businessId, rules);
+  const visit = await priceVisit(businessId, rules, serviceIds, staffId);
+
+  // The end is the services' length from the start, never what was sent.
+  const endTime = new Date(startTime.getTime() + visit.duration * MINUTE);
+
+  checkTiming(
+    rules,
+    startTime,
+    now,
+    onlineNoticeHours(business.publicBookingConfig)
+  );
+
+  if (rules !== 'desk-any-time') {
+    const { inHours, free } = await slotInHours(
+      businessId,
+      staffId,
+      serviceIds[0],
+      startTime,
+      visit.duration,
+      business.timezone
+    );
+    if (!inHours) {
+      throw new BookingError(
+        BookingErrorType.SLOT_UNAVAILABLE,
+        'Outside the stylist’s hours',
+        `${visit.staff.displayName} isn’t working then.`,
+        ['Please choose one of the times shown']
+      );
+    }
+    if (!free) {
+      throw await slotTakenError(businessId, staffId, startTime, serviceIds);
+    }
+  }
+
+  // The fast path: a slot that is plainly taken fails before a client record
+  // is written. It cannot be the guarantee — that is the lock below.
+  if (
+    await hasOverlappingAppointment(prisma, {
+      businessId,
+      staffId,
+      startTime,
+      endTime,
+    })
+  ) {
+    throw await slotTakenError(businessId, staffId, startTime, serviceIds);
+  }
+
+  const client = await resolveClient(businessId, request.client);
+  const notes = request.notes
+    ? InputSanitizer.sanitizeNotes(request.notes)
+    : undefined;
+  const number = confirmationNumber();
+
+  // The clash check and the insert share a transaction and the staff
+  // member's lock, so of several concurrent requests for one slot exactly
+  // one is booked and the rest see the slot taken.
+  const created = await prisma.$transaction(async tx => {
+    if (!(await claimSlot(tx, { businessId, staffId, startTime, endTime }))) {
+      return null;
+    }
+    const appointment = await tx.appointment.create({
+      data: {
+        businessId,
+        clientId: client.id,
+        staffId,
+        startTime,
+        endTime,
+        status: 'SCHEDULED',
+        totalDuration: visit.duration,
+        totalPrice: visit.price,
+        notes,
+        // As typed, beside the client record a booking never edits, so
+        // staff can see when someone booked under an existing client's
+        // email or phone with different details.
+        clientName: `${client.firstName} ${client.lastName}`,
+        clientEmail: client.email,
+        clientPhone: client.phone,
+        internalNotes: `Confirmation: ${number}`,
+      },
+      select: { id: true, startTime: true, endTime: true },
+    });
+
+    let offset = 0;
+    for (const [index, service] of visit.services.entries()) {
+      await tx.appointmentService.create({
+        data: {
+          appointmentId: appointment.id,
+          serviceId: service.id,
+          serviceName: service.name,
+          assignedStaffId: staffId,
+          price: service.price,
+          duration: service.duration,
+          serviceOrder: index + 1,
+          startOffset: offset,
+        },
+      });
+      offset += service.duration;
+    }
+    return appointment;
+  });
+
+  // Alternatives are searched after the transaction, not holding the lock.
+  if (!created) {
+    throw await slotTakenError(businessId, staffId, startTime, serviceIds);
+  }
+
+  try {
+    await AvailabilityCacheInvalidation.handleAppointmentEvent({
+      type: 'appointment_created',
+      businessId,
+      staffId,
+      clientId: client.id,
+      appointmentId: created.id,
+      affectedDate: startTime,
+      metadata: {
+        newStartTime: startTime,
+        newEndTime: endTime,
+        serviceIds,
+      },
+    });
+  } catch (error) {
+    // The booking stands; a stale listing is corrected by the lock.
+    console.error('Cache invalidation failed after booking:', error);
+  }
+
+  return {
+    appointment: { ...created, confirmationNumber: number },
+    business: {
+      id: business.id,
+      name: business.name,
+      slug: business.slug,
+      timezone: business.timezone,
+      email: business.email ?? undefined,
+      phone: business.phone ?? undefined,
+      address: business.address ?? undefined,
+    },
+    services: visit.services,
+    staff: {
+      id: visit.staff.id,
+      displayName: visit.staff.displayName,
+      title: visit.staff.title ?? undefined,
+    },
+    client,
+    totalDuration: visit.duration,
+    totalPrice: visit.price,
+  };
+}

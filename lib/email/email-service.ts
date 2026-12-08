@@ -70,7 +70,8 @@ interface SalonBookingAlertData {
   appointmentId: string;
   confirmationNumber: string;
   clientName: string;
-  clientEmail: string;
+  /** A client booked at the desk may have given none. */
+  clientEmail?: string;
   clientPhone?: string;
   serviceName: string;
   staffName: string;

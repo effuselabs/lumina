@@ -15,6 +15,7 @@ import {
   AvailabilityCalculator,
   AvailabilityQuery,
 } from './availability-calculator';
+import { earliestStart, onlineNoticeHours } from '@/lib/booking/booking-rules';
 import { CalendarIntegration } from './calendar-integration';
 
 // Public booking specific types
@@ -37,6 +38,13 @@ export interface PublicAvailabilityRequest {
    * __tests__/lib/services/real-time-availability-service.test.ts.
    */
   includeNextAvailableDate?: boolean;
+  /**
+   * Whose rules the times follow (`lib/services/booking-engine.ts`). Online
+   * by default. At the desk, services and stylists that are not offered
+   * online count, there is no minimum notice, and the salon need not take
+   * online bookings at all.
+   */
+  rules?: 'online' | 'desk';
 }
 
 interface PublicTimeSlot {
@@ -97,20 +105,28 @@ export class RealTimeAvailabilityService {
 
     try {
       // Validate business and services
+      const rules = request.rules ?? 'online';
       const { minimumNoticeHours } = await this.validateBusinessAndServices(
         request.businessId,
-        request.serviceIds
+        request.serviceIds,
+        rules
       );
       // Nothing that has started, or starts sooner than the salon's notice.
       // The calculator lays out a whole day, so today's list held times
       // that had already gone; the booking page opens on today, and booking
-      // one failed with "Cannot book appointments in the past".
-      const earliest = Date.now() + minimumNoticeHours * 60 * 60 * 1000;
+      // one failed with "Cannot book appointments in the past". The booking
+      // engine refuses by the same rule, so a time offered can be booked.
+      const earliest = earliestStart(
+        rules,
+        new Date(),
+        minimumNoticeHours
+      ).getTime();
 
       // Get service details for duration and pricing
       const services = await this.getServiceDetails(
         request.businessId,
-        request.serviceIds
+        request.serviceIds,
+        rules
       );
       // A caller may ask for a longer slot than the services need, never a
       // shorter one: the slot has to hold every service it is offered for.
@@ -128,7 +144,8 @@ export class RealTimeAvailabilityService {
       const qualifiedStaff = await this.getQualifiedStaff(
         request.businessId,
         request.serviceIds,
-        request.staffId
+        request.staffId,
+        rules
       );
 
       if (qualifiedStaff.length === 0) {
@@ -317,8 +334,10 @@ export class RealTimeAvailabilityService {
   /** Throws unless the salon takes online bookings for these services. */
   private static async validateBusinessAndServices(
     businessId: string,
-    serviceIds: string[]
+    serviceIds: string[],
+    rules: 'online' | 'desk'
   ): Promise<{ minimumNoticeHours: number }> {
+    const online = rules === 'online';
     // Validate business
     const business = await prisma.business.findUnique({
       where: { id: businessId },
@@ -334,7 +353,7 @@ export class RealTimeAvailabilityService {
       throw new Error('Business not found');
     }
 
-    if (!business.bookingEnabled || !business.onlineBooking) {
+    if (online && (!business.bookingEnabled || !business.onlineBooking)) {
       throw new Error('Online booking is not enabled for this business');
     }
 
@@ -344,7 +363,7 @@ export class RealTimeAvailabilityService {
         id: { in: serviceIds },
         businessId,
         isActive: true,
-        isOnline: true,
+        ...(online && { isOnline: true }),
       },
     });
 
@@ -355,7 +374,7 @@ export class RealTimeAvailabilityService {
     }
 
     return {
-      minimumNoticeHours: business.publicBookingConfig?.minimumNoticeHours ?? 0,
+      minimumNoticeHours: onlineNoticeHours(business.publicBookingConfig),
     };
   }
 
@@ -364,14 +383,15 @@ export class RealTimeAvailabilityService {
    */
   private static async getServiceDetails(
     businessId: string,
-    serviceIds: string[]
+    serviceIds: string[],
+    rules: 'online' | 'desk'
   ) {
     return await prisma.service.findMany({
       where: {
         id: { in: serviceIds },
         businessId,
         isActive: true,
-        isOnline: true,
+        ...(rules === 'online' && { isOnline: true }),
       },
       select: {
         id: true,
@@ -388,25 +408,21 @@ export class RealTimeAvailabilityService {
   private static async getQualifiedStaff(
     businessId: string,
     serviceIds: string[],
-    specificStaffId?: string
+    specificStaffId: string | undefined,
+    rules: 'online' | 'desk'
   ) {
-    const whereClause: any = {
-      businessId,
-      isActive: true,
-      acceptsOnlineBookings: true,
-      services: {
-        some: {
-          serviceId: { in: serviceIds },
+    const staff = await prisma.staff.findMany({
+      where: {
+        businessId,
+        isActive: true,
+        ...(rules === 'online' && { acceptsOnlineBookings: true }),
+        ...(specificStaffId && { id: specificStaffId }),
+        services: {
+          some: {
+            serviceId: { in: serviceIds },
+          },
         },
       },
-    };
-
-    if (specificStaffId) {
-      whereClause.id = specificStaffId;
-    }
-
-    const staff = await prisma.staff.findMany({
-      where: whereClause,
       include: {
         services: {
           where: {

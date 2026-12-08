@@ -68,6 +68,12 @@ for (const theme of THEMES) {
       test('booking', async ({ page }) => {
         const business = await seededBusiness();
         await settle(page, `/book/${business.id}`);
+        // The hours set today's row in bold, and today is the server's, which
+        // the clock above cannot move: without this the baseline matched only
+        // on the weekday it was taken.
+        await page.addStyleTag({
+          content: '[data-today] { font-weight: inherit; color: inherit; }',
+        });
         await expect(page).toHaveScreenshot(
           `booking-${theme}-${size.name}.png`,
           { fullPage: true }
