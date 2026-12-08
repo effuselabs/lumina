@@ -1,5 +1,6 @@
 'use client';
 
+import { useOptionalDesk } from '@/components/desk/desk-context';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 import { DashboardHeader } from './dashboard-header';
@@ -30,6 +31,7 @@ export function DashboardLayout({
   className,
 }: DashboardLayoutProps) {
   const pathname = usePathname();
+  const desk = useOptionalDesk();
   const items = navigationFor(businessSlug, userRole);
   const overviewHref = `/dashboard/${businessSlug}`;
 
@@ -41,6 +43,7 @@ export function DashboardLayout({
         items={items}
         overviewHref={overviewHref}
         pathname={pathname}
+        onSearch={desk?.search}
       />
       {/* A div: the page's <main> is the root layout's, and one may not sit
           inside another. */}

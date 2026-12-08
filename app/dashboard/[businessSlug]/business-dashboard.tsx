@@ -2,6 +2,7 @@
 
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
 import { EnhancedStatCard } from '@/components/dashboard/enhanced-stat-card';
+import { useDesk } from '@/components/desk/desk-context';
 import { ScheduleItemData } from '@/components/dashboard/schedule-item';
 import { TodaysScheduleCard } from '@/components/dashboard/todays-schedule-card';
 import { LuminaQuickActionCard } from '@/components/ui/lumina-quick-action-card';
@@ -13,6 +14,7 @@ import type {
 import {
   BarChart3,
   Calendar,
+  CalendarPlus,
   DollarSign,
   TrendingUp,
   UserCheck,
@@ -91,6 +93,7 @@ function DashboardContent({
   schedule: ScheduleEntry[];
 }) {
   const { revenue, appointments, clients, staff } = overview;
+  const desk = useDesk();
 
   const todaysAppointments: ScheduleItemData[] = schedule.map(entry => ({
     id: entry.id,
@@ -104,13 +107,26 @@ function DashboardContent({
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-ink-strong text-2xl font-semibold">
-          Dashboard Overview
-        </h1>
-        <p className="text-ink-soft mt-1 text-base">
-          Here&apos;s what&apos;s happening with your business today.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-ink-strong text-2xl font-semibold">
+            Dashboard Overview
+          </h1>
+          <p className="text-ink-soft mt-1 text-base">
+            Here&apos;s what&apos;s happening with your business today.
+          </p>
+        </div>
+        {/* Plain classes, not the Button or its variants: this page's
+            JavaScript budget is spent, and a button that only opens the sheet
+            needs none of their states. Today is rebuilt in stage 5d. */}
+        <button
+          type="button"
+          className="border-line-strong text-ink-strong hover:bg-surface-sunken focus-visible:outline-focus inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2"
+          onClick={() => desk.book()}
+        >
+          <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+          New appointment
+        </button>
       </div>
 
       <div className="dashboard-stats-grid">

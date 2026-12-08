@@ -1,0 +1,36 @@
+'use client';
+
+import { createContext, useContext } from 'react';
+
+/**
+ * The front desk's actions (#159), apart from the provider that holds them,
+ * so a page that only opens the sheet ships a context and nothing else.
+ */
+
+/** Where the sheet should start, when it opens from a place on the calendar. */
+export interface BookingPrefill {
+  /** An instant, as ISO. */
+  startTime?: string;
+  staffId?: string;
+}
+
+export interface Desk {
+  /** Open the booking sheet. */
+  book: (prefill?: BookingPrefill) => void;
+  /** Open the ⌘K palette. */
+  search: () => void;
+}
+
+export const DeskContext = createContext<Desk | null>(null);
+
+/** The front desk's actions, from anywhere in the dashboard. */
+export function useDesk(): Desk {
+  const desk = useContext(DeskContext);
+  if (!desk) throw new Error('useDesk needs a DeskProvider above it');
+  return desk;
+}
+
+/** The same, or null where there is no desk (the shell outside a salon). */
+export function useOptionalDesk(): Desk | null {
+  return useContext(DeskContext);
+}

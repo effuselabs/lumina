@@ -6,6 +6,7 @@ import {
 } from '@/lib/calendar/calendar-appointments';
 import { fromWallClock, toWallClock } from '@/lib/calendar/zoned';
 import type { DashboardAppointment } from '@/types/dashboard-appointments';
+import { useBookedRevision } from '@/lib/desk/booked';
 import { useEffect, useState } from 'react';
 
 /** The API's page size limit (`paginationSchema` in lib/validations). */
@@ -39,6 +40,8 @@ export function useCalendarAppointments(
   const { start, end } = visibleWindow(view, date);
   const startKey = fromWallClock(start, timezone).toISOString();
   const endKey = fromWallClock(end, timezone).toISOString();
+  // Reloads when the desk books something (#159).
+  const booked = useBookedRevision();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -86,7 +89,7 @@ export function useCalendarAppointments(
       });
 
     return () => controller.abort();
-  }, [businessId, startKey, endKey, staffColour, timezone]);
+  }, [businessId, startKey, endKey, staffColour, timezone, booked]);
 
   return { appointments, loading, error };
 }
