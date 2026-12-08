@@ -184,6 +184,7 @@ function SalonDetails({ business }: { business: BusinessInfo }) {
               return (
                 <div
                   key={day}
+                  data-today={isToday || undefined}
                   className={`col-span-2 grid grid-cols-subgrid ${
                     isToday ? 'text-ink-strong font-medium' : ''
                   }`}

@@ -163,7 +163,10 @@ jobs:
   e2e:
     name: Booking loop (end to end)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The suite runs twice (Chromium and Mobile Safari) on one worker against a
+    # dev server, about 15 minutes by stage 5b, and the browser install can take
+    # 8 more on a slow apt mirror. 25 ran out on 2026-12-08 before the suite finished.
+    timeout-minutes: 40
 
     # The definition of done for the current milestone: a stranger opens the
     # public booking page, picks a service and a slot, enters their details, and

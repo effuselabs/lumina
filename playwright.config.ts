@@ -22,7 +22,10 @@ export default defineConfig({
   workers: process.env.CI ? 1 : 2,
 
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
+  // `list` puts one line per test, with its time, in the CI log: without it a
+  // job that runs out of time leaves no trace of which test was running.
   reporter: [
+    ['list'],
     ['html'],
     ['json', { outputFile: 'playwright-report/results.json' }],
     ['junit', { outputFile: 'playwright-report/results.xml' }],
