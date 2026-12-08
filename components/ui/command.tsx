@@ -5,6 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Command as CommandPrimitive } from 'cmdk';
 import { Search } from 'lucide-react';
 import * as React from 'react';
+import { useCommandShortcut } from '@/hooks/use-command-shortcut';
 
 /**
  * The ⌘K palette: one field that finds a page, a client or an action. It is
@@ -26,25 +27,6 @@ const Command = React.forwardRef<
   />
 ));
 Command.displayName = CommandPrimitive.displayName;
-
-/** Opens on ⌘K, or Ctrl+K off a Mac, from anywhere on the page. */
-function useCommandShortcut(onToggle: () => void) {
-  React.useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() === 'k' &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey
-      ) {
-        event.preventDefault();
-        onToggle();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onToggle]);
-}
 
 interface CommandDialogProps extends React.ComponentPropsWithoutRef<
   typeof DialogPrimitive.Root

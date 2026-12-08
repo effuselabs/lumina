@@ -89,7 +89,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 5b**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 5c**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -99,7 +99,11 @@ launch).
 
 ## Now, next, and waiting
 
-**Now — stage 5b, staff booking** ([#159](https://github.com/effuselabs/lumina/issues/159)),
+**Next — stage 5c, calendar** ([#160](https://github.com/effuselabs/lumina/issues/160)):
+day view, appointment panel, check-in, drag to move. Tapping an empty slot
+already opens the 5b sheet at that time and stylist; 5c keeps that.
+
+**Before it, stage 5b, staff booking** ([#159](https://github.com/effuselabs/lumina/issues/159)),
 in two pull requests, plumbing first. The first puts `/book` and the front
 desk on one booking engine (`lib/services/booking-engine.ts`): one set of
 checks and one write under the staff lock, with the rules as the only
@@ -118,8 +122,21 @@ the same both ways, less whoever booked at the desk. Found on the way: the
 check that a booking's total matches what `/book` showed never ran, and a
 stylist's own price would be charged without being shown
 ([#222](https://github.com/effuselabs/lumina/issues/222), no screen sets one
-yet). The second pull request is the sheet itself, opened from the calendar,
-Today and ⌘K.
+yet). The second is the sheet itself (`components/desk/`), docked to the
+right from 1024px and a bottom sheet below, so the calendar stays in view
+while a phone call is taken. Its sections follow the call: who, what, with
+whom, when, and a note; a client is found by name or phone, or typed in as
+new with the email optional. The sentence at its foot reads the booking back
+("Ana Ruiz for Blowout with Clinton Kiehn on Thursday, December 17 at
+2:30 PM") so it can be said down the phone before Book. It opens from an empty
+calendar slot (that time and stylist filled in), the New appointment buttons
+on Today, the calendar and Appointments, and ⌘K, which is now the dashboard's
+command menu (actions and pages) behind the header's Search button. The
+dashboard routes share a layout that checks access once and holds the desk;
+the sheet and menu load on first use, so the dashboard grew 0.7 KB of
+first-load JS. A booking refreshes the calendar without a reload.
+`e2e/desk-booking.spec.ts` books a phone-in client from the calendar in one
+sheet and finds an existing one from Today and ⌘K.
 
 **Before it, stage 5a, public booking** ([#158](https://github.com/effuselabs/lumina/issues/158)),
 in two pull requests. The first is the storefront: a salon's colour is one of

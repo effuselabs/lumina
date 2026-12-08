@@ -83,48 +83,68 @@ interface BottomSheetContentProps extends React.ComponentPropsWithoutRef<
 > {
   /** Called when the handle is dragged or flicked closed. */
   onDragClose: () => void;
+  /**
+   * From 1024px, stand along the right edge at full height instead, so what
+   * the sheet is about (the calendar, say) stays in view beside it.
+   */
+  dock?: 'right';
+  /** Kept in view below the scrolling content: the sheet's main action. */
+  footer?: React.ReactNode;
 }
 
 const BottomSheetContent = React.forwardRef<
   HTMLDivElement,
   BottomSheetContentProps
->(({ className, children, onDragClose, ...props }, forwardedRef) => {
-  const { sheet, handle } = useDragToClose(onDragClose);
-  const ref = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      sheet.current = node;
-      if (typeof forwardedRef === 'function') forwardedRef(node);
-      else if (forwardedRef) forwardedRef.current = node;
-    },
-    [sheet, forwardedRef]
-  );
+>(
+  (
+    { className, children, onDragClose, dock, footer, ...props },
+    forwardedRef
+  ) => {
+    const { sheet, handle } = useDragToClose(onDragClose);
+    const ref = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        sheet.current = node;
+        if (typeof forwardedRef === 'function') forwardedRef(node);
+        else if (forwardedRef) forwardedRef.current = node;
+      },
+      [sheet, forwardedRef]
+    );
 
-  return (
-    <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50 duration-(--duration-base)" />
-      <DialogPrimitive.Content
-        ref={ref}
-        className={cn(
-          'bg-surface text-ink-strong border-line data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom ease-smooth motion-reduce:data-[state=closed]:slide-out-to-bottom-0 motion-reduce:data-[state=open]:slide-in-from-bottom-0 motion-reduce:data-[state=open]:fade-in-0 motion-reduce:data-[state=closed]:fade-out-0 fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-2xl border-t pb-[max(1.5rem,env(safe-area-inset-bottom))] transition-transform duration-(--duration-slow) sm:border-x',
-          className
-        )}
-        {...props}
-      >
-        <div
-          className="flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-2 active:cursor-grabbing"
-          aria-hidden="true"
-          data-sheet-handle
-          {...handle}
+    return (
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50 duration-(--duration-base)" />
+        <DialogPrimitive.Content
+          ref={ref}
+          className={cn(
+            'bg-surface text-ink-strong border-line data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom ease-smooth motion-reduce:data-[state=closed]:slide-out-to-bottom-0 motion-reduce:data-[state=open]:slide-in-from-bottom-0 motion-reduce:data-[state=open]:fade-in-0 motion-reduce:data-[state=closed]:fade-out-0 fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-2xl border-t pb-[max(1.5rem,env(safe-area-inset-bottom))] transition-transform duration-(--duration-slow) sm:border-x',
+            dock === 'right' &&
+              // Full height along the right edge, 28rem wide; the corners and
+              // the side borders stay as they are.
+              'lg:data-[state=open]:slide-in-from-right lg:data-[state=closed]:slide-out-to-right lg:data-[state=open]:slide-in-from-bottom-0 lg:data-[state=closed]:slide-out-to-bottom-0 lg:top-0 lg:left-auto lg:max-h-none lg:max-w-md lg:pt-4',
+            className
+          )}
+          {...props}
         >
-          <span className="bg-line-strong h-1.5 w-10 rounded-full" />
-        </div>
-        <div className="overflow-y-auto overscroll-contain px-6">
-          {children}
-        </div>
-      </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
-  );
-});
+          <div
+            className={cn(
+              'flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-2 active:cursor-grabbing',
+              dock === 'right' && 'lg:hidden'
+            )}
+            aria-hidden="true"
+            data-sheet-handle
+            {...handle}
+          >
+            <span className="bg-line-strong h-1.5 w-10 rounded-full" />
+          </div>
+          <div className="flex-1 overflow-y-auto overscroll-contain px-6">
+            {children}
+          </div>
+          {footer}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    );
+  }
+);
 BottomSheetContent.displayName = 'BottomSheetContent';
 
 const BottomSheetHeader = ({

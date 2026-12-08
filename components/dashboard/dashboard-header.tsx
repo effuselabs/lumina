@@ -3,7 +3,7 @@
 import { FirstLight } from '@/components/brand/first-light';
 import { useThemeSwitcher } from '@/hooks/use-theme-switcher';
 import { cn } from '@/lib/utils';
-import { LogOut, Moon, Sun } from 'lucide-react';
+import { LogOut, Moon, Search, Sun } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { type NavigationItem, isCurrent } from './navigation';
@@ -18,6 +18,8 @@ interface DashboardHeaderProps {
   items: NavigationItem[];
   overviewHref: string;
   pathname: string;
+  /** Opens the ⌘K palette; the button is there for touch screens. */
+  onSearch?: () => void;
 }
 
 /**
@@ -32,6 +34,7 @@ export function DashboardHeader({
   items,
   overviewHref,
   pathname,
+  onSearch,
 }: DashboardHeaderProps) {
   return (
     <header
@@ -85,6 +88,17 @@ export function DashboardHeader({
           <span className="text-ink mr-2 hidden text-sm xl:inline">
             {userName}
           </span>
+          {onSearch && (
+            <button
+              type="button"
+              className={cn(iconButton, 'px-2.5 text-sm font-medium')}
+              onClick={onSearch}
+              aria-keyshortcuts="Meta+K Control+K"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+              <span className="sr-only xl:not-sr-only">Search</span>
+            </button>
+          )}
           <ThemeToggle />
           <SignOutButton />
         </div>

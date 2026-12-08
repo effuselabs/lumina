@@ -211,12 +211,10 @@ const KEEP: Record<string, string> = {
  */
 const AWAITING_FIRST_USE: Record<string, Stage | '5a' | '5e'> = {
   'components/ui/collapsible.tsx': '5e',
-  'components/ui/command.tsx': '5g',
   'components/ui/popover.tsx': '5c',
   // The old booking steps' bar; onboarding's steps are next.
   'components/ui/progress.tsx': '5g',
   'components/ui/radio-group.tsx': '5e',
-  'components/ui/toast.tsx': '5c',
   'components/ui/toggle-group.tsx': '5c',
   'components/ui/tooltip.tsx': '5c',
 };

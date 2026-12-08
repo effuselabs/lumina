@@ -1,12 +1,12 @@
 'use client';
 
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { useDesk } from '@/components/desk/desk-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CalendarDays, Filter, Plus, Search, Users } from 'lucide-react';
-import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import {
   BusinessHoursEntry,
@@ -15,7 +15,7 @@ import {
 import { CalendarHeader } from './calendar-header';
 import { CalendarView } from './calendar-view';
 import { useCalendarAppointments } from '@/hooks/use-calendar-appointments';
-import { salonNow, zoneName } from '@/lib/calendar/zoned';
+import { fromWallClock, salonNow, zoneName } from '@/lib/calendar/zoned';
 import { CalendarClockProvider } from './calendar-clock';
 import { brand } from '@/lib/design/tokens';
 
@@ -72,6 +72,7 @@ export function AppointmentCalendarPageContent({
   userName,
   businessSlug,
 }: AppointmentCalendarPageContentProps) {
+  const desk = useDesk();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -136,10 +137,13 @@ export function AppointmentCalendarPageContent({
     console.log('Appointment clicked:', appointment);
   };
 
-  const handleTimeSlotClick = (timeSlot: any) => {
-    // TODO: Handle time slot selection for new appointments
-    console.log('Time slot clicked:', timeSlot);
-  };
+  // An empty slot books into it: the calendar works on the salon's wall
+  // clock, so the time goes back to a real instant first.
+  const handleTimeSlotClick = (startTime: Date, staffId?: string) =>
+    desk.book({
+      startTime: fromWallClock(startTime, timezone).toISOString(),
+      staffId,
+    });
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -157,9 +161,7 @@ export function AppointmentCalendarPageContent({
             actions={[
               {
                 label: 'New Appointment',
-                onClick: () => {
-                  // TODO: Implement new appointment functionality
-                },
+                onClick: () => desk.book(),
                 icon: Plus,
                 primary: true,
               },
@@ -215,9 +217,9 @@ export function AppointmentCalendarPageContent({
                 variant="primary"
                 size="sm"
                 icon={<Plus className="h-4 w-4" />}
-                asChild
+                onClick={() => desk.book()}
               >
-                <Link href={`/book/${business.id}`}>New Appointment</Link>
+                New Appointment
               </Button>
             </div>
           </div>

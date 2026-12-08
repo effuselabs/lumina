@@ -1,6 +1,7 @@
 'use client';
 
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { useDesk } from '@/components/desk/desk-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -40,6 +41,7 @@ export function AppointmentsPageContent({
   userName,
   businessSlug,
 }: AppointmentsPageContentProps) {
+  const desk = useDesk();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -69,9 +71,7 @@ export function AppointmentsPageContent({
             actions={[
               {
                 label: 'New Appointment',
-                onClick: () => {
-                  // TODO: Implement new appointment functionality
-                },
+                onClick: () => desk.book(),
                 icon: Plus,
                 primary: true,
               },
@@ -144,8 +144,12 @@ export function AppointmentsPageContent({
               </Card>
             </Link>
 
-            <Link href={`/book/${business.id}`}>
-              <Card className="hover:border-lumina-coral cursor-pointer shadow-xs transition-colors">
+            <button
+              type="button"
+              onClick={() => desk.book()}
+              className="text-left"
+            >
+              <Card className="hover:border-lumina-coral h-full cursor-pointer shadow-xs transition-colors">
                 <CardContent className="p-6">
                   <div className="flex items-center space-x-4">
                     <div className="bg-lumina-radiant/10 flex h-12 w-12 items-center justify-center rounded-lg">
@@ -160,7 +164,7 @@ export function AppointmentsPageContent({
                   </div>
                 </CardContent>
               </Card>
-            </Link>
+            </button>
           </div>
 
           {/* Appointment Management Interface */}
@@ -178,9 +182,9 @@ export function AppointmentsPageContent({
                     variant="primary"
                     size="sm"
                     icon={<Plus className="h-4 w-4" />}
-                    asChild
+                    onClick={() => desk.book()}
                   >
-                    <Link href={`/book/${business.id}`}>New Appointment</Link>
+                    New Appointment
                   </Button>
                 </div>
               </div>
