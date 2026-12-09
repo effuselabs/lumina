@@ -186,31 +186,24 @@ test('an owner signs up, sets up, and is booked by a client', async ({
 
     // 6 — And it is on the owner's calendar, at salon time. The owner is
     // still signed in from step 1.
-    await page.goto(`/dashboard/${business.slug}/appointments/calendar`);
-    const salonSunday = (instant: Date) => {
-      const start = DateTime.fromJSDate(instant)
-        .setZone(business.timezone)
-        .startOf('day');
-      return start.minus({ days: start.weekday % 7 });
-    };
-    const weeksAhead = Math.round(
-      salonSunday(appointment.startTime)
-        .diff(salonSunday(new Date()), 'weeks')
-        .as('weeks')
+    const salonStart = DateTime.fromJSDate(appointment.startTime).setZone(
+      business.timezone
     );
-    await expect(page.getByRole('button', { name: 'Today' })).toBeVisible({
-      timeout: STEP_TRANSITION_TIMEOUT,
-    });
-    for (let week = 0; week < weeksAhead; week += 1) {
-      await page.locator('button:right-of(:text("Today"))').first().click();
-    }
+    await page.goto(
+      `/dashboard/${business.slug}/appointments/calendar?date=${salonStart.toISODate()}`
+    );
+    const salonLabel = salonStart.toFormat(
+      salonStart.minute === 0 ? 'h a' : 'h:mm a'
+    );
     await expect(
       page
-        .locator('div', { hasText: `${client.firstName} ${client.lastName}` })
-        .filter({ hasText: salonClock })
+        .locator('[data-visit]')
+        .filter({ hasText: `${client.firstName} ${client.lastName}` })
         .first(),
       `the booking is on the owner's calendar at ${salonClock}`
-    ).toBeVisible({ timeout: 30_000 });
+    ).toHaveAttribute('aria-label', new RegExp(`${salonLabel} to `), {
+      timeout: STEP_TRANSITION_TIMEOUT,
+    });
   } finally {
     // Everything this run made hangs off the salon and the owner, and both
     // cascade. Clients are per salon, so they go with it.

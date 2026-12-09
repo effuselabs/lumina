@@ -79,8 +79,12 @@ export default function BookingSheet({
     state: 'loading',
   });
   const [attempt, setAttempt] = useState(0);
-  const [who, setWho] = useState<Who>({ kind: 'none' });
-  const [basket, setBasket] = useState<string[]>([]);
+  const [who, setWho] = useState<Who>(
+    prefill?.client
+      ? { kind: 'existing', client: prefill.client }
+      : { kind: 'none' }
+  );
+  const [basket, setBasket] = useState<string[]>(prefill?.serviceIds ?? []);
   const [stylist, setStylist] = useState<string | null>(
     prefill?.staffId ?? null
   );
@@ -1063,7 +1067,7 @@ function ReadBack({
         )}
       </p>
       {failure && (
-        <p role="alert" className="text-error mt-2 text-sm font-medium">
+        <p role="alert" className="text-ink-error mt-2 text-sm font-medium">
           {failure}
         </p>
       )}

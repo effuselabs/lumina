@@ -1,79 +1,44 @@
+import { CalendarView } from '@/components/calendar/calendar-view';
 import { requireBusinessAccess } from '@/lib/auth';
-import { AppointmentCalendarPageContent } from '@/components/appointments/appointment-calendar-page-content';
+import { salonToday } from '@/lib/booking/booking-days';
 import { prisma } from '@/lib/prisma';
-
-interface AppointmentCalendarPageProps {
-  params: Promise<{
-    businessSlug: string;
-  }>;
-}
+import { calendarDay } from '@/lib/services/calendar-day';
 
 /**
- * Appointment Calendar Page
- *
- * Provides calendar view interface for appointment management:
- * - Day, week, and month calendar views
- * - Drag-and-drop appointment rescheduling
- * - Real-time appointment updates
- * - Staff scheduling and availability
- * - Multi-tenant business scoping
+ * The calendar (#160): one day, a column per stylist. The first day is read
+ * here, on the server, so the page arrives drawn; moving between days reads
+ * them from the desk's day API. `?date=YYYY-MM-DD` opens on another day.
  */
-export default async function AppointmentCalendarPage(
-  props: AppointmentCalendarPageProps
-) {
-  const params = await props.params;
-  const {
-    user,
-    business: accessible,
-    role: userRole,
-  } = await requireBusinessAccess(params.businessSlug);
+export default async function CalendarPage(props: {
+  params: Promise<{ businessSlug: string }>;
+  searchParams: Promise<{ date?: string }>;
+}) {
+  const [{ businessSlug }, { date }] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ]);
+  const { user, business, role } = await requireBusinessAccess(businessSlug);
 
   // Scoped by the business the check just proved access to.
-  const [staff, services, businessHours] = await Promise.all([
-    prisma.staff.findMany({
-      where: { businessId: accessible.id },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        displayName: true,
-        isActive: true,
-        user: { select: { email: true } },
-      },
-    }),
-    prisma.service.findMany({
-      where: { businessId: accessible.id },
-      select: { id: true, name: true, duration: true, price: true },
-    }),
-    // The real hours. The calendar used to invent Mon–Fri 9–5.
-    prisma.businessHours.findMany({
-      where: { businessId: accessible.id },
-      select: {
-        dayOfWeek: true,
-        openTime: true,
-        closeTime: true,
-        isClosed: true,
-      },
-    }),
-  ]);
-  // Prisma Decimals cannot cross into a client component; send numbers.
-  const business = {
-    ...accessible,
-    staff,
-    services: services.map(service => ({
-      ...service,
-      price: Number(service.price),
-    })),
-  };
+  const { currency } = await prisma.business.findUniqueOrThrow({
+    where: { id: business.id },
+    select: { currency: true },
+  });
+  const wanted =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))
+      ? date
+      : salonToday(business.timezone);
+  const initial = await calendarDay(business.id, wanted);
 
   return (
-    <AppointmentCalendarPageContent
-      business={business}
-      businessHours={businessHours}
-      timezone={accessible.timezone}
-      userRole={userRole}
+    <CalendarView
+      businessId={business.id}
+      businessSlug={businessSlug}
+      businessName={business.name}
+      currency={currency}
+      role={role}
       userName={user.name || user.email || 'User'}
-      businessSlug={params.businessSlug}
+      initial={initial}
     />
   );
 }

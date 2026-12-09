@@ -1,0 +1,439 @@
+'use client';
+
+import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { useDesk } from '@/components/desk/desk-context';
+import { Button } from '@/components/ui/button';
+import { toast, toastUndo } from '@/components/ui/toast';
+import { bookingDays, dayLabels } from '@/lib/booking/booking-days';
+import { canBookAnyTime } from '@/lib/booking/booking-rules';
+import { clockLabel } from '@/lib/calendar/day-layout';
+import { clockTime, withinWindows } from '@/lib/calendar/working-hours';
+import { fromWallClock } from '@/lib/calendar/zoned';
+import { useBookedRevision } from '@/lib/desk/booked';
+import {
+  DeskRequestError,
+  type VisitAction,
+  actOnVisit,
+  fetchCalendarDay,
+} from '@/lib/desk/desk-client';
+import type { CalendarDay, CalendarVisit } from '@/lib/services/calendar-day';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { DayGrid, type Drop } from './day-grid';
+import { type MoveTo, VisitPanel } from './visit-panel';
+
+/** Minutes past the salon's midnight, now. */
+function minutesNow(timezone: string): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const part = (type: string) =>
+    Number(parts.find(each => each.type === type)?.value ?? 0);
+  return part('hour') * 60 + part('minute');
+}
+
+/** A quarter hour on the salon's calendar, as the instant the sheet takes. */
+function salonInstant(date: string, minutes: number, timezone: string) {
+  const [year, month, dayOfMonth] = date.split('-').map(Number);
+  const wall = new Date(
+    year,
+    month - 1,
+    dayOfMonth,
+    Math.floor(minutes / 60),
+    minutes % 60
+  );
+  return fromWallClock(wall, timezone).toISOString();
+}
+
+const shiftDate = (date: string, days: number) =>
+  bookingDays(date, days + 1)[days].date;
+
+const failed = (error: unknown) =>
+  error instanceof DeskRequestError
+    ? error.userMessage
+    : 'That didn’t save. Check the connection and try again.';
+
+/**
+ * The calendar (#160): one day, a column per stylist, on the salon's clock.
+ * Every action shows at once and is saved behind it; a save that fails puts
+ * the screen back and says why. Moves and cancels offer Undo instead of
+ * asking first.
+ */
+export function CalendarView({
+  businessId,
+  businessSlug,
+  businessName,
+  currency,
+  role,
+  userName,
+  initial,
+}: {
+  businessId: string;
+  businessSlug: string;
+  businessName: string;
+  currency: string;
+  role: string;
+  userName: string;
+  initial: CalendarDay;
+}) {
+  const desk = useDesk();
+  const [day, setDay] = useState(initial);
+  const [date, setDate] = useState(initial.date);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
+  const [now, setNow] = useState<number | null>(initial.now);
+  const booked = useBookedRevision();
+  const anyTime = canBookAnyTime(role);
+  const first = useRef(true);
+  const dateRef = useRef(date);
+  dateRef.current = date;
+
+  const load = useCallback(
+    async (wanted: string, signal?: AbortSignal) => {
+      setLoading(true);
+      try {
+        const next = await fetchCalendarDay(businessId, wanted, signal);
+        setDay(next);
+        setNow(next.now);
+        setLoadError(null);
+      } catch (error) {
+        if (signal?.aborted) return;
+        setLoadError(failed(error));
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [businessId]
+  );
+
+  // A new day, or something booked at the desk: read the day again.
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const controller = new AbortController();
+    load(date, controller.signal);
+    return () => controller.abort();
+  }, [date, booked, load]);
+
+  // The day in the address, so a reload or a link opens on it.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (date === day.today) url.searchParams.delete('date');
+    else url.searchParams.set('date', date);
+    window.history.replaceState(null, '', url);
+  }, [date, day.today]);
+
+  // The now-line moves with the clock, on today only.
+  useEffect(() => {
+    if (day.date !== day.today) return;
+    const tick = () => setNow(minutesNow(day.timezone));
+    const timer = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(timer);
+  }, [day.date, day.today, day.timezone]);
+
+  const patchVisit = (id: string, change: Partial<CalendarVisit> | null) =>
+    setDay(current => ({
+      ...current,
+      visits:
+        change === null
+          ? current.visits.filter(visit => visit.id !== id)
+          : current.visits.map(visit =>
+              visit.id === id ? { ...visit, ...change } : visit
+            ),
+    }));
+
+  const restore = (visit: CalendarVisit) =>
+    setDay(current => ({
+      ...current,
+      visits: current.visits.some(each => each.id === visit.id)
+        ? current.visits.map(each => (each.id === visit.id ? visit : each))
+        : [...current.visits, visit].sort((a, b) => a.start - b.start),
+    }));
+
+  /** Show it now, save it, and put it back if the save fails. */
+  const optimistic = async (
+    visit: CalendarVisit,
+    change: Partial<CalendarVisit> | null,
+    action: VisitAction
+  ): Promise<boolean> => {
+    patchVisit(visit.id, change);
+    try {
+      await actOnVisit(businessId, visit.id, action);
+      return true;
+    } catch (error) {
+      restore(visit);
+      toast.error(failed(error));
+      return false;
+    }
+  };
+
+  const checkIn = async (visit: CalendarVisit) => {
+    setArrived(current => new Set(current).add(visit.id));
+    await optimistic(
+      visit,
+      { checkedInAt: new Date().toISOString() },
+      { action: 'check-in' }
+    );
+  };
+
+  const undoCheckIn = (visit: CalendarVisit) =>
+    optimistic(visit, { checkedInAt: null }, { action: 'undo-check-in' });
+
+  const describe = (staffId: string, start: number, toDate: string) => {
+    const name =
+      day.stylists.find(person => person.id === staffId)?.displayName ??
+      'another stylist';
+    const when =
+      toDate === day.date
+        ? clockLabel(start)
+        : `${dayLabels(toDate).full} at ${clockLabel(start)}`;
+    return `${when} with ${name}`;
+  };
+
+  const move = async (visit: CalendarVisit, to: MoveTo) => {
+    const length = visit.end - visit.start;
+    const stylist = day.stylists.find(person => person.id === to.staffId);
+    const sameDay = to.date === day.date;
+    const outside =
+      !sameDay ||
+      !stylist ||
+      !withinWindows(stylist.windows, to.start, to.start + length);
+    if (sameDay && outside && !anyTime) {
+      toast.error(`${stylist?.displayName ?? 'They'} isn’t working then.`);
+      return;
+    }
+    setOpenId(null);
+    const saved = await optimistic(
+      visit,
+      sameDay
+        ? { staffId: to.staffId, start: to.start, end: to.start + length }
+        : null,
+      {
+        action: 'move',
+        staffId: to.staffId,
+        date: to.date,
+        time: clockTime(to.start),
+        // Owners and managers may place a visit outside hours; for anyone
+        // else the server checks the hours.
+        anyTime: outside && anyTime,
+      }
+    );
+    if (!saved) return;
+    const from = day.date;
+    toastUndo({
+      message: `${visit.client.name} moved to ${describe(to.staffId, to.start, to.date)}`,
+      // Back where it was, under the same checks; then the day as it is.
+      onUndo: async () => {
+        try {
+          await actOnVisit(businessId, visit.id, {
+            action: 'move',
+            staffId: visit.staffId,
+            date: from,
+            time: clockTime(visit.start),
+            anyTime,
+          });
+        } catch (error) {
+          toast.error(failed(error));
+        }
+        load(dateRef.current);
+      },
+    });
+  };
+
+  const drop = (target: Drop) => {
+    const visit = day.visits.find(each => each.id === target.visitId);
+    if (!visit) return;
+    if (target.unable) {
+      const name = day.stylists.find(each => each.id === target.staffId);
+      toast.error(`${name?.displayName ?? 'They'} doesn’t do this service.`);
+      return;
+    }
+    move(visit, {
+      staffId: target.staffId,
+      date: day.date,
+      start: target.start,
+    });
+  };
+
+  const cancel = async (visit: CalendarVisit) => {
+    setOpenId(null);
+    const saved = await optimistic(visit, null, { action: 'cancel' });
+    if (!saved) return;
+    toastUndo({
+      message: `${visit.client.name}’s ${clockLabel(visit.start)} visit cancelled`,
+      onUndo: async () => {
+        restore(visit);
+        try {
+          await actOnVisit(businessId, visit.id, {
+            action: 'reinstate',
+            status: visit.status === 'CONFIRMED' ? 'CONFIRMED' : 'SCHEDULED',
+          });
+        } catch (error) {
+          patchVisit(visit.id, null);
+          toast.error(failed(error));
+        }
+      },
+    });
+  };
+
+  const rebook = (visit: CalendarVisit) => {
+    setOpenId(null);
+    desk.book({
+      staffId: visit.staffId,
+      serviceIds: visit.services.map(service => service.id),
+      client: visit.client.id
+        ? {
+            id: visit.client.id,
+            firstName: visit.client.firstName,
+            lastName: visit.client.lastName,
+            email: visit.client.email,
+            phone: visit.client.phone,
+            lastVisit: visit.startTime,
+          }
+        : undefined,
+    });
+  };
+
+  const labels = dayLabels(day.date);
+  const isToday = date === day.today;
+  const visit = day.visits.find(each => each.id === openId) ?? null;
+  const count = day.visits.length;
+
+  return (
+    <DashboardLayout
+      businessSlug={businessSlug}
+      userRole={role}
+      userName={userName}
+      businessName={businessName}
+    >
+      <div className="space-y-4">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-ink-muted text-sm">
+              {isToday ? 'Today' : labels.month} ·{' '}
+              {count === 0
+                ? 'Nothing booked'
+                : `${count} visit${count === 1 ? '' : 's'}`}
+            </p>
+            <h1
+              className="font-display text-ink-strong text-3xl leading-tight font-normal"
+              aria-live="polite"
+            >
+              {labels.full}
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <nav aria-label="Days" className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Previous day"
+                onClick={() => setDate(current => shiftDate(current, -1))}
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </Button>
+              <Button
+                variant="outline"
+                disabled={isToday}
+                onClick={() => setDate(day.today)}
+              >
+                Today
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Next day"
+                onClick={() => setDate(current => shiftDate(current, 1))}
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+              <label className="sr-only" htmlFor="calendar-date">
+                Go to a day
+              </label>
+              <input
+                id="calendar-date"
+                type="date"
+                value={date}
+                onChange={event =>
+                  event.target.value && setDate(event.target.value)
+                }
+                className="border-line-strong bg-surface text-ink-strong focus-visible:outline-focus h-10 rounded-md border px-3 text-sm focus-visible:outline-2"
+              />
+            </nav>
+            <Button
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              onClick={() => desk.book()}
+            >
+              New appointment
+            </Button>
+          </div>
+        </header>
+
+        {loadError && (
+          <p
+            role="alert"
+            className="bg-tint-error border-line-error text-ink-error rounded-md border px-4 py-3 text-sm"
+          >
+            {loadError}{' '}
+            <button
+              type="button"
+              className="font-semibold underline underline-offset-4"
+              onClick={() => load(date)}
+            >
+              Try again
+            </button>
+          </p>
+        )}
+
+        <div
+          aria-busy={loading}
+          className="transition-opacity duration-(--duration-fast) aria-busy:opacity-60"
+        >
+          {day.stylists.length === 0 ? (
+            <p className="border-line text-ink-muted rounded-lg border p-8 text-center text-sm">
+              No stylists yet. Add your team under Staff, and their days appear
+              here.
+            </p>
+          ) : (
+            <DayGrid
+              day={day}
+              now={day.date === day.today ? now : null}
+              arrived={arrived}
+              onOpen={each => setOpenId(each.id)}
+              onEmpty={(staffId, start) =>
+                desk.book({
+                  staffId,
+                  startTime: salonInstant(day.date, start, day.timezone),
+                })
+              }
+              onDrop={drop}
+            />
+          )}
+        </div>
+        <p className="text-ink-muted text-xs">
+          Times are the salon’s ({day.timezone.replace(/_/g, ' ')}). Drag a
+          visit to move it, or open it to check the client in.
+        </p>
+      </div>
+
+      <VisitPanel
+        day={day}
+        visit={visit}
+        currency={currency}
+        onClose={() => setOpenId(null)}
+        onCheckIn={checkIn}
+        onUndoCheckIn={undoCheckIn}
+        onRebook={rebook}
+        onMove={move}
+        onCancel={cancel}
+      />
+    </DashboardLayout>
+  );
+}

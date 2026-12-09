@@ -21,7 +21,6 @@
   --color-green-100: #dcfce7;
   --color-green-200: #bbf7d0;
   --color-green-300: #86efac;
-  --color-green-400: #4ade80;
   --color-green-500: #22c55e;
   --color-green-600: #16a34a;
   --color-green-700: #15803d;
@@ -29,7 +28,6 @@
   --color-orange-50: #fff7ed;
   --color-orange-100: #ffedd5;
   --color-orange-200: #fed7aa;
-  --color-orange-300: #fdba74;
   --color-orange-400: #fb923c;
   --color-orange-500: #f97316;
   --color-orange-600: #ea580c;
@@ -47,8 +45,6 @@
   --color-purple-800: #6b21a8;
   --color-red-100: #fee2e2;
   --color-red-200: #fecaca;
-  --color-red-300: #fca5a5;
-  --color-red-400: #f87171;
   --color-red-500: #ef4444;
   --color-red-600: #dc2626;
   --color-red-700: #b91c1c;
@@ -56,7 +52,6 @@
   --color-yellow-50: #fefce8;
   --color-yellow-100: #fef9c3;
   --color-yellow-200: #fef08a;
-  --color-yellow-400: #facc15;
   --color-yellow-500: #eab308;
   --color-yellow-800: #854d0e;
   --color-brand-error: #DC2626;
@@ -104,6 +99,14 @@
   --color-tint-warning: var(--ui-tint-warning);
   --color-tint-error: var(--ui-tint-error);
   --color-tint-info: var(--ui-tint-info);
+  --color-hue-rose: var(--ui-hue-rose);
+  --color-hue-clay: var(--ui-hue-clay);
+  --color-hue-sage: var(--ui-hue-sage);
+  --color-hue-jade: var(--ui-hue-jade);
+  --color-hue-lagoon: var(--ui-hue-lagoon);
+  --color-hue-sky: var(--ui-hue-sky);
+  --color-hue-iris: var(--ui-hue-iris);
+  --color-hue-orchid: var(--ui-hue-orchid);
   --color-lumina-radiant: var(--lumina-radiant-gradient);
   --color-deep-teal: var(--deep-teal);
   --color-focus-halo: color-mix(in oklab, var(--ui-focus) var(--focus-halo-share), transparent);
@@ -237,6 +240,7 @@
   --animate-drain: drain 6s linear forwards;
   --animate-horizon-draw: horizon-draw 240ms var(--ease-smooth) backwards;
   --animate-sun-rise: sun-rise 520ms var(--ease-smooth) 240ms backwards;
+  --animate-sweep: sweep var(--duration-slow) var(--ease-smooth) backwards;
   --animate-reveal: appear var(--duration-fast) ease-out backwards;
   --animate-fade-in: fade-in 0.3s ease-out;
   --animate-slide-in: slide-in 0.3s ease-out;
@@ -280,6 +284,12 @@
   @keyframes sun-rise {
     from {
       transform: translateY(7.5px);
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      transform: scaleX(0);
     }
   }
 

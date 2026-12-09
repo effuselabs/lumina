@@ -81,6 +81,14 @@
   --ui-ink-warning: #92400e;
   --ui-ink-error: #b91c1c;
   --ui-ink-info: #1d4ed8;
+  --ui-hue-rose: #a85f65;
+  --ui-hue-clay: #a66446;
+  --ui-hue-sage: #5f8449;
+  --ui-hue-jade: #2f896f;
+  --ui-hue-lagoon: #0b888d;
+  --ui-hue-sky: #3580a7;
+  --ui-hue-iris: #6c71ae;
+  --ui-hue-orchid: #976292;
 }
 
 .dark {
@@ -124,6 +132,14 @@
   --ui-ink-warning: #fbbf24;
   --ui-ink-error: #f87171;
   --ui-ink-info: #60a5fa;
+  --ui-hue-rose: #f09da3;
+  --ui-hue-clay: #eda382;
+  --ui-hue-sage: #9cc685;
+  --ui-hue-jade: #70ccae;
+  --ui-hue-lagoon: #5dcbd1;
+  --ui-hue-sky: #74c2ee;
+  --ui-hue-iris: #aab1f7;
+  --ui-hue-orchid: #dca0d6;
 }
 
 :root:has([data-book]) {

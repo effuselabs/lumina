@@ -4,6 +4,7 @@ import { signInAsOwner } from './support/sign-in';
 import {
   nextOpenDate,
   projectIndex,
+  rosteredOn,
   seededBusiness,
 } from './support/seeded-business';
 
@@ -15,7 +16,13 @@ import {
  */
 
 const prisma = new PrismaClient();
-test.afterAll(() => prisma.$disconnect());
+// What these tests booked goes, or repeated local runs fill the day.
+test.afterAll(async () => {
+  await prisma.appointment.deleteMany({
+    where: { clientName: { startsWith: 'Calendar Move ' } },
+  });
+  await prisma.$disconnect();
+});
 
 interface DaySlot {
   startTime: string;
@@ -71,9 +78,7 @@ test('moves a visit through the lock, and checks in, cancels and undoes', async 
       staff: {
         businessId: business.id,
         isActive: true,
-        staffAvailability: {
-          some: { dayOfWeek: new Date(`${date}T12:00:00Z`).getUTCDay() },
-        },
+        ...rosteredOn(date),
       },
     },
     orderBy: { staffId: 'asc' },

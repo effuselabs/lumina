@@ -29,7 +29,7 @@ interface CalendarService {
   price: number;
 }
 
-interface CalendarVisit {
+export interface CalendarVisit {
   id: string;
   staffId: string;
   /** Minutes past the salon's midnight. */
@@ -42,6 +42,8 @@ interface CalendarVisit {
   checkedInAt: string | null;
   client: {
     id: string | null;
+    firstName: string;
+    lastName: string;
     name: string;
     phone: string | null;
     email: string | null;
@@ -230,12 +232,16 @@ export async function calendarDay(
       client: client
         ? {
             id: client.id,
+            firstName: clean(client.firstName),
+            lastName: clean(client.lastName),
             name: clean(`${client.firstName} ${client.lastName}`),
             phone: client.phone,
             email: client.email,
           }
         : {
             id: null,
+            firstName: clean(appointment.clientName ?? 'Walk-in'),
+            lastName: '',
             name: clean(appointment.clientName ?? 'Walk-in'),
             phone: appointment.clientPhone,
             email: appointment.clientEmail,

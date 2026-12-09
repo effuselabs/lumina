@@ -109,7 +109,7 @@ export function AppointmentsPageContent({
           {/* Calendar View Navigation */}
           <div className="grid gap-4 md:grid-cols-3">
             <Link href={`/dashboard/${businessSlug}/appointments`}>
-              <Card className="hover:border-lumina-coral cursor-pointer shadow-xs transition-colors">
+              <Card className="hover:border-ink-muted cursor-pointer shadow-xs transition-colors">
                 <CardContent className="p-6">
                   <div className="flex items-center space-x-4">
                     <div className="bg-lumina-radiant/10 flex h-12 w-12 items-center justify-center rounded-lg">
@@ -127,7 +127,7 @@ export function AppointmentsPageContent({
             </Link>
 
             <Link href={`/dashboard/${businessSlug}/appointments/calendar`}>
-              <Card className="hover:border-lumina-coral cursor-pointer shadow-xs transition-colors">
+              <Card className="hover:border-ink-muted cursor-pointer shadow-xs transition-colors">
                 <CardContent className="p-6">
                   <div className="flex items-center space-x-4">
                     <div className="bg-lumina-radiant/10 flex h-12 w-12 items-center justify-center rounded-lg">
@@ -149,7 +149,7 @@ export function AppointmentsPageContent({
               onClick={() => desk.book()}
               className="text-left"
             >
-              <Card className="hover:border-lumina-coral h-full cursor-pointer shadow-xs transition-colors">
+              <Card className="hover:border-ink-muted h-full cursor-pointer shadow-xs transition-colors">
                 <CardContent className="p-6">
                   <div className="flex items-center space-x-4">
                     <div className="bg-lumina-radiant/10 flex h-12 w-12 items-center justify-center rounded-lg">

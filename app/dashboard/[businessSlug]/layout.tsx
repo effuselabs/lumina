@@ -1,5 +1,6 @@
 import { DeskProvider } from '@/components/desk/desk-provider';
 import { requireBusinessAccess } from '@/lib/auth';
+import { dashboardFontVariable } from '../../fonts/display';
 
 /**
  * Every dashboard page has the front desk: the booking sheet and the ⌘K
@@ -19,7 +20,12 @@ export default async function BusinessLayout(props: {
       businessSlug={businessSlug}
       role={role}
     >
-      {props.children}
+      {/* Page headings are Fraunces, preloaded here (app/fonts/display.ts). */}
+      <div
+        className={`contents ${dashboardFontVariable} [--font-display:var(--font-fraunces),Georgia,serif]`}
+      >
+        {props.children}
+      </div>
     </DeskProvider>
   );
 }
