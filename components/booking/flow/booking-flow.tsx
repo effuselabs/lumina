@@ -17,6 +17,7 @@ import {
 } from '@/lib/booking/public-booking-client';
 import type { BookableService } from '@/lib/services/public-booking-catalogue';
 import { useViewTransition } from '@/hooks/use-view-transition';
+import type { LogoPlate } from '@/lib/branding/logo-plate';
 import { useCallback, useEffect, useState } from 'react';
 import { BookingTicket } from './booking-ticket';
 import { DETAILS_FORM, type DetailsDraft, DetailsForm } from './details-form';
@@ -34,6 +35,7 @@ export interface Salon {
   city?: string;
   phone?: string;
   logo?: string;
+  logoPlate?: LogoPlate;
   preset: string;
   band: { light: string; dark: string };
   maxServices: number;

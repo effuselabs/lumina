@@ -41,6 +41,7 @@ export default async function BookingPage(props: BookingPageProps) {
         city: business.city,
         phone: business.phone,
         logo: business.logo,
+        logoPlate: business.logoPlate,
         preset: business.preset,
         band: {
           light: bookingPresets[business.preset].light,

@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { PublicBookingError } from '@/lib/errors/public-booking-error';
 import { prisma } from '@/lib/prisma';
+import { plateOf } from '@/lib/branding/logo-plate';
 import { BusinessInfo, PublicBookingErrorType } from '@/types/booking';
 import {
   type BookingPresetId,
@@ -36,6 +37,7 @@ export const getBusinessForPublicBooking = cache(
             },
           },
           publicBookingConfig: true,
+          logoImage: { select: { plate: true } },
         },
       });
 
@@ -60,6 +62,7 @@ export const getBusinessForPublicBooking = cache(
         id: business.id,
         name: business.name,
         logo: business.logo || undefined,
+        logoPlate: plateOf(business.logoImage?.plate) ?? undefined,
         address: business.address || undefined,
         city: business.city || undefined,
         phone: business.phone || undefined,

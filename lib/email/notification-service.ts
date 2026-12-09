@@ -124,6 +124,19 @@ function nullToUndefined<T>(value: T | null): T | undefined {
 }
 
 /**
+ * A logo Lumina serves is stored as a path (`/book/[id]/logo?v=…`, #162),
+ * which an email can't load: a mail client has no page to resolve it from.
+ */
+function emailLogoUrl(logo: string | null): string | undefined {
+  if (!logo) return undefined;
+  if (/^https?:\/\//.test(logo)) return logo;
+  const origin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '');
+  return origin
+    ? `${origin}${logo.startsWith('/') ? '' : '/'}${logo}`
+    : undefined;
+}
+
+/**
  * Notification Service
  * Orchestrates email notification creation and delivery
  */
@@ -524,7 +537,7 @@ class NotificationService {
         businessName: appointment.business.name,
         businessAddress,
         businessPhone: appointment.business.phone || undefined,
-        businessLogoUrl: nullToUndefined(appointment.business.logo),
+        businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
         clientName: recipientName || 'Valued Client',
         appointmentDate: appointment.startTime.toLocaleDateString('en-US', {
@@ -551,7 +564,7 @@ class NotificationService {
         {
           businessId: appointment.business.id,
           businessName: appointment.business.name,
-          logoUrl: nullToUndefined(appointment.business.logo),
+          logoUrl: emailLogoUrl(appointment.business.logo),
           primaryColor: nullToUndefined(appointment.business.primaryColor),
         }
       );
@@ -797,7 +810,7 @@ class NotificationService {
         businessName: appointment.business.name,
         businessAddress,
         businessPhone: appointment.business.phone || undefined,
-        businessLogoUrl: nullToUndefined(appointment.business.logo),
+        businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
         clientName: recipientName || 'Valued Client',
         appointmentDate: appointment.startTime.toLocaleDateString('en-US', {
@@ -822,7 +835,7 @@ class NotificationService {
       const rendered = await templateEngine.render(templateType, templateData, {
         businessId: appointment.business.id,
         businessName: appointment.business.name,
-        logoUrl: nullToUndefined(appointment.business.logo),
+        logoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: nullToUndefined(appointment.business.primaryColor),
       });
 
@@ -1036,7 +1049,7 @@ class NotificationService {
         businessName: appointment.business.name,
         businessAddress,
         businessPhone: appointment.business.phone || undefined,
-        businessLogoUrl: nullToUndefined(appointment.business.logo),
+        businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
         clientName: recipientName || 'Valued Client',
         appointmentDate: appointment.startTime.toLocaleDateString('en-US', {
@@ -1064,7 +1077,7 @@ class NotificationService {
         {
           businessId: appointment.business.id,
           businessName: appointment.business.name,
-          logoUrl: nullToUndefined(appointment.business.logo),
+          logoUrl: emailLogoUrl(appointment.business.logo),
           primaryColor: nullToUndefined(appointment.business.primaryColor),
         }
       );
@@ -1262,7 +1275,7 @@ class NotificationService {
       // Prepare template data
       const templateData: StaffBookingAlertData = {
         businessName: appointment.business.name,
-        businessLogoUrl: nullToUndefined(appointment.business.logo),
+        businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
         staffName: staff.displayName,
         clientName,
@@ -1294,7 +1307,7 @@ class NotificationService {
         {
           businessId: appointment.business.id,
           businessName: appointment.business.name,
-          logoUrl: nullToUndefined(appointment.business.logo),
+          logoUrl: emailLogoUrl(appointment.business.logo),
           primaryColor: nullToUndefined(appointment.business.primaryColor),
         }
       );
@@ -1445,7 +1458,7 @@ class NotificationService {
       // Prepare template data
       const templateData: StaffCancellationAlertData = {
         businessName: appointment.business.name,
-        businessLogoUrl: nullToUndefined(appointment.business.logo),
+        businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
         staffName: staff.displayName,
         clientName,
@@ -1472,7 +1485,7 @@ class NotificationService {
         {
           businessId: appointment.business.id,
           businessName: appointment.business.name,
-          logoUrl: nullToUndefined(appointment.business.logo),
+          logoUrl: emailLogoUrl(appointment.business.logo),
           primaryColor: nullToUndefined(appointment.business.primaryColor),
         }
       );
@@ -1648,7 +1661,7 @@ class NotificationService {
       // Prepare template data
       const templateData: DailyBookingSummaryData = {
         businessName: business.name,
-        businessLogoUrl: nullToUndefined(business.logo),
+        businessLogoUrl: emailLogoUrl(business.logo),
         primaryColor: business.primaryColor || brand.gold,
         recipientName: owner.user.name || 'Business Owner',
         date: date.toLocaleDateString('en-US', {
@@ -1670,7 +1683,7 @@ class NotificationService {
         {
           businessId: business.id,
           businessName: business.name,
-          logoUrl: nullToUndefined(business.logo),
+          logoUrl: emailLogoUrl(business.logo),
           primaryColor: nullToUndefined(business.primaryColor),
         }
       );
@@ -1782,7 +1795,7 @@ class NotificationService {
             businessName: business.name,
             businessAddress,
             businessPhone: business.phone || undefined,
-            businessLogoUrl: nullToUndefined(business.logo),
+            businessLogoUrl: emailLogoUrl(business.logo),
             primaryColor: business.primaryColor || brand.gold,
             clientName: 'Test Client',
             appointmentDate: testDate.toLocaleDateString('en-US', {
@@ -1805,7 +1818,7 @@ class NotificationService {
             businessName: business.name,
             businessAddress,
             businessPhone: business.phone || undefined,
-            businessLogoUrl: nullToUndefined(business.logo),
+            businessLogoUrl: emailLogoUrl(business.logo),
             primaryColor: business.primaryColor || brand.gold,
             clientName: 'Test Client',
             appointmentDate: testDate.toLocaleDateString('en-US', {
@@ -1829,7 +1842,7 @@ class NotificationService {
             businessName: business.name,
             businessAddress,
             businessPhone: business.phone || undefined,
-            businessLogoUrl: nullToUndefined(business.logo),
+            businessLogoUrl: emailLogoUrl(business.logo),
             primaryColor: business.primaryColor || brand.gold,
             clientName: 'Test Client',
             appointmentDate: testDate.toLocaleDateString('en-US', {
@@ -1849,7 +1862,7 @@ class NotificationService {
         case 'staff_booking_alert':
           templateData = {
             businessName: business.name,
-            businessLogoUrl: nullToUndefined(business.logo),
+            businessLogoUrl: emailLogoUrl(business.logo),
             primaryColor: business.primaryColor || brand.gold,
             staffName: 'Test Staff Member',
             clientName: 'Test Client',
@@ -1872,7 +1885,7 @@ class NotificationService {
         case 'staff_cancellation_alert':
           templateData = {
             businessName: business.name,
-            businessLogoUrl: nullToUndefined(business.logo),
+            businessLogoUrl: emailLogoUrl(business.logo),
             primaryColor: business.primaryColor || brand.gold,
             staffName: 'Test Staff Member',
             clientName: 'Test Client',
@@ -1892,7 +1905,7 @@ class NotificationService {
         case 'daily_booking_summary':
           templateData = {
             businessName: business.name,
-            businessLogoUrl: nullToUndefined(business.logo),
+            businessLogoUrl: emailLogoUrl(business.logo),
             primaryColor: business.primaryColor || brand.gold,
             recipientName: 'Business Owner',
             date: testDate.toLocaleDateString('en-US', {
@@ -1942,7 +1955,7 @@ class NotificationService {
       const rendered = await templateEngine.render(templateType, templateData, {
         businessId: business.id,
         businessName: business.name,
-        logoUrl: nullToUndefined(business.logo),
+        logoUrl: emailLogoUrl(business.logo),
         primaryColor: nullToUndefined(business.primaryColor),
       });
 
