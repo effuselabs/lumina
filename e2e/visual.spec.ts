@@ -176,9 +176,10 @@ for (const theme of THEMES) {
         await signInAsOwner(page);
         const business = await seededBusiness();
         await settle(page, `/dashboard/${business.slug}/settings`);
+        // The link carries the salon's id, which every seed mints afresh.
         await expect(page).toHaveScreenshot(
           `settings-${theme}-${size.name}.png`,
-          { fullPage: true }
+          { fullPage: true, mask: [page.locator('[data-booking-link]')] }
         );
       });
 
