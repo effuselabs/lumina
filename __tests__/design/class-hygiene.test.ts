@@ -52,9 +52,6 @@ type Rule = keyof typeof RULES;
 const RATCHET: Record<Rule, string[]> = {
   'transition-all': [
     'app/page.tsx',
-    'components/appointments/appointment-block.tsx',
-    'components/appointments/month-view.tsx',
-    'components/appointments/undo-notification.tsx',
     'components/staff/employment-type-selector.tsx',
     'components/staff/staff-list.tsx',
   ],
@@ -74,9 +71,7 @@ const RATCHET: Record<Rule, string[]> = {
     'components/staff/employment-configuration-form.tsx',
     'components/staff/staff-list.tsx',
   ],
-  'brand.coral': [
-    'components/appointments/appointment-calendar-page-content.tsx',
-  ],
+  'brand.coral': [],
 };
 
 /** Files allowed to use a rule's pattern on purpose, with the reason. */

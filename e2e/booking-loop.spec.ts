@@ -915,42 +915,27 @@ test.describe('booking loop', () => {
     try {
       const owner = await ownerContext.newPage();
       await signInAsOwner(owner);
-      await owner.goto(`/dashboard/${business.slug}/appointments/calendar`);
-
       // The calendar is laid out in the salon's zone, not the browser's
-      // (Sydney here, against a Los Angeles salon), so count the weeks to the
-      // booking in the salon's calendar.
-      const salonSunday = (instant: Date) => {
-        const day = DateTime.fromJSDate(instant)
-          .setZone(business.timezone)
-          .startOf('day');
-        return day.minus({ days: day.weekday % 7 });
-      };
-      const weeksAhead = Math.round(
-        salonSunday(appointment!.startTime)
-          .diff(salonSunday(new Date()), 'weeks')
-          .as('weeks')
+      // (Sydney here, against a Los Angeles salon): the booking's day and
+      // time are the salon's (#59).
+      const salonStart = DateTime.fromJSDate(appointment!.startTime).setZone(
+        business.timezone
       );
-
-      const today = owner.getByRole('button', { name: 'Today' });
-      await expect(today).toBeVisible({ timeout: STEP_TRANSITION_TIMEOUT });
-      for (let week = 0; week < weeksAhead; week += 1) {
-        await owner.locator('button:right-of(:text("Today"))').first().click();
-      }
-
-      // At the salon's time. The calendar used to lay appointments out at
-      // the viewer's hour, so from Sydney a 9 AM Los Angeles booking showed
-      // at the wrong time of the wrong day (#59).
-      const salonTime = DateTime.fromJSDate(appointment!.startTime)
-        .setZone(business.timezone)
-        .toFormat('h:mm a');
+      await owner.goto(
+        `/dashboard/${business.slug}/appointments/calendar?date=${salonStart.toISODate()}`
+      );
+      const salonTime = salonStart.toFormat(
+        salonStart.minute === 0 ? 'h a' : 'h:mm a'
+      );
       await expect(
         owner
-          .locator('div', { hasText: `${client.firstName} ${client.lastName}` })
-          .filter({ hasText: salonTime })
+          .locator('[data-visit]')
+          .filter({ hasText: `${client.firstName} ${client.lastName}` })
           .first(),
         `the booking appears on the owner's calendar at ${salonTime}, salon time`
-      ).toBeVisible({ timeout: 30_000 });
+      ).toHaveAttribute('aria-label', new RegExp(`${salonTime} to `), {
+        timeout: 30_000,
+      });
     } finally {
       await ownerContext.close();
     }

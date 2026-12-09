@@ -4,6 +4,7 @@ import postcss, { type Rule } from 'postcss';
 import { theme } from '@/lib/design/tailwind-theme';
 import {
   bookThemed,
+  categoryHues,
   cssVariables,
   palette,
   statusTheme,
@@ -61,10 +62,22 @@ describe('themed colours', () => {
         !(name in ROLE) &&
         !name.startsWith('gold') &&
         name !== 'focus' &&
+        !name.startsWith('hue-') &&
         !/-(success|warning|error|info)$/.test(name)
     );
     // line-soft is the one quiet line: sunken in light, raised in dark.
     expect(fills).toEqual(['line-soft']);
+  });
+
+  it("takes the calendar's hues from categoryHues, all eight", () => {
+    const hues = Object.keys(themed).filter(name => name.startsWith('hue-'));
+    expect(hues).toEqual(Object.keys(categoryHues).map(name => `hue-${name}`));
+    for (const [name, hue] of Object.entries(categoryHues)) {
+      expect(themed[`hue-${name}` as keyof typeof themed]).toEqual({
+        light: hue.light,
+        dark: hue.dark,
+      });
+    }
   });
 
   it('are Tailwind colours pointing at their --ui-* properties', () => {

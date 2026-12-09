@@ -120,11 +120,6 @@
   animation-delay: 150ms;
 }
 
-@utility bg-lumina-coral {
-  --tw-sort: forced-color-adjust;
-  background-color: var(--lumina-coral);
-}
-
 @utility bg-deep-teal {
   --tw-sort: forced-color-adjust;
   background-color: var(--deep-teal);
@@ -153,11 +148,6 @@
   color: var(--lumina-coral);
 }
 
-@utility border-lumina-coral {
-  --tw-sort: forced-color-adjust;
-  border-color: var(--lumina-coral);
-}
-
 @utility text-success {
   --tw-sort: forced-color-adjust;
   color: var(--semantic-success);
@@ -166,11 +156,6 @@
 @utility text-warning {
   --tw-sort: forced-color-adjust;
   color: var(--semantic-warning);
-}
-
-@utility text-error {
-  --tw-sort: forced-color-adjust;
-  color: var(--semantic-error);
 }
 
 @utility text-info {

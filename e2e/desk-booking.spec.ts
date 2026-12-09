@@ -41,9 +41,9 @@ async function visit(businessId: string, date: string) {
 
 async function openCalendar(page: Page, slug: string) {
   await page.goto(`/dashboard/${slug}/appointments/calendar`);
-  await expect(
-    page.getByRole('heading', { name: 'Calendar View' })
-  ).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-calendar-grid]')).toBeVisible({
+    timeout: 60_000,
+  });
 }
 
 const sheet = (page: Page) =>
@@ -80,7 +80,7 @@ test.describe('booking at the desk', () => {
     const calendarUrl = page.url();
 
     await openSheet(page, () =>
-      page.getByRole('button', { name: 'New Appointment' }).first().click()
+      page.getByRole('button', { name: 'New appointment' }).first().click()
     );
     const desk = sheet(page);
 

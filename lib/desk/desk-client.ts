@@ -1,3 +1,4 @@
+import type { CalendarDay } from '@/lib/services/calendar-day';
 import type {
   DeskCatalogue,
   DeskClient,
@@ -114,5 +115,48 @@ export async function bookAtDesk(
       body: JSON.stringify(booking),
     }),
     'The booking did not go through. Try again.'
+  );
+}
+
+/** One day of the calendar (#160), on the salon's clock. */
+export async function fetchCalendarDay(
+  businessId: string,
+  date: string,
+  signal?: AbortSignal
+): Promise<CalendarDay> {
+  return read(
+    await fetch(`${base(businessId)}/day?${new URLSearchParams({ date })}`, {
+      signal,
+    }),
+    'The calendar could not load. Try again.'
+  );
+}
+
+/** What staff do to a visit from the calendar: one action per call. */
+export type VisitAction =
+  | { action: 'check-in' }
+  | { action: 'undo-check-in' }
+  | {
+      action: 'move';
+      staffId: string;
+      date: string;
+      time: string;
+      anyTime: boolean;
+    }
+  | { action: 'cancel' }
+  | { action: 'reinstate'; status: 'SCHEDULED' | 'CONFIRMED' };
+
+export async function actOnVisit(
+  businessId: string,
+  appointmentId: string,
+  action: VisitAction
+): Promise<void> {
+  await read(
+    await fetch(`${base(businessId)}/appointments/${appointmentId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(action),
+    }),
+    'That didn’t save. Try again.'
   );
 }

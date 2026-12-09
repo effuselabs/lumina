@@ -235,6 +235,9 @@ export const theme: Theme = {
     // centre, and the sun rising the height of its radius into view.
     'horizon-draw': { from: { transform: 'scaleX(0)' } },
     'sun-rise': { from: { transform: `translateY(${sun.r}px)` } },
+    // Checked in (signature moment 3): the success tint sweeping across the
+    // visit's block from its leading edge.
+    sweep: { from: { transform: 'scaleX(0)' } },
     'fade-in': {
       '0%': {
         opacity: '0',
@@ -285,6 +288,7 @@ export const theme: Theme = {
     drain: 'drain 6s linear forwards',
     'horizon-draw': `horizon-draw ${motion.sunrise.horizonMs}ms var(--ease-smooth) backwards`,
     'sun-rise': `sun-rise ${motion.sunrise.sunMs}ms var(--ease-smooth) ${motion.sunrise.horizonMs}ms backwards`,
+    sweep: 'sweep var(--duration-slow) var(--ease-smooth) backwards',
     // The form arriving under it; each piece sets its own delay.
     reveal: 'appear var(--duration-fast) ease-out backwards',
     'fade-in': 'fade-in 0.3s ease-out',

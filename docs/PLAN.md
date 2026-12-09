@@ -89,7 +89,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 5c**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 5d**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -99,11 +99,49 @@ launch).
 
 ## Now, next, and waiting
 
-**Next — stage 5c, calendar** ([#160](https://github.com/effuselabs/lumina/issues/160)):
-day view, appointment panel, check-in, drag to move. Tapping an empty slot
-already opens the 5b sheet at that time and stylist; 5c keeps that.
+**Next — stage 5d, Today and My day** ([#161](https://github.com/effuselabs/lumina/issues/161)):
+the overview becomes "Today" for owners and "My day" for stylists, every
+figure read from real records in the salon's timezone; stylists' real
+booking notifications (#104).
 
-**Before it, stage 5b, staff booking** ([#159](https://github.com/effuselabs/lumina/issues/159)),
+**Before it, stage 5c, calendar** ([#160](https://github.com/effuselabs/lumina/issues/160)),
+in two pull requests, plumbing first. The first gave the calendar its own
+API: one day on the salon's clock (`GET /api/businesses/[businessId]/desk/day`,
+`lib/services/calendar-day.ts`), every time in minutes past the salon's
+midnight so the browser never converts a zone, with each stylist's working
+windows (`lib/calendar/working-hours.ts`, mirroring the availability
+calculator: the salon's hours, a date override, time off, holidays); and one
+`PATCH` per visit for check-in, move, cancel and the undo of each
+(`lib/services/visit-actions.ts`). A move is held to what a booking is: the
+stylist's lock (`claimSlot`, never clashing with itself), their hours unless an
+owner or manager asks for any time, the services they do, and not the past.
+Check-in is its own column, `Appointment.checkedInAt`, not a status: arriving
+early is not the service starting. The second rebuilt the calendar on it
+(`components/calendar/`): one day, a column per stylist, quarter-hour rows,
+the hours each stylist isn't working shaded, the gold now-line, and visits in
+their menu category's hue (eight, `categoryHues` in the tokens) as a 3px bar
+on a tint. A visit opens a panel (docked right from 1024px) with Check in,
+Move (stylist, day and quarter hour: the keyboard's way to do what a drag
+does), Rebook (the booking sheet with the same client and services) and
+Cancel. Check-in sweeps the success tint across the block, with "Arrived"
+beside a dot. A visit is dragged with lift after 4px (a 350 ms press on
+touch), snaps to quarter hours and stylist columns, and lands at once with
+Undo; a save that fails puts it back and says why, and a stylist who doesn't
+do the service or isn't working refuses the drop before anything is sent.
+The week and month views went with the old components: they showed a
+salon's day too small to act on, and nothing on them saved. Dashboard
+headings are Fraunces, now preloaded on dashboard pages only. Found on the
+way: processing time can't be hatched because no model records it, and it
+changes the booking rules, so it is Phase 8
+([#225](https://github.com/effuselabs/lumina/issues/225)); and a move or
+cancel from the calendar doesn't email the client yet, because an email can't
+be taken back once Undo is pressed
+([#226](https://github.com/effuselabs/lumina/issues/226)).
+`e2e/calendar.spec.ts` checks in, moves by panel and by drag (and is refused
+by the lock dropping onto another visit), cancels with Undo, and runs axe in
+both themes.
+
+**Before that, stage 5b, staff booking** ([#159](https://github.com/effuselabs/lumina/issues/159)),
 in two pull requests, plumbing first. The first puts `/book` and the front
 desk on one booking engine (`lib/services/booking-engine.ts`): one set of
 checks and one write under the staff lock, with the rules as the only
@@ -328,8 +366,8 @@ goes before paint.
 | 4 — Shell and logo ✓  | [#157](https://github.com/effuselabs/lumina/issues/157)                                                          | Glass header, phone tab bar, First Light, the sign-in sunrise       |
 | 4b — Design audit     | [#212](https://github.com/effuselabs/lumina/issues/212)                                                          | Dead styles and demo pages gone; `/design-system` the reference     |
 | 5a — Public booking ✓ | [#158](https://github.com/effuselabs/lumina/issues/158)                                                          | Three screens, the salon's band, the ticket                         |
-| 5b — Staff booking    | [#159](https://github.com/effuselabs/lumina/issues/159)                                                          | Book a phone-in client from the calendar                            |
-| 5c — Calendar         | [#160](https://github.com/effuselabs/lumina/issues/160)                                                          | Day view, appointment panel, check-in, drag to move                 |
+| 5b — Staff booking ✓  | [#159](https://github.com/effuselabs/lumina/issues/159)                                                          | Book a phone-in client from the calendar                            |
+| 5c — Calendar ✓       | [#160](https://github.com/effuselabs/lumina/issues/160)                                                          | Day view, appointment panel, check-in, drag to move                 |
 | 5d — Today, My day    | [#161](https://github.com/effuselabs/lumina/issues/161)                                                          | The new overview; stylists' own day; real notifications             |
 | 5h — Home page        | [#210](https://github.com/effuselabs/lumina/issues/210)                                                          | Runs after 5d: the real booking ticket on it, only true claims      |
 | 5e — Settings         | [#162](https://github.com/effuselabs/lumina/issues/162)                                                          | Hours, booking link, logo and preset, the brand try-on              |

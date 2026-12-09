@@ -214,6 +214,25 @@ export const statusTheme = {
 } as const;
 
 /**
+ * The calendar's category hues (docs/visual-language.md, "Category and staff
+ * hues"): a service's menu category picks one, in the salon's category order.
+ * Each is a 3px bar in the hue on a tint of it, 14% in dark and 10% in light,
+ * which the calendar takes with an opacity modifier (`bg-hue-rose/14`). The
+ * bar is a mark, never text: the block's words are ink. "No purple" is for
+ * Lumina's own brand surfaces only, so Iris and Orchid are allowed here.
+ */
+export const categoryHues = {
+  rose: { dark: '#F09DA3', light: '#A85F65' }, // oklch(0.78 0.10 15) / oklch(0.57 0.095 15)
+  clay: { dark: '#EDA382', light: '#A66446' }, // oklch(0.78 0.10 45) / oklch(0.57 0.095 45)
+  sage: { dark: '#9CC685', light: '#5F8449' }, // oklch(0.78 0.10 135) / oklch(0.57 0.095 135)
+  jade: { dark: '#70CCAE', light: '#2F896F' }, // oklch(0.78 0.10 170) / oklch(0.57 0.095 170)
+  lagoon: { dark: '#5DCBD1', light: '#0B888D' }, // oklch(0.78 0.10 200) / oklch(0.57 0.095 200)
+  sky: { dark: '#74C2EE', light: '#3580A7' }, // oklch(0.78 0.10 235) / oklch(0.57 0.095 235)
+  iris: { dark: '#AAB1F7', light: '#6C71AE' }, // oklch(0.78 0.10 280) / oklch(0.57 0.095 280)
+  orchid: { dark: '#DCA0D6', light: '#976292' }, // oklch(0.78 0.10 330) / oklch(0.57 0.095 330)
+} as const;
+
+/**
  * Theme-aware surfaces, text and lines: one name, a light and a dark value.
  * Generated into `app/tokens.css` as `--ui-*` under `:root` and `.dark`, and
  * exposed to Tailwind as `bg-surface-*`, `text-ink-*` and `border-line-*`, so
@@ -338,6 +357,36 @@ export function themed() {
       light: statusTheme.light.info.ink,
       dark: statusTheme.dark.info.ink,
     },
+    // The calendar's category hues, bars only: `bg-hue-sage`, `bg-hue-sage/14`.
+    'hue-rose': {
+      light: categoryHues.rose.light,
+      dark: categoryHues.rose.dark,
+    },
+    'hue-clay': {
+      light: categoryHues.clay.light,
+      dark: categoryHues.clay.dark,
+    },
+    'hue-sage': {
+      light: categoryHues.sage.light,
+      dark: categoryHues.sage.dark,
+    },
+    'hue-jade': {
+      light: categoryHues.jade.light,
+      dark: categoryHues.jade.dark,
+    },
+    'hue-lagoon': {
+      light: categoryHues.lagoon.light,
+      dark: categoryHues.lagoon.dark,
+    },
+    'hue-sky': { light: categoryHues.sky.light, dark: categoryHues.sky.dark },
+    'hue-iris': {
+      light: categoryHues.iris.light,
+      dark: categoryHues.iris.dark,
+    },
+    'hue-orchid': {
+      light: categoryHues.orchid.light,
+      dark: categoryHues.orchid.dark,
+    },
   } as const;
 }
 
@@ -446,7 +495,6 @@ export const tailwind3Palette = {
     100: '#dcfce7',
     200: '#bbf7d0',
     300: '#86efac',
-    400: '#4ade80',
     500: '#22c55e',
     600: '#16a34a',
     700: '#15803d',
@@ -456,7 +504,6 @@ export const tailwind3Palette = {
     50: '#fff7ed',
     100: '#ffedd5',
     200: '#fed7aa',
-    300: '#fdba74',
     400: '#fb923c',
     500: '#f97316',
     600: '#ea580c',
@@ -480,8 +527,6 @@ export const tailwind3Palette = {
   red: {
     100: '#fee2e2',
     200: '#fecaca',
-    300: '#fca5a5',
-    400: '#f87171',
     500: '#ef4444',
     600: '#dc2626',
     700: '#b91c1c',
@@ -491,7 +536,6 @@ export const tailwind3Palette = {
     50: '#fefce8',
     100: '#fef9c3',
     200: '#fef08a',
-    400: '#facc15',
     500: '#eab308',
     800: '#854d0e',
   },

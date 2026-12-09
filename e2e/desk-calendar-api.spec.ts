@@ -15,7 +15,13 @@ import {
  */
 
 const prisma = new PrismaClient();
-test.afterAll(() => prisma.$disconnect());
+// What these tests booked goes, or repeated local runs fill the day.
+test.afterAll(async () => {
+  await prisma.appointment.deleteMany({
+    where: { clientName: { startsWith: 'Calendar Move ' } },
+  });
+  await prisma.$disconnect();
+});
 
 interface DaySlot {
   startTime: string;

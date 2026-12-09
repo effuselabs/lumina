@@ -35,7 +35,7 @@ type Stage =
 
 /** Old classes still in use, by the stage that rebuilds their last user. */
 const REFRESH: Record<Stage, string[]> = {
-  '5c': ['bg-lumina-coral', 'border-lumina-coral', 'text-error'],
+  '5c': [],
   '5d': [
     'dashboard-charts-grid',
     'in-view',
@@ -211,12 +211,12 @@ const KEEP: Record<string, string> = {
  */
 const AWAITING_FIRST_USE: Record<string, Stage | '5a' | '5e'> = {
   'components/ui/collapsible.tsx': '5e',
-  'components/ui/popover.tsx': '5c',
+  'components/ui/popover.tsx': '5d',
   // The old booking steps' bar; onboarding's steps are next.
   'components/ui/progress.tsx': '5g',
   'components/ui/radio-group.tsx': '5e',
-  'components/ui/toggle-group.tsx': '5c',
-  'components/ui/tooltip.tsx': '5c',
+  'components/ui/toggle-group.tsx': '5d',
+  'components/ui/tooltip.tsx': '5d',
 };
 
 /** Every class the stylesheets define: `@utility` names and top-level rules. */
