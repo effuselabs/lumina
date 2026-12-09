@@ -199,14 +199,32 @@ test('drags a visit to a later time, and the lock refuses a drop onto another', 
   const date = await nextOpenDate(business.id, 16 + projectIndex());
   const link = await setUp(page, date, business.id);
   const stamp = Date.now();
+  // Times picked by value, not by index: earlier visits leave gaps in the
+  // list, so slots[8] is not always two hours on. The visit starts where an
+  // hour later is free too (the drop), and the other sits three hours on.
+  const HOUR = 60 * 60 * 1000;
+  const starts = link.slots.map(slot => new Date(slot.startTime).getTime());
+  const start = starts.find(
+    t => starts.includes(t + HOUR) && starts.some(u => u >= t + 3 * HOUR)
+  );
+  const heldAt = starts.find(u => start !== undefined && u >= start + 3 * HOUR);
+  if (start === undefined || heldAt === undefined) {
+    throw new Error(`No clear three hours for this stylist on ${date}`);
+  }
   const first = await book(
     page,
     business.id,
     link,
-    link.slots[0].startTime,
+    new Date(start).toISOString(),
     `Drag ${stamp}`
   );
-  await book(page, business.id, link, link.slots[8].startTime, `Held ${stamp}`);
+  await book(
+    page,
+    business.id,
+    link,
+    new Date(heldAt).toISOString(),
+    `Held ${stamp}`
+  );
 
   await openCalendar(page, business.slug, date);
   const dragged = block(page, `Calendar Drag ${stamp}`);
@@ -228,16 +246,14 @@ test('drags a visit to a later time, and the lock refuses a drop onto another', 
     .poll(async () => (await dragged.boundingBox())!.y)
     .toBeCloseTo(from.y, 0);
 
-  // Two hours down, clear of both: it lands, and Undo is offered.
+  // An hour down, clear of both: it lands, and Undo is offered.
   await page.mouse.move(from.x + 10, from.y + 4);
   await page.mouse.down();
   await page.mouse.move(from.x + 12, from.y + 12, { steps: 3 });
-  await page.mouse.move(from.x + 10, from.y + 4 + 2 * 64, { steps: 8 });
+  await page.mouse.move(from.x + 10, from.y + 4 + 64, { steps: 8 });
   await page.mouse.up();
   await expect(page.getByText(/moved to/)).toBeVisible();
-  const expected = new Date(
-    new Date(link.slots[0].startTime).getTime() + 2 * 60 * 60 * 1000
-  ).toISOString();
+  const expected = new Date(start + HOUR).toISOString();
   await expect
     .poll(async () =>
       (
