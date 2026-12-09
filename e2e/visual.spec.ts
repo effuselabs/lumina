@@ -85,6 +85,15 @@ for (const theme of THEMES) {
         await signInAsOwner(page);
         await expect(page.locator('.dashboard-main')).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
+        // The heading above the strip is today's date, 37.5px a line: how
+        // many lines it wraps to on a phone changes with the weekday, which
+        // moves the strip by half a pixel and changes its rounded height.
+        // Pin it to one long date so every day of the week lays out alike.
+        await page
+          .locator('[data-today] h1')
+          .evaluate(
+            heading => (heading.textContent = 'Wednesday, September 30')
+          );
 
         // The figures strip, not the page: Now and next and the gaps grow
         // and shrink with the time of day CI happens to run. The strip's
