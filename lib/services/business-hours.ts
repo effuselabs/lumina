@@ -9,7 +9,7 @@ import { z } from 'zod';
  * closed every day (#193). This is the one conversion between them.
  */
 
-const DAY_NUMBERS = {
+export const DAY_NUMBERS = {
   sunday: 0,
   monday: 1,
   tuesday: 2,
@@ -19,8 +19,8 @@ const DAY_NUMBERS = {
   saturday: 6,
 } as const;
 
-type DayName = keyof typeof DAY_NUMBERS;
-const DAY_NAMES = Object.keys(DAY_NUMBERS) as DayName[];
+export type DayName = keyof typeof DAY_NUMBERS;
+export const DAY_NAMES = Object.keys(DAY_NUMBERS) as DayName[];
 
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -63,6 +63,15 @@ export const weeklyHoursSchema = z.object(
 );
 
 export type WeeklyHours = z.infer<typeof weeklyHoursSchema>;
+
+/**
+ * A week as Settings and the Staff screen send it: all seven days, by name,
+ * so a day left out can't be mistaken for one closed on purpose.
+ */
+export const fullWeekSchema = weeklyHoursSchema.refine(
+  week => DAY_NAMES.every(name => week[name] !== undefined),
+  { message: 'Send all seven days' }
+);
 
 export interface BusinessHoursRow {
   businessId: string;

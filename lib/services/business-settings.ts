@@ -6,9 +6,10 @@ import { type BookingPresetId, bookingPresets } from '@/lib/design/tokens';
 import { prisma } from '@/lib/prisma';
 import { presetOf } from '@/lib/services/business-service';
 import {
+  DAY_NAMES,
   type WeeklyHours,
   businessHoursRows,
-  weeklyHoursSchema,
+  fullWeekSchema,
 } from '@/lib/services/business-hours';
 
 /**
@@ -21,16 +22,6 @@ import {
  * Every function takes a business id the caller has already proved the
  * signed-in person belongs to.
  */
-
-const DAY_NAMES = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const;
 
 export interface SalonSettings {
   id: string;
@@ -163,10 +154,7 @@ export async function updateSettings(
 }
 
 /** A week as Settings sends it: all seven days, by name. */
-export const hoursSchema = weeklyHoursSchema.refine(
-  week => DAY_NAMES.every(name => week[name] !== undefined),
-  { message: 'Send all seven days' }
-);
+export const hoursSchema = fullWeekSchema;
 
 /** Replaces the salon's week, all seven rows at once. */
 export async function saveHours(
