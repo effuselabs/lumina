@@ -5,6 +5,7 @@ import { signInAsOwner } from './support/sign-in';
 import {
   nextOpenDate,
   projectIndex,
+  rosteredOn,
   seededBusiness,
 } from './support/seeded-business';
 
@@ -27,13 +28,12 @@ test.describe.configure({ timeout: 120_000 });
 
 /** A stylist rostered on `date`, a short service they do, and its times. */
 async function setUp(page: Page, date: string, businessId: string) {
-  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
   const link = await prisma.staffService.findFirstOrThrow({
     where: {
       staff: {
         businessId,
         isActive: true,
-        staffAvailability: { some: { dayOfWeek: weekday } },
+        ...rosteredOn(date),
       },
       service: { isActive: true, duration: { lte: 60 } },
     },

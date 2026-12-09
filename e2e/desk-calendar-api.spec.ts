@@ -4,6 +4,7 @@ import { signInAsOwner } from './support/sign-in';
 import {
   nextOpenDate,
   projectIndex,
+  rosteredOn,
   seededBusiness,
 } from './support/seeded-business';
 
@@ -77,9 +78,7 @@ test('moves a visit through the lock, and checks in, cancels and undoes', async 
       staff: {
         businessId: business.id,
         isActive: true,
-        staffAvailability: {
-          some: { dayOfWeek: new Date(`${date}T12:00:00Z`).getUTCDay() },
-        },
+        ...rosteredOn(date),
       },
     },
     orderBy: { staffId: 'asc' },
