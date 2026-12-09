@@ -9,6 +9,7 @@ import { DEMO_OWNER_EMAIL, signInAsOwner } from './support/sign-in';
 import {
   nextOpenDate,
   projectIndex,
+  rosteredOn,
   seededBusiness,
 } from './support/seeded-business';
 
@@ -45,13 +46,7 @@ async function signIn(page: Page, email = DEMO_OWNER_EMAIL) {
  */
 async function deskOnlyVisit(businessId: string, date: string) {
   const stylist = await prisma.staff.findFirstOrThrow({
-    where: {
-      businessId,
-      isActive: true,
-      staffAvailability: {
-        some: { dayOfWeek: new Date(`${date}T12:00:00Z`).getUTCDay() },
-      },
-    },
+    where: { businessId, isActive: true, ...rosteredOn(date) },
     orderBy: { displayName: 'desc' },
     select: { id: true },
   });

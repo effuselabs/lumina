@@ -95,6 +95,21 @@ export async function nextOpenDate(
 }
 
 /**
+ * The part of a Prisma `staff` filter that keeps stylists rostered on `date`
+ * ("2026-12-21"). The seed gives each stylist their own weekdays, so a spec
+ * that picks a fixed stylist and then a date fails every week on the day
+ * that stylist has off. That happened three times before this existed: pick
+ * the date first, then a stylist with this.
+ */
+export function rosteredOn(date: string) {
+  return {
+    staffAvailability: {
+      some: { dayOfWeek: new Date(`${date}T12:00:00Z`).getUTCDay() },
+    },
+  };
+}
+
+/**
  * A service a client could actually book on the given weekday.
  *
  * Two filters, and the second is the one that was missing. The seed
