@@ -21,8 +21,9 @@ describe('the theme a page opens in', () => {
     expect(initialTheme('/booking/abc', null, false)).toBe('dark');
   });
 
-  it('keeps the home page light', () => {
-    expect(initialTheme('/', 'dark', true)).toBe('light');
+  it('opens the home page dark, like the app, until someone picks light (#210)', () => {
+    expect(initialTheme('/', null, false)).toBe('dark');
+    expect(initialTheme('/', 'light', true)).toBe('light');
   });
 
   it('applies the same rule before the first paint', () => {
@@ -50,6 +51,6 @@ describe('the theme a page opens in', () => {
 
     expect(run('/dashboard/salon', null, false)).toEqual(['dark']);
     expect(run('/book/abc', 'dark', false)).toEqual(['light']);
-    expect(run('/', null, true)).toEqual(['light']);
+    expect(run('/', null, false)).toEqual(['dark']);
   });
 });

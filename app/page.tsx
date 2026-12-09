@@ -1,769 +1,274 @@
 import { FirstLight } from '@/components/brand/first-light';
-import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { DayPreview } from '@/components/home/day-preview';
+import { ThemeSwitch } from '@/components/home/theme-switch';
+import { TicketPreview } from '@/components/home/ticket-preview';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { Grid, GridItem } from '@/components/ui/grid';
-import {
-  ArrowRight,
-  Calendar,
-  CalendarCheck,
-  Check,
-  Clock,
-  Shield,
-  Sparkles,
-  Star,
-  TrendingUp,
-  Users,
-  Zap,
-} from 'lucide-react';
+import { bookingPresets } from '@/lib/design/tokens';
 import Link from 'next/link';
+import { displayFontVariable } from './fonts/display';
 
-export default async function HomePage() {
-  // TEMPORARILY DISABLED FOR TESTING
-  // If user is authenticated, check if they have a business
-  // if (session?.user?.id) {
-  //   console.log('Root page - checking businesses for user:', session.user.id); // Debug log
+const SOURCE = 'https://github.com/effuselabs/lumina';
 
-  //   const userBusinesses = await prisma.businessUser.findMany({
-  //     where: {
-  //       userId: session.user.id,
-  //     },
-  //     include: {
-  //       business: {
-  //         select: {
-  //           id: true,
-  //           name: true,
-  //         },
-  //       },
-  //     },
-  //   });
+/** The eight booking-page colours, Champagne first, for the example ticket. */
+const PRESETS = Object.entries(bookingPresets).map(([id, preset]) => ({
+  id,
+  name: preset.name,
+  light: preset.light,
+  dark: preset.dark,
+}));
+const PLAN = `${SOURCE}/blob/main/docs/PLAN.md`;
 
-  //   console.log('Root page - found businesses:', userBusinesses.length); // Debug log
+/** What the calendar does, said the way a salon would ask about it. */
+const AT_THE_SALON = [
+  {
+    term: 'A column for each stylist',
+    detail:
+      'Their hours drawn, the time they’re off shaded, and every visit in its service’s colour.',
+  },
+  {
+    term: 'Moves that can’t double-book',
+    detail:
+      'Drag a visit to another time or stylist. If they’re taken, it goes back and says why; if not, Undo is right there.',
+  },
+  {
+    term: 'Check-in at the desk',
+    detail:
+      'From the calendar or from Today, so everyone can see who has arrived.',
+  },
+  {
+    term: 'Phone-ins in one sheet',
+    detail:
+      'Client, service, stylist and time on one screen, without leaving the calendar. ⌘K finds any client.',
+  },
+  {
+    term: 'A day of their own for stylists',
+    detail:
+      'My day shows a stylist their clients, their gaps and their new bookings. The salon’s takings stay with the owner unless they share them.',
+  },
+];
 
-  //   if (userBusinesses.length > 0) {
-  //     // User has a business, redirect to dashboard
-  //     console.log('Root page - redirecting to dashboard'); // Debug log
-  //     redirect('/dashboard');
-  //   } else {
-  //     // User doesn't have a business, redirect to onboarding
-  //     console.log('Root page - redirecting to onboarding'); // Debug log
-  //     redirect('/onboarding');
-  //   }
-  // }
+const WORKING = [
+  'A booking page for each salon, offering only times that are free',
+  'The calendar: moves, check-in, cancel and Undo',
+  'Booking at the desk, and ⌘K',
+  'Today for owners, My day for stylists',
+  'Each salon’s data kept apart from every other’s',
+];
+
+const NOT_YET = [
+  'Emails to clients and staff aren’t delivered yet',
+  'Settings for hours, the booking link, the logo and the page’s colour are being rebuilt',
+  'Paid managed hosting is planned, not offered',
+];
+
+/**
+ * The home page (#210): one booking seen from both sides. The ticket the
+ * client gets is the centrepiece, the same visit sits on the stylist's
+ * column below it, and the page says plainly what works and what doesn't
+ * yet. Every claim on it is true of the code in this repository.
+ */
+export default function HomePage() {
   return (
-    <div className="page-bg-gradient min-h-screen">
-      {/* Enhanced Navigation Header */}
-      <header className="nav-enhanced relative z-10">
-        <div className="container mx-auto px-4 lg:px-6">
-          <nav
-            className="flex items-center justify-between py-4 lg:py-6"
-            aria-label="Main navigation"
+    <div
+      data-home
+      className={`bg-canvas text-ink min-h-screen ${displayFontVariable} [--font-display:var(--font-fraunces),Georgia,serif]`}
+    >
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
+        <Link
+          href="/"
+          className="focus-visible:outline-focus flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4"
+        >
+          <FirstLight size={28} />
+          <span className="text-ink-strong text-lg font-semibold tracking-tight">
+            Lumina
+          </span>
+        </Link>
+        {/* Sign in at every width: an owner on a phone needs it too (#209). */}
+        <nav aria-label="Account" className="flex items-center gap-1 sm:gap-2">
+          <Link
+            href="/auth/signin"
+            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
           >
-            {/* Enhanced Logo */}
-            <div className="flex items-center gap-3">
-              <FirstLight size={44} />
-              <div className="flex flex-col">
-                <span className="text-ink-brand text-xl font-bold tracking-tight">
-                  Lumina
-                </span>
-                <span className="hidden text-xs font-medium sm:inline">
-                  Salon Management
-                </span>
-              </div>
-            </div>
+            Sign in
+          </Link>
+          <Link
+            href="/auth/signup"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            Get started
+          </Link>
+          <ThemeSwitch />
+        </nav>
+      </header>
 
-            {/* Sign in and sign up, at every width: an owner on a phone
-                needs Sign in as much as anyone (#209). */}
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <section
+        aria-labelledby="home-title"
+        className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-14 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-16 lg:pb-28"
+      >
+        <div className="max-w-xl">
+          <h1
+            id="home-title"
+            className="text-ink-strong text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-[3.5rem] lg:text-[4rem]"
+          >
+            A client books. It lands in your stylist’s column.
+          </h1>
+          <p className="text-ink-soft mt-7 max-w-[36rem] text-lg leading-8">
+            Lumina is booking, calendar and front-desk software for salons and
+            barbershops. Clients book on your salon’s own page, from the times
+            that are really free. The visit appears under the stylist they
+            chose, and the desk checks them in when they walk through the door.
+          </p>
+          <p className="text-ink-soft mt-4 max-w-[36rem] leading-7">
+            It’s open source, free to run yourself under the AGPL, and still in
+            pre-release.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <Link
+              href="/auth/signup"
+              className={buttonVariants({ size: 'lg' })}
+            >
+              Get started
+            </Link>
+            <a
+              href={SOURCE}
+              className={buttonVariants({ variant: 'outline', size: 'lg' })}
+            >
+              Read the source
+            </a>
+          </div>
+        </div>
+        <TicketPreview presets={PRESETS} />
+      </section>
+
+      <section aria-labelledby="at-the-salon" className="border-line border-t">
+        <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-28">
+          <div className="lg:col-start-2">
+            <h2
+              id="at-the-salon"
+              className="text-ink-strong text-3xl leading-tight font-semibold tracking-[-0.02em] text-balance"
+            >
+              The same booking, at the salon
+            </h2>
+            <p className="text-ink-soft mt-4 max-w-[34rem] leading-7">
+              Ana’s balayage is on Mika’s column at 2 PM, and she has just been
+              checked in. The gold line is now.
+            </p>
+          </div>
+          {/* Beside the list on wide screens, and held in view while it
+              scrolls; between the introduction and the list on a phone. */}
+          <div className="lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+            <DayPreview />
+          </div>
+          <dl className="space-y-6 lg:col-start-2">
+            {AT_THE_SALON.map(({ term, detail }) => (
+              <div key={term}>
+                <dt className="text-ink-strong font-semibold">{term}</dt>
+                <dd className="text-ink-soft mt-1 max-w-[34rem] leading-7">
+                  {detail}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="where-it-stands"
+        className="border-line border-t"
+      >
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+          <h2
+            id="where-it-stands"
+            className="text-ink-strong text-3xl leading-tight font-semibold tracking-[-0.02em]"
+          >
+            Where it stands
+          </h2>
+          <p className="text-ink-soft mt-4 max-w-[40rem] leading-7">
+            Lumina is in pre-release and not ready for a salon’s real clients
+            yet. It is ready to read, to run on your own machine, and to
+            contribute to.{' '}
+            <a
+              href={PLAN}
+              className="text-ink-strong underline underline-offset-4"
+            >
+              The plan
+            </a>{' '}
+            says what’s being built next, and why.
+          </p>
+          <div className="mt-10 grid gap-10 sm:grid-cols-2">
+            <div>
+              <h3 className="text-ink-strong font-semibold">Working now</h3>
+              <ul className="mt-3 space-y-2">
+                {WORKING.map(item => (
+                  <li key={item} className="text-ink-soft flex gap-3 leading-7">
+                    <span
+                      aria-hidden="true"
+                      className="bg-ink-success mt-3 size-1.5 shrink-0 rounded-full"
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="text-ink-strong font-semibold">Not yet</h3>
+              <ul className="mt-3 space-y-2">
+                {NOT_YET.map(item => (
+                  <li key={item} className="text-ink-soft flex gap-3 leading-7">
+                    <span
+                      aria-hidden="true"
+                      className="border-ink-muted mt-2.5 size-2 shrink-0 rounded-full border"
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-line border-t">
+        <div className="text-ink-soft mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p className="flex items-center gap-2">
+            <FirstLight size={18} />
+            <span>
+              Lumina, by{' '}
+              <a
+                href="https://effuse.io"
+                className="text-ink-strong underline underline-offset-4"
+              >
+                Effuse Labs
+              </a>
+              . Licensed under the AGPL.
+            </span>
+          </p>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            <li>
+              <a
+                href={SOURCE}
+                className="hover:text-ink-strong underline-offset-4 hover:underline"
+              >
+                Source
+              </a>
+            </li>
+            <li>
+              <Link
+                href="/design-system"
+                className="hover:text-ink-strong underline-offset-4 hover:underline"
+              >
+                Design system
+              </Link>
+            </li>
+            <li>
               <Link
                 href="/auth/signin"
-                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                className="hover:text-ink-strong underline-offset-4 hover:underline"
               >
                 Sign in
               </Link>
-              <Link
-                href="/auth/signup"
-                className={buttonVariants({ variant: 'primary', size: 'sm' })}
-              >
-                Get started
-              </Link>
-            </div>
-          </nav>
-        </div>
-      </header>
-      {/* Enhanced Hero Section */}
-      <section
-        className="relative overflow-hidden py-20 lg:py-32"
-        aria-labelledby="hero-title"
-      >
-        {/* Enhanced Background */}
-        <div className="hero-bg-gradient absolute inset-0" aria-hidden="true" />
-        <div className="hero-radial-bg absolute inset-0" aria-hidden="true" />
-
-        <div className="relative container mx-auto px-4 lg:px-6">
-          <div className="mx-auto max-w-5xl text-center">
-            {/* Enhanced Brand Badge */}
-            <Badge
-              variant="secondary"
-              className="badge-lumina-gold mb-8 px-4 py-2 text-sm font-semibold shadow-xs"
-            >
-              <Sparkles className="mr-2 h-4 w-4" />
-              AI-Powered Business Management Platform
-            </Badge>
-
-            {/* Enhanced Hero Title */}
-            <div className="animate-delay-100 mb-8">
-              <h1
-                id="hero-title"
-                className="text-ink-brand mb-4 text-5xl font-bold tracking-tight lg:text-7xl"
-              >
-                Lumina
-              </h1>
-              <p className="text-gradient-lumina text-2xl font-semibold tracking-tight lg:text-4xl">
-                Intelligent Software for Salon Success
-              </p>
-            </div>
-
-            {/* Enhanced Hero Description */}
-            <p className="animate-delay-200 mx-auto mb-12 max-w-3xl text-lg leading-relaxed lg:text-xl">
-              Transform your salon or barbershop with our AI-powered platform.
-              Streamline appointments, delight clients, and boost revenue while
-              you focus on what you love most—creating beautiful experiences.
-            </p>
-
-            {/* Enhanced CTA Section */}
-            <div className="animate-delay-300 mb-16">
-              <div
-                className="mb-8 flex flex-col items-center justify-center gap-4 sm:flex-row"
-                role="group"
-                aria-label="Get started actions"
-              >
-                <Link
-                  href="/auth/signup"
-                  aria-describedby="signup-description"
-                  className={buttonVariants({
-                    size: 'lg',
-                    className: 'min-w-56',
-                  })}
-                >
-                  Start Free Trial
-                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                </Link>
-              </div>
-
-              {/* Enhanced Social Proof */}
-              <div className="flex flex-wrap items-center justify-center gap-6 text-sm lg:gap-8">
-                <div className="flex items-center gap-2">
-                  <div className="check-success-bg flex h-5 w-5 items-center justify-center rounded-full">
-                    <Check className="text-semantic-success h-3 w-3" />
-                  </div>
-                  <span className="font-medium">14-day free trial</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                    <Shield className="text-success h-3 w-3" />
-                  </div>
-                  <span className="font-medium">No setup fees</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                    <Star className="text-success h-3 w-3" />
-                  </div>
-                  <span className="font-medium">Cancel anytime</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Hidden descriptions for screen readers */}
-            <div className="sr-only">
-              <p id="signup-description">
-                Start your 14-day free trial with full access to all features
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Value Proposition Section */}
-      <section className="section-py-md section-bg-soft-peach">
-        <div className="container mx-auto px-4 lg:px-6">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
-            <div>
-              <h2 className="text-ink-brand mb-6 text-3xl font-bold tracking-tight lg:text-4xl">
-                Stop managing your business. Start building your passion.
-              </h2>
-              <p className="mb-8 text-lg leading-relaxed">
-                Lumina handles the administrative burden so you can focus on
-                what you love most—creating beautiful experiences for your
-                clients.
-              </p>
-              <ul className="space-y-4">
-                <li className="flex items-center gap-3">
-                  <div className="bg-success-subtle flex h-6 w-6 items-center justify-center rounded-full">
-                    <CalendarCheck className="text-success h-4 w-4" />
-                  </div>
-                  <span className="font-medium">
-                    Clients book online, from your own booking page
-                  </span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <div className="bg-info-subtle flex h-6 w-6 items-center justify-center rounded-full">
-                    <Clock className="text-info h-4 w-4" />
-                  </div>
-                  <span className="font-medium">
-                    Only times your staff are really free are offered
-                  </span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <div className="bg-warning-subtle flex h-6 w-6 items-center justify-center rounded-full">
-                    <Calendar className="text-warning h-4 w-4" />
-                  </div>
-                  <span className="font-medium">
-                    Every booking lands on your calendar, in your salon&apos;s
-                    time
-                  </span>
-                </li>
-              </ul>
-            </div>
-            <div className="relative">
-              <div className="bg-lumina-section border-lumina-gold-subtle flex aspect-video items-center justify-center rounded-2xl border-2">
-                <div className="text-center">
-                  <Sparkles className="text-lumina-coral mx-auto mb-4 h-16 w-16" />
-                  <p className="font-medium">Product Preview Coming Soon</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section className="section-py-lg section-bg-clarity-blue">
-        <div className="container mx-auto px-4 lg:px-6">
-          <div className="mb-16 text-center">
-            <Badge variant="secondary" className="badge-lumina-gold mb-6">
-              <Zap className="mr-2 h-4 w-4" />
-              Simple Process
-            </Badge>
-            <h2 className="text-ink-brand mb-6 text-3xl font-bold tracking-tight lg:text-4xl">
-              Get started in minutes, not months
-            </h2>
-            <p className="mx-auto max-w-2xl text-lg">
-              Our streamlined onboarding gets your salon up and running quickly
-            </p>
-          </div>
-          <div className="grid gap-8 md:grid-cols-3">
-            <div className="text-center">
-              <div className="bg-lumina-radiant mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full shadow-lg">
-                <span className="text-xl font-bold text-white">1</span>
-              </div>
-              <h3 className="text-ink-brand mb-4 text-xl font-semibold">
-                Sign Up & Setup
-              </h3>
-              <p>
-                Create your account and customize your salon profile in under 5
-                minutes.
-              </p>
-            </div>
-            <div className="text-center">
-              <div className="bg-lumina-radiant mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full shadow-lg">
-                <span className="text-xl font-bold text-white">2</span>
-              </div>
-              <h3 className="text-ink-brand mb-4 text-xl font-semibold">
-                Import Your Data
-              </h3>
-              <p>
-                Easily migrate your existing client data and service
-                information.
-              </p>
-            </div>
-            <div className="text-center">
-              <div className="bg-lumina-radiant mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full shadow-lg">
-                <span className="text-xl font-bold text-white">3</span>
-              </div>
-              <h3 className="text-ink-brand mb-4 text-xl font-semibold">
-                Start Growing
-              </h3>
-              <p>
-                Begin accepting bookings and watch your business thrive with AI
-                insights.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Enhanced Features Section */}
-      <section
-        className="section-bg-white section-py-xl"
-        aria-labelledby="features-title"
-      >
-        <div className="container mx-auto px-4 lg:px-6">
-          <div className="mb-20 text-center">
-            <Badge variant="secondary" className="badge-lumina-coral mb-6">
-              <TrendingUp className="mr-2 h-4 w-4" />
-              Powerful Features
-            </Badge>
-            <h2
-              id="features-title"
-              className="text-ink-brand mb-6 text-4xl font-bold tracking-tight lg:text-5xl"
-            >
-              Everything you need to grow your business
-            </h2>
-            <p className="mx-auto max-w-3xl text-lg leading-relaxed lg:text-xl">
-              Comprehensive tools designed specifically for salon and barbershop
-              owners who want to focus on their craft, not paperwork.
-            </p>
-          </div>
-
-          {/* Enhanced Feature Cards Grid */}
-          <Grid variant="cards" gap="lg" className="mb-20">
-            <GridItem>
-              <Card
-                className="feature-card group h-full border-2 transition-all duration-300 hover:-translate-y-1"
-                role="article"
-                aria-labelledby="booking-title"
-              >
-                <CardHeader className="pb-4">
-                  <div
-                    className="feature-icon-bg mb-6 flex h-14 w-14 items-center justify-center rounded-xl transition-all duration-300"
-                    aria-hidden="true"
-                  >
-                    <Calendar className="text-lumina-coral h-7 w-7" />
-                  </div>
-                  <CardTitle
-                    id="booking-title"
-                    className="text-ink-brand mb-3 text-xl font-bold"
-                  >
-                    Smart Booking System
-                  </CardTitle>
-                  <CardDescription className="text-base leading-relaxed">
-                    Real-time availability, automated confirmations, and
-                    seamless client experience with intelligent scheduling that
-                    works 24/7.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-3 text-sm">
-                    <li className="flex items-center gap-3">
-                      <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                        <Check className="text-success h-3 w-3" />
-                      </div>
-                      <span className="font-medium">Online booking widget</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                        <Check className="text-success h-3 w-3" />
-                      </div>
-                      <span className="font-medium">Automated reminders</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                        <Check className="text-success h-3 w-3" />
-                      </div>
-                      <span className="font-medium">
-                        Calendar synchronization
-                      </span>
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </GridItem>
-
-            <GridItem>
-              <Card
-                className="feature-card group h-full border-2 transition-all duration-300 hover:-translate-y-1"
-                role="article"
-                aria-labelledby="client-title"
-              >
-                <CardHeader className="pb-4">
-                  <div
-                    className="feature-icon-bg mb-6 flex h-14 w-14 items-center justify-center rounded-xl transition-all duration-300"
-                    aria-hidden="true"
-                  >
-                    <Users className="text-lumina-coral h-7 w-7" />
-                  </div>
-                  <CardTitle
-                    id="client-title"
-                    className="text-ink-brand mb-3 text-xl font-bold"
-                  >
-                    Client Management
-                  </CardTitle>
-                  <CardDescription className="text-base leading-relaxed">
-                    Comprehensive CRM with history, preferences, and automated
-                    communications to build lasting relationships with every
-                    client.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-3 text-sm">
-                    <li className="flex items-center gap-3">
-                      <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                        <Check className="text-success h-3 w-3" />
-                      </div>
-                      <span className="font-medium">
-                        Client profiles & history
-                      </span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                        <Check className="text-success h-3 w-3" />
-                      </div>
-                      <span className="font-medium">Preference tracking</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                        <Check className="text-success h-3 w-3" />
-                      </div>
-                      <span className="font-medium">Automated follow-ups</span>
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </GridItem>
-
-            <GridItem>
-              <Card
-                className="feature-card group h-full border-2 transition-all duration-300 hover:-translate-y-1"
-                role="article"
-                aria-labelledby="insights-title"
-              >
-                <CardHeader className="pb-4">
-                  <div
-                    className="feature-icon-bg mb-6 flex h-14 w-14 items-center justify-center rounded-xl transition-all duration-300"
-                    aria-hidden="true"
-                  >
-                    <TrendingUp className="text-lumina-coral h-7 w-7" />
-                  </div>
-                  <CardTitle
-                    id="insights-title"
-                    className="text-ink-brand mb-3 text-xl font-bold"
-                  >
-                    AI-Powered Insights
-                  </CardTitle>
-                  <CardDescription className="text-base leading-relaxed">
-                    Intelligent analytics that reveal opportunities and optimize
-                    your revenue with actionable recommendations powered by AI.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-3 text-sm">
-                    <li className="flex items-center gap-3">
-                      <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                        <Check className="text-success h-3 w-3" />
-                      </div>
-                      <span className="font-medium">Revenue optimization</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                        <Check className="text-success h-3 w-3" />
-                      </div>
-                      <span className="font-medium">Performance analytics</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="bg-success/20 flex h-5 w-5 items-center justify-center rounded-full">
-                        <Check className="text-success h-3 w-3" />
-                      </div>
-                      <span className="font-medium">Predictive insights</span>
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </GridItem>
-          </Grid>
-        </div>
-      </section>
-
-      {/* Pricing Preview Section */}
-      <section className="section-py-lg section-bg-lavender-mist">
-        <div className="container mx-auto px-4 lg:px-6">
-          <div className="mb-16 text-center">
-            <Badge variant="secondary" className="badge-lumina-coral mb-6">
-              <TrendingUp className="mr-2 h-4 w-4" />
-              Simple Pricing
-            </Badge>
-            <h2 className="text-ink-brand mb-6 text-3xl font-bold tracking-tight lg:text-4xl">
-              Simple, transparent pricing
-            </h2>
-            <p className="mx-auto max-w-2xl text-lg">
-              Start free during our development phase, scale as you grow
-            </p>
-          </div>
-
-          <div className="mx-auto max-w-md">
-            <Card className="border-lumina-gold-subtle bg-surface-translucent border-2 p-8 text-center shadow-xl">
-              <div className="mb-6">
-                <div className="bg-lumina-radiant mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full shadow-lg">
-                  <Sparkles className="h-8 w-8 text-white" />
-                </div>
-                <h3 className="text-ink-brand mb-2 text-2xl font-bold">
-                  Early Access
-                </h3>
-                <p>Perfect for getting started</p>
-              </div>
-
-              <div className="mb-6">
-                <div className="text-gradient-lumina mb-2 text-5xl font-bold">
-                  Free
-                </div>
-                <p>During development phase</p>
-              </div>
-
-              <ul className="mb-8 space-y-3 text-left">
-                <li className="flex items-center gap-3">
-                  <Check className="text-success h-5 w-5 shrink-0" />
-                  <span className="text-sm">Full platform access</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Check className="text-success h-5 w-5 shrink-0" />
-                  <span className="text-sm">Priority support</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Check className="text-success h-5 w-5 shrink-0" />
-                  <span className="text-sm">Shape the product roadmap</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Check className="text-success h-5 w-5 shrink-0" />
-                  <span className="text-sm">Grandfathered pricing</span>
-                </li>
-              </ul>
-
-              <Link
-                href="/auth/signup"
-                className={buttonVariants({ size: 'lg', className: 'w-full' })}
-              >
-                Join Early Access
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-
-              <p className="mt-4 text-xs">
-                No credit card required • Cancel anytime
-              </p>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* Enhanced Development Status */}
-      <section className="section-py-lg section-bg-gradient-coral">
-        <div className="container mx-auto px-4 lg:px-6">
-          <Card className="border-lumina-gold-subtle bg-surface-translucent mx-auto max-w-3xl border-2 text-center shadow-xl backdrop-blur-md transition-all duration-300 hover:shadow-2xl">
-            <CardHeader className="pb-6">
-              <div className="animate-lumina-pulse-subtle bg-lumina-radiant mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-2xl shadow-lg">
-                <Sparkles className="h-10 w-10 text-white" />
-              </div>
-              <Badge
-                variant="secondary"
-                className="badge-lumina-coral mx-auto mb-4"
-              >
-                <Zap className="mr-2 h-4 w-4" />
-                Early Access Available
-              </Badge>
-              <CardTitle className="text-ink-brand mb-4 text-2xl font-bold lg:text-3xl">
-                🎯 Be Part of Something Revolutionary
-              </CardTitle>
-              <CardDescription className="text-lg leading-relaxed lg:text-xl">
-                Join forward-thinking salon owners who are shaping the future of
-                beauty business management. Get exclusive early access, priority
-                support, and help us build the perfect platform for your needs.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="mb-6 flex flex-col justify-center gap-4 sm:flex-row">
-                <Link
-                  href="/auth/signup"
-                  className={buttonVariants({ size: 'lg' })}
-                >
-                  Join Early Access
-                </Link>
-              </div>
-
-              {/* Progress Indicators */}
-              <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-                <div className="progress-success flex flex-col items-center gap-2 rounded-lg p-3">
-                  <div className="progress-success-icon flex h-8 w-8 items-center justify-center rounded-full">
-                    <Check className="text-semantic-success h-4 w-4" />
-                  </div>
-                  <span className="text-semantic-success font-medium">
-                    Core Platform
-                  </span>
-                  <span className="text-xs">Ready</span>
-                </div>
-                <div className="progress-warning flex flex-col items-center gap-2 rounded-lg p-3">
-                  <div className="progress-warning-icon flex h-8 w-8 items-center justify-center rounded-full">
-                    <Zap className="text-semantic-warning h-4 w-4" />
-                  </div>
-                  <span className="text-semantic-warning font-medium">
-                    Booking System
-                  </span>
-                  <span className="text-xs">In Progress</span>
-                </div>
-                <div className="progress-info flex flex-col items-center gap-2 rounded-lg p-3">
-                  <div className="progress-info-icon flex h-8 w-8 items-center justify-center rounded-full">
-                    <Star className="text-semantic-info h-4 w-4" />
-                  </div>
-                  <span className="text-semantic-info font-medium">
-                    AI Features
-                  </span>
-                  <span className="text-xs">Coming Soon</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      {/* FAQ Section */}
-      <section className="section-py-lg section-bg-sage-green">
-        <div className="container mx-auto px-4 lg:px-6">
-          <div className="mb-16 text-center">
-            <Badge variant="secondary" className="badge-lumina-gold mb-6">
-              <Shield className="mr-2 h-4 w-4" />
-              Frequently Asked
-            </Badge>
-            <h2 className="text-ink-brand mb-6 text-3xl font-bold tracking-tight lg:text-4xl">
-              Questions & Answers
-            </h2>
-            <p className="mx-auto max-w-2xl text-lg">
-              Everything you need to know about Lumina and our early access
-              program
-            </p>
-          </div>
-
-          <div className="mx-auto max-w-3xl space-y-6">
-            <Card className="p-6">
-              <h3 className="text-ink-brand mb-3 text-lg font-semibold">
-                Is Lumina really free during early access?
-              </h3>
-              <p>
-                Yes! Early access is completely free with no hidden costs.
-                You&apos;ll get full platform access and help shape our
-                development roadmap. Early access users will also receive
-                grandfathered pricing when we launch.
-              </p>
-            </Card>
-
-            <Card className="p-6">
-              <h3 className="text-ink-brand mb-3 text-lg font-semibold">
-                How do I migrate my existing client data?
-              </h3>
-              <p>
-                Our onboarding team will help you import your existing client
-                data, appointment history, and service information. We support
-                imports from most major salon management systems and
-                spreadsheets.
-              </p>
-            </Card>
-
-            <Card className="p-6">
-              <h3 className="text-ink-brand mb-3 text-lg font-semibold">
-                What happens when Lumina officially launches?
-              </h3>
-              <p>
-                Early access users will automatically transition to our launch
-                version with special grandfathered pricing. You&apos;ll keep all
-                your data and settings, plus get priority access to new
-                features.
-              </p>
-            </Card>
-
-            <Card className="p-6">
-              <h3 className="text-ink-brand mb-3 text-lg font-semibold">
-                Do you offer training and support?
-              </h3>
-              <p>
-                Absolutely! Early access users get priority support,
-                personalized onboarding, and direct access to our development
-                team. We&apos;re here to ensure your success every step of the
-                way.
-              </p>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* Enhanced Footer */}
-      <footer className="bg-deep-teal py-16 text-white">
-        <div className="container mx-auto px-4 lg:px-6">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-12">
-            {/* Enhanced Brand Section */}
-            <div className="lg:col-span-2">
-              <div className="mb-6 flex items-center gap-3">
-                <FirstLight size={44} className="text-white" />
-                <div>
-                  <span className="text-2xl font-bold">Lumina</span>
-                  <div className="footer-text-secondary text-sm font-medium">
-                    Salon Management Platform
-                  </div>
-                </div>
-              </div>
-              <p className="footer-text-muted mb-6 max-w-md text-lg leading-relaxed">
-                AI-powered business management platform designed specifically
-                for salons and barbershops. Focus on your craft, not paperwork.
-              </p>
-
-              {/* CTA in Footer */}
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Link href="/auth/signup" className={buttonVariants()}>
-                  Start Free Trial
-                </Link>
-              </div>
-            </div>
-
-            {/* Product Links */}
-            <div>
-              <h4 className="mb-6 text-lg font-semibold">Product</h4>
-              <ul className="footer-text-muted space-y-3">
-                <li>
-                  <Link href="/design-system" className="footer-link">
-                    Design System
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Enhanced Footer Bottom */}
-          <div className="footer-border mt-12 border-t pt-8">
-            <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-              <div className="footer-text-subtle text-center md:text-left">
-                <p>&copy; 2024 Lumina. All rights reserved.</p>
-                <p className="mt-1 text-sm">
-                  Created by{' '}
-                  <Link
-                    href="https://effuse.io"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="footer-link font-medium"
-                  >
-                    Effuse Labs
-                  </Link>
-                </p>
-              </div>
-
-              {/* Social Links Placeholder */}
-              <div className="flex items-center gap-4">
-                <span className="footer-text-subtle text-sm">Follow us:</span>
-                <div className="flex gap-2">
-                  <div className="btn-social flex h-8 w-8 items-center justify-center rounded-full">
-                    <span className="text-xs">𝕏</span>
-                  </div>
-                  <div className="btn-social flex h-8 w-8 items-center justify-center rounded-full">
-                    <span className="text-xs">in</span>
-                  </div>
-                  <div className="btn-social flex h-8 w-8 items-center justify-center rounded-full">
-                    <span className="text-xs">ig</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+            </li>
+          </ul>
         </div>
       </footer>
     </div>

@@ -7,19 +7,17 @@ import { initialThemeScript } from '@/lib/theme/initial-theme-script';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Lumina - Intelligent Software for Small Business Growth',
+    default: 'Lumina: booking and the front desk for salons and barbershops',
     template: '%s | Lumina',
   },
   description:
-    'AI-powered business management platform for salons and barbershops. Streamline booking, client management, and financials with intelligent insights.',
+    'Open-source booking, calendar and front-desk software for salons and barbershops, free to run yourself. In pre-release.',
   keywords: [
     'salon management',
     'barbershop software',
     'booking system',
     'client management',
-    'POS system',
-    'business analytics',
-    'AI insights',
+    'open source',
   ],
   authors: [{ name: 'Effuse Labs' }],
   creator: 'Effuse Labs',
@@ -31,17 +29,16 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-    title: 'Lumina - Intelligent Software for Small Business Growth',
+    title: 'Lumina: booking and the front desk for salons and barbershops',
     description:
-      'AI-powered business management platform for salons and barbershops.',
+      'Open-source booking, calendar and front-desk software for salons and barbershops, free to run yourself. In pre-release.',
     siteName: 'Lumina',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Lumina - Intelligent Software for Small Business Growth',
+    title: 'Lumina: booking and the front desk for salons and barbershops',
     description:
-      'AI-powered business management platform for salons and barbershops.',
-    creator: '@effuselabs',
+      'Open-source booking, calendar and front-desk software for salons and barbershops, free to run yourself. In pre-release.',
   },
   robots: {
     index: true,
