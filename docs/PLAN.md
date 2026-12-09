@@ -91,7 +91,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 5e**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 5f**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -101,10 +101,42 @@ launch).
 
 ## Now, next, and waiting
 
-**Next — stage 5e, settings** ([#162](https://github.com/effuselabs/lumina/issues/162)):
-hours, the booking link, the logo and the booking page's colour, the brand
-try-on, and the switch that shares the day's takings with stylists
-(`Business.showTakingsToStaff`, added in 5d and off until then).
+**Next — stage 5f, shared devices** ([#163](https://github.com/effuselabs/lumina/issues/163)):
+front-desk privacy on a device marked shared at sign-in (P6).
+
+**Before it, stage 5e, settings** ([#162](https://github.com/effuselabs/lumina/issues/162)),
+in two pull requests, plumbing first. The first stored what Settings
+changes where the rest of Lumina reads it, behind tenant-scoped routes under
+`/api/businesses/[businessId]/settings` for owners and managers: the week
+into `BusinessHours`; the booking page's colour into
+`PublicBookingConfig.brandPreset`; online booking into both the page's config
+row and the booking engine's columns, which had to agree; and
+`showTakingsToStaff`, which only the owner may change (P8). A logo upload is
+decoded and drawn again by `sharp` as a fresh PNG (no metadata, at most 512px,
+SVG refused, since an SVG can ask the server to fetch), kept in a new
+`business_logos` table so it survives a redeploy without object storage, and
+served publicly at `/book/[businessId]/logo` behind a content-hash version.
+A see-through logo gets the plate it needs: dark marks keep a light plate in
+both themes, light marks a dark one (`lib/branding/logo-plate.ts`). Emails
+now resolve a stored logo path to a full URL. The second is the page
+(`components/settings/`): the booking link to copy, share or open and the
+switch that takes it offline; the eight colours as swatches showing each
+theme's band; the logo; opening hours, saved together; and the takings
+switch. Beside it on a wide screen, below it on a phone, the brand try-on
+draws the top of `/book` on two phones, one light and one dark, at a phone's
+real width scaled down, redrawn as a colour or logo is chosen. Found on the
+way: a stylist's own working hours can't be changed anywhere once set, so a
+newly opened day shows the salon open with no times; Settings says so beside
+the hours, and the fix belongs with the Staff screen in 5g
+([#232](https://github.com/effuselabs/lumina/issues/232)). With it goes what
+the link looks like away from Lumina: the card it unfurls into when shared
+(`app/book/[businessId]/opengraph-image.tsx`, the salon's band, logo and
+name, never Lumina's), and a printable counter card with the link as a QR
+code (`qrcode`, drawn on the server, approved 2026-10-26). The dashboard's
+131 KB budget holds with the new Settings entry in its menus. `e2e/settings.spec.ts`
+opens a day and sees `/book` follow, paints a colour, uploads a logo and
+checks its plate on a dark phone, shares the takings with a stylist and back,
+prints the counter card, and runs axe in both themes.
 
 **Before it, stage 5h, the home page** ([#210](https://github.com/effuselabs/lumina/issues/210)),
 in one pull request: one booking seen from both sides. The ticket a client
@@ -407,7 +439,7 @@ goes before paint.
 | 5c — Calendar ✓       | [#160](https://github.com/effuselabs/lumina/issues/160)                                                          | Day view, appointment panel, check-in, drag to move                 |
 | 5d — Today, My day ✓  | [#161](https://github.com/effuselabs/lumina/issues/161)                                                          | The new overview; stylists' own day; real notifications             |
 | 5h — Home page ✓      | [#210](https://github.com/effuselabs/lumina/issues/210)                                                          | Runs after 5d: the real booking ticket on it, only true claims      |
-| 5e — Settings         | [#162](https://github.com/effuselabs/lumina/issues/162)                                                          | Hours, booking link, logo and preset, the brand try-on              |
+| 5e — Settings ✓       | [#162](https://github.com/effuselabs/lumina/issues/162)                                                          | Hours, booking link, logo and preset, the brand try-on              |
 | 5f — Shared devices   | [#163](https://github.com/effuselabs/lumina/issues/163)                                                          | Front-desk privacy                                                  |
 | 5g — Everything else  | [#164](https://github.com/effuselabs/lumina/issues/164)                                                          | Clients, staff, services, onboarding, sign-in                       |
 

@@ -36,6 +36,7 @@ export function LookSection({
   onPreset,
   logo,
   onLogo,
+  onSaved,
 }: {
   businessId: string;
   businessName: string;
@@ -44,6 +45,8 @@ export function LookSection({
   onPreset: (id: BookingPresetId) => void;
   logo: Logo;
   onLogo: (logo: Logo) => void;
+  /** After any change here is stored. */
+  onSaved: () => void;
 }) {
   const { state, run } = useSave();
   const file = useRef<HTMLInputElement>(null);
@@ -58,12 +61,15 @@ export function LookSection({
     const saved = await run(() =>
       saveSettings(businessId, { preset: option.id })
     );
-    if (!saved) onPreset(before);
+    if (saved) onSaved();
+    else onPreset(before);
   };
 
   const upload = async (chosen: File | undefined) => {
     if (!chosen) return;
-    await run(async () => onLogo(await uploadLogo(businessId, chosen)));
+    if (await run(async () => onLogo(await uploadLogo(businessId, chosen)))) {
+      onSaved();
+    }
     if (file.current) file.current.value = '';
   };
 
@@ -71,7 +77,8 @@ export function LookSection({
     const before = logo;
     onLogo(null);
     const saved = await run(() => deleteLogo(businessId));
-    if (!saved) onLogo(before);
+    if (saved) onSaved();
+    else onLogo(before);
   };
 
   return (

@@ -232,3 +232,26 @@ test('passes axe in both themes', async ({ page }) => {
     ).toEqual([]);
   }
 });
+
+test('the counter card prints the booking link as a QR code', async ({
+  page,
+}) => {
+  const business = await seededBusiness();
+  await signInAsOwner(page);
+  await openSettings(page, business.slug);
+  await page.getByRole('link', { name: 'Print a counter card' }).click();
+
+  const card = page.locator('[data-counter-card]');
+  await expect(card).toBeVisible({ timeout: 60_000 });
+  await expect(card.getByRole('heading', { level: 1 })).toHaveText(
+    business.name
+  );
+  await expect(
+    card.getByRole('img', { name: 'QR code for the booking link' })
+  ).toBeVisible();
+  await expect(card).toContainText(`/book/${business.id}`);
+
+  // On paper, only the card.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('button', { name: 'Print' })).toBeHidden();
+});

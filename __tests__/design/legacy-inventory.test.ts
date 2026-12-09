@@ -103,7 +103,7 @@ const KEEP: Record<string, string> = {
  * by the stage expected to use them first. Struck off when a screen does.
  */
 const AWAITING_FIRST_USE: Record<string, Stage | '5a' | '5e'> = {
-  'components/ui/collapsible.tsx': '5e',
+  'components/ui/collapsible.tsx': '5g',
   // The old booking steps' bar; onboarding's steps are next.
   'components/ui/progress.tsx': '5g',
   // Today (#161) turned out to need neither: its figures carry their own

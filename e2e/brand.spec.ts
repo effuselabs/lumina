@@ -50,6 +50,17 @@ test("a salon's booking link never previews with Lumina's image", async ({
   await expect(
     page.locator('meta[property="og:image"][content*="/opengraph-image.png"]')
   ).toHaveCount(0);
+
+  // Its own card instead (#162), drawn for the salon.
+  const card = page
+    .locator(
+      `meta[property="og:image"][content*="/book/${business.id}/opengraph-image"]`
+    )
+    .first();
+  const url = await card.getAttribute('content');
+  const image = await page.request.get(url ?? '');
+  expect(image.status()).toBe(200);
+  expect(image.headers()['content-type']).toBe('image/png');
 });
 
 test.describe('the sign-in sunrise', () => {

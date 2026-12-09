@@ -53,6 +53,7 @@ export function SettingsView({
     url: string;
     plate: LogoPlate | null;
   } | null>(settings.logo);
+  const [savedVersion, setSavedVersion] = useState(0);
   const band = presets.find(option => option.id === preset) ?? presets[0];
 
   return (
@@ -70,7 +71,7 @@ export function SettingsView({
           </h1>
         </header>
 
-        <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+        <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_23rem]">
           <BookingLinkSection
             businessId={settings.id}
             url={bookingUrl}
@@ -84,8 +85,12 @@ export function SettingsView({
             onPreset={setPreset}
             logo={logo}
             onLogo={setLogo}
+            onSaved={() => setSavedVersion(version => version + 1)}
           />
           <BrandTryOn
+            businessId={settings.id}
+            businessSlug={businessSlug}
+            savedVersion={savedVersion}
             businessName={businessName}
             salonLine={salonLine}
             band={band}

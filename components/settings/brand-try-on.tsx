@@ -18,6 +18,10 @@ export interface PreviewService {
 }
 
 interface BrandTryOnProps {
+  businessId: string;
+  businessSlug: string;
+  /** Changes when a colour or logo is saved, so the shared card is redrawn. */
+  savedVersion: number;
   businessName: string;
   salonLine: string;
   band: PresetOption;
@@ -38,6 +42,9 @@ interface BrandTryOnProps {
  * phones is always in the other theme.
  */
 export function BrandTryOn({
+  businessId,
+  businessSlug,
+  savedVersion,
   businessName,
   salonLine,
   band,
@@ -47,30 +54,58 @@ export function BrandTryOn({
   currency,
 }: BrandTryOnProps) {
   return (
-    <figure
+    <div
       data-try-on
       className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-start"
     >
-      <div className="flex items-start justify-center gap-3 sm:gap-5">
-        {(['light', 'dark'] as const).map(mode => (
-          <Phone
-            key={mode}
-            mode={mode}
-            theme={themes[mode]}
-            bandColour={band[mode]}
-            businessName={businessName}
-            salonLine={salonLine}
-            logo={logo}
-            menu={menu}
-            currency={currency}
-          />
-        ))}
+      <figure>
+        <div className="flex items-start justify-center gap-3 sm:gap-5">
+          {(['light', 'dark'] as const).map(mode => (
+            <Phone
+              key={mode}
+              mode={mode}
+              theme={themes[mode]}
+              bandColour={band[mode]}
+              businessName={businessName}
+              salonLine={salonLine}
+              logo={logo}
+              menu={menu}
+              currency={currency}
+            />
+          ))}
+        </div>
+        <figcaption className="text-ink-soft mx-auto mt-5 max-w-xs text-center text-sm">
+          Your booking page in {band.name}, on a phone set to light and one set
+          to dark. Each client’s phone chooses.
+        </figcaption>
+      </figure>
+
+      <div className="border-line mt-8 border-t pt-6">
+        <h3 className="text-ink-strong text-sm font-medium">
+          When the link is shared
+        </h3>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          data-link-card
+          src={`/book/${businessId}/opengraph-image?v=${savedVersion}`}
+          alt={`The card a message shows for ${businessName}’s booking link`}
+          width={1200}
+          height={630}
+          loading="lazy"
+          className="border-line mt-3 h-auto w-full rounded-lg border"
+        />
+        <p className="text-ink-soft mt-4 text-sm">
+          For the counter or the window: a card with your booking link as a QR
+          code.{' '}
+          <a
+            href={`/dashboard/${businessSlug}/settings/counter-card`}
+            className="text-ink-strong underline underline-offset-4"
+          >
+            Print a counter card
+          </a>
+        </p>
       </div>
-      <figcaption className="text-ink-soft mx-auto mt-5 max-w-xs text-center text-sm">
-        Your booking page in {band.name}, on a phone set to light and one set to
-        dark. Each client’s phone chooses.
-      </figcaption>
-    </figure>
+    </div>
   );
 }
 
@@ -117,11 +152,11 @@ function Phone({
     >
       <div
         aria-hidden="true"
-        className="h-72 w-36 overflow-hidden rounded-[1.125rem] sm:h-80 sm:w-40 xl:h-88 xl:w-44"
+        className="h-72 w-36 overflow-hidden rounded-2xl sm:h-80 sm:w-40"
         style={{ background: theme.canvas }}
       >
         {/* 320px wide, as a phone is, drawn at about half. */}
-        <div className="w-80 origin-top-left scale-[.45] sm:scale-50 xl:scale-[.55]">
+        <div className="w-80 origin-top-left scale-[.45] sm:scale-50">
           <div
             data-try-on-band
             className={`transition-colors duration-(--duration-base) ${
