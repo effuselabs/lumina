@@ -4,6 +4,7 @@ import {
   formatTimeRange,
 } from '@/lib/booking/booking-format';
 import type { Booked } from '@/lib/booking/public-booking-client';
+import { logoPlateClass } from '@/lib/branding/logo-plate';
 import type { Ref } from 'react';
 import type { Salon } from './booking-flow';
 
@@ -26,6 +27,7 @@ export type TicketSalon = Pick<
   | 'city'
   | 'phone'
   | 'logo'
+  | 'logoPlate'
   | 'preset'
   | 'band'
 >;
@@ -74,7 +76,7 @@ export function TicketCard({
         <img
           src={salon.logo}
           alt=""
-          className="bg-surface border-line relative -mt-7 ml-6 size-14 rounded-xl border object-contain p-1"
+          className={`${logoPlateClass(salon.logoPlate)} border-line relative -mt-7 ml-6 size-14 rounded-xl border object-contain p-1`}
         />
       )}
 

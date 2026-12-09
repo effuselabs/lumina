@@ -1,3 +1,4 @@
+import type { LogoPlate } from '@/lib/branding/logo-plate';
 // Public Booking Interface Types
 
 import type { BookingPresetId } from '@/lib/design/tokens';
@@ -6,6 +7,8 @@ export interface BusinessInfo {
   id: string;
   name: string;
   logo?: string;
+  /** The plate the logo needs in both themes, if any (lib/branding/logo-plate.ts). */
+  logoPlate?: LogoPlate;
   address?: string;
   city?: string;
   phone?: string;

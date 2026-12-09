@@ -85,14 +85,55 @@ for (const theme of THEMES) {
         await signInAsOwner(page);
         await expect(page.locator('.dashboard-main')).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
+        // The heading above the strip is today's date, 37.5px a line: how
+        // many lines it wraps to on a phone changes with the weekday. Pin it
+        // to one long date so every day of the week lays out alike.
+        await page
+          .locator('[data-today] h1')
+          .evaluate(
+            heading => (heading.textContent = 'Wednesday, September 30')
+          );
 
         // The figures strip, not the page: Now and next and the gaps grow
         // and shrink with the time of day CI happens to run. The strip's
         // layout, type and colour are what is compared; the numbers are
         // masked, and pinned by __tests__/lib/calendar/today.test.ts.
-        await expect(page.locator('[data-figures]')).toHaveScreenshot(
+        // The figures change with the time of day CI runs, and a long one
+        // ("11 h 45 min" of free time) wraps at tablet width and makes the
+        // strip taller. They are masked in the image, so pin their text
+        // too, and the strip lays out the same at any hour.
+        const pinned: Record<string, string> = {
+          Visits: '12',
+          Arrived: '4',
+          'Still to come': '8',
+          'Free time': '3 h 15 min',
+          Takings: '$1,240.00',
+        };
+        await page.locator('[data-figure]').evaluateAll((figures, values) => {
+          for (const figure of figures) {
+            const value = figure.querySelector('dd');
+            const label = figure.getAttribute('data-figure') ?? '';
+            if (value && label in values) value.textContent = values[label];
+          }
+        }, pinned);
+
+        // Clipped to the strip's box rounded to whole pixels, not shot as an
+        // element: when the strip starts on a half pixel, an element shot
+        // rounds outward and takes a row of the page above it, so the image
+        // came out 290 or 291px tall from run to run.
+        const box = await page.locator('[data-figures]').boundingBox();
+        if (!box) throw new Error('The figures strip has no box');
+        await expect(page).toHaveScreenshot(
           `today-figures-${theme}-${size.name}.png`,
-          { mask: [page.locator('[data-figure] dd:first-of-type')] }
+          {
+            clip: {
+              x: Math.round(box.x),
+              y: Math.round(box.y),
+              width: Math.round(box.width),
+              height: Math.round(box.height),
+            },
+            mask: [page.locator('[data-figure] dd:first-of-type')],
+          }
         );
       });
 

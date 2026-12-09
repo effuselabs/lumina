@@ -933,7 +933,7 @@ test.describe('booking loop', () => {
           .filter({ hasText: `${client.firstName} ${client.lastName}` })
           .first(),
         `the booking appears on the owner's calendar at ${salonTime}, salon time`
-      ).toHaveAttribute('aria-label', new RegExp(`${salonTime} to `), {
+      ).toContainText(`, ${salonTime}–`, {
         timeout: 30_000,
       });
     } finally {

@@ -124,6 +124,8 @@ model Business {
   operatingHours Json?
 
   // Branding
+  /// Where the logo is served: /book/[id]/logo?v=… once uploaded in
+  /// Settings (#162), read by the booking page, the ticket and the emails.
   logo         String?
   primaryColor String? @default("#FFD25A")
 
@@ -170,8 +172,27 @@ model Business {
   EmailPreference            EmailPreference[]
   EmailQueue                 EmailQueue[]
   ReminderConfig             ReminderConfig?
+  logoImage                  BusinessLogo?
 
   @@map("businesses")
+}
+
+/// A salon's uploaded logo (#162), re-encoded as PNG by lib/branding/logo-image.ts
+/// and served by Lumina at /book/[businessId]/logo. One per salon.
+model BusinessLogo {
+  businessId String   @id
+  png        Bytes
+  width      Int
+  height     Int
+  /// The plate a see-through logo needs in both themes: "light" for dark
+  /// marks, which would vanish on the dark theme's plate, "dark" for light
+  /// ones. Null when the logo reads on either theme's own plate.
+  plate      String?
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("business_logos")
 }
 
 model BusinessUser {

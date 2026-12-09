@@ -1,3 +1,4 @@
+import { logoPlateClass } from '@/lib/branding/logo-plate';
 import { bookingPresets } from '@/lib/design/tokens';
 import { BusinessInfo } from '@/types/booking';
 import { ReactNode } from 'react';
@@ -51,7 +52,9 @@ export function PublicBookingLayout({
         />
         <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
           {business.logo && (
-            <div className="bg-surface border-line -mt-8 size-16 overflow-hidden rounded-xl border p-1.5 shadow-sm lg:-mt-10 lg:size-20">
+            <div
+              className={`${logoPlateClass(business.logoPlate)} border-line -mt-8 size-16 overflow-hidden rounded-xl border p-1.5 shadow-sm lg:-mt-10 lg:size-20`}
+            >
               {/* A plain <img>: the optimiser is off (next.config.ts), and
                   next/image would add a client component to a server page. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
