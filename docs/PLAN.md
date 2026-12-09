@@ -99,10 +99,24 @@ launch).
 
 ## Now, next, and waiting
 
-**Next — stage 5d, Today and My day** ([#161](https://github.com/effuselabs/lumina/issues/161)):
-the overview becomes "Today" for owners and "My day" for stylists, every
-figure read from real records in the salon's timezone; stylists' real
-booking notifications (#104).
+**Now — stage 5d, Today and My day** ([#161](https://github.com/effuselabs/lumina/issues/161)),
+in two pull requests. The first makes the overview "Today" for owners and
+managers and "My day" for stylists, both read from the calendar's own day
+(`lib/services/today.ts` over `calendarDay`, the arithmetic in
+`lib/calendar/today.ts`): a ruled strip of figures (visits, arrived, still
+to come, free time in gaps of 30 minutes or more, and the day's takings,
+payments less refunds), Now and next with check-in, and the time still to
+fill, each gap one tap from the desk's sheet. Stylists get their own column
+only, and the takings only when `Business.showTakingsToStaff` is on; it is
+off by default, and the switch for it belongs with the other settings in 5e
+(#162). The server never sends a stylist the figure, and an e2e test reads
+the page as sent to prove it. The seed now gives the demo stylist logins
+(mike@, emma@) a stylist each, so My day has something to show. The six
+quick-action tiles, the stat cards and the schedule card are gone, with 47
+of their classes; the stat-card classes the payments page still uses move
+to 5g. The second pull request is stylists' real booking notifications
+(#104): a bell in the header, read from the `StaffNotification` rows every
+online booking already writes.
 
 **Before it, stage 5c, calendar** ([#160](https://github.com/effuselabs/lumina/issues/160)),
 in two pull requests, plumbing first. The first gave the calendar its own

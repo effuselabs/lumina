@@ -62,7 +62,6 @@ const RATCHET: Record<Rule, string[]> = {
   gradient: [
     'app/onboarding/page.tsx',
     'components/clients/client-details-dialog.tsx',
-    'components/dashboard/schedule-item.tsx',
     'components/onboarding/steps/address-step.tsx',
     'components/onboarding/steps/basic-info-step.tsx',
     'components/onboarding/steps/financial-model-step.tsx',

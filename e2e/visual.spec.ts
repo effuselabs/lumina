@@ -86,20 +86,13 @@ for (const theme of THEMES) {
         await expect(page.locator('.dashboard-main')).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
 
-        // Element shots, not the page: today's schedule grows and shrinks with
-        // the time of day CI happens to run, and its figures with the date.
-        // The cards' layout, type and colour are what is compared; the
-        // numbers are masked, and asserted by dashboard-overview's tests.
-        const figures = [
-          page.locator('.stat-card-value'),
-          page.locator('.stat-card-change'),
-        ];
-        await expect(page.locator('.dashboard-stats-grid')).toHaveScreenshot(
-          `dashboard-figures-${theme}-${size.name}.png`,
-          { mask: figures }
-        );
-        await expect(page.locator('.quick-actions-container')).toHaveScreenshot(
-          `dashboard-actions-${theme}-${size.name}.png`
+        // The figures strip, not the page: Now and next and the gaps grow
+        // and shrink with the time of day CI happens to run. The strip's
+        // layout, type and colour are what is compared; the numbers are
+        // masked, and pinned by __tests__/lib/calendar/today.test.ts.
+        await expect(page.locator('[data-figures]')).toHaveScreenshot(
+          `today-figures-${theme}-${size.name}.png`,
+          { mask: [page.locator('[data-figure] dd:first-of-type')] }
         );
       });
 

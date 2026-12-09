@@ -475,11 +475,6 @@ export const tailwind3Palette = {
     600: '#2563eb',
     800: '#1e40af',
   },
-  emerald: {
-    50: '#ecfdf5',
-    200: '#a7f3d0',
-    500: '#10b981',
-  },
   gray: {
     50: '#f9fafb',
     100: '#f3f4f6',

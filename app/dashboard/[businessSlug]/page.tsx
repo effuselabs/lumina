@@ -1,54 +1,27 @@
+import { TodayView } from '@/components/today/today-view';
 import { requireBusinessAccess } from '@/lib/auth';
-import {
-  dashboardOverview,
-  todaysSchedule,
-} from '@/lib/services/dashboard-overview';
-
-interface BusinessDashboardPageProps {
-  params: Promise<{
-    businessSlug: string;
-  }>;
-}
+import { todayView } from '@/lib/services/today';
 
 /**
- * Business Dashboard Page
- *
- * Handles /dashboard/[businessSlug] routes with:
- * 1. Authentication verification
- * 2. Business access validation
- * 3. Multi-tenant data isolation
- * 4. Role-based access control
- *
- * Security: All queries include businessId scoping
+ * The overview (#161): Today for owners and managers, My day for stylists.
+ * Read on the server, in the salon's timezone, scoped by the business the
+ * access check has just proved this person belongs to.
  */
-export default async function BusinessDashboardPage(
-  props: BusinessDashboardPageProps
-) {
-  const params = await props.params;
-  const {
-    user,
-    business: accessible,
-    role: userRole,
-  } = await requireBusinessAccess(params.businessSlug);
-
-  // Read on the server, in the salon's timezone, scoped by the business the
-  // check just proved access to.
-  const now = new Date();
-  const [overview, schedule] = await Promise.all([
-    dashboardOverview(accessible.id, accessible.timezone, now),
-    todaysSchedule(accessible.id, accessible.timezone, now),
-  ]);
-
-  const { BusinessDashboard } = await import('./business-dashboard');
+export default async function BusinessDashboardPage(props: {
+  params: Promise<{ businessSlug: string }>;
+}) {
+  const { businessSlug } = await props.params;
+  const { user, business, role } = await requireBusinessAccess(businessSlug);
+  const view = await todayView(business.id, { userId: user.id, role });
 
   return (
-    <BusinessDashboard
-      businessName={accessible.name}
-      overview={overview}
-      schedule={schedule}
-      userRole={userRole}
+    <TodayView
+      businessId={business.id}
+      businessSlug={businessSlug}
+      businessName={business.name}
+      role={role}
       userName={user.name || user.email || 'User'}
-      businessSlug={params.businessSlug}
+      view={view}
     />
   );
 }
