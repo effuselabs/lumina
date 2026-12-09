@@ -105,8 +105,11 @@ model Business {
   timezone String  @default("America/New_York")
 
   // Business Settings
-  financialModel FinancialModel @default(COMMISSION)
-  currency       String         @default("USD")
+  financialModel     FinancialModel @default(COMMISSION)
+  currency           String         @default("USD")
+  /// Whether stylists see the day's takings on My day (#161). Off by
+  /// default: the salon's revenue is the owner's to share.
+  showTakingsToStaff Boolean        @default(false)
 
   // Booking Settings
   bookingEnabled          Boolean  @default(true)

@@ -29,6 +29,41 @@ const DEMO_SALON_LOGO = '/demo/salon-logo.svg';
 /** One of the booking presets in lib/design/tokens.ts. */
 const DEMO_SALON_PRESET: BookingPresetId = 'sage';
 
+/**
+ * Give each demo stylist login (mike@, emma@) a stylist of the demo salon:
+ * the factories create stylists with users of their own, so without this
+ * the stylist logins have no column, and My day (#161) is empty for them.
+ * Takes over a generated stylist who works some days, keeping their
+ * roster, services and visits; does nothing for a login already linked.
+ */
+async function linkDemoStylists(
+  businessId: string,
+  users: { id: string; name: string | null }[]
+) {
+  for (const user of users) {
+    const linked = await prisma.staff.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+    if (linked) continue;
+    const stylist = await prisma.staff.findFirst({
+      where: {
+        businessId,
+        isActive: true,
+        staffAvailability: { some: {} },
+        user: { email: { not: { endsWith: '@lumina-demo.com' } } },
+      },
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    });
+    if (!stylist) return;
+    await prisma.staff.update({
+      where: { id: stylist.id },
+      data: { userId: user.id, displayName: user.name ?? undefined },
+    });
+  }
+}
+
 async function main() {
   console.log('🌱 Starting enhanced database seed...');
   faker.seed(DEMO_SEED);
@@ -131,6 +166,11 @@ async function main() {
     data: { brandPreset: DEMO_SALON_PRESET },
   });
 
+  // The demo stylists' logins are stylists too (#161), so My day has a
+  // column to show. On an already-seeded salon this links them now; on a
+  // fresh one, once the staff below exist.
+  await linkDemoStylists(demoBusiness.id, [staffUser1, staffUser2]);
+
   // Everything above is upserted; everything below is created, because the
   // factories generate fresh rows. Running this twice used to append a second
   // copy of the catalogue — six runs left 264 services, each name six times,
@@ -143,7 +183,7 @@ async function main() {
   if (existingStaff > 0) {
     console.log(
       `ℹ️  The demo salon is already seeded (${existingStaff} staff). ` +
-        'Nothing changed. For a fresh dataset: npm run db:seed:refresh'
+        'Nothing else changed. For a fresh dataset: npm run db:seed:refresh'
     );
     return;
   }
@@ -377,6 +417,8 @@ async function main() {
     createdStaff.find(s => s.displayName.includes('Mike')) || createdStaff[0];
   const staff2 =
     createdStaff.find(s => s.displayName.includes('Emma')) || createdStaff[1];
+
+  await linkDemoStylists(demoBusiness.id, [staffUser1, staffUser2]);
 
   // Generate comprehensive service menu using ServiceFactory
   console.log('🎨 Generating comprehensive service menu...');

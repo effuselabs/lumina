@@ -88,13 +88,3 @@
     outline-offset: -1px;
   }
 }
-.dashboard-charts-grid {
-  display: grid;
-  gap: 2rem;
-  grid-template-columns: 1fr;
-
-  /* Responsive Dashboard Layout */
-  @media (min-width: 1024px) {
-    grid-template-columns: 2fr 1fr;
-  }
-}
