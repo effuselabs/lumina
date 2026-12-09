@@ -10,7 +10,7 @@ import {
 } from '@/lib/design/tokens';
 
 /** The stored preset, if it is still one of the eight; otherwise the default. */
-function presetOf(stored: string | null): BookingPresetId {
+export function presetOf(stored: string | null): BookingPresetId {
   return stored !== null && Object.hasOwn(bookingPresets, stored)
     ? (stored as BookingPresetId)
     : defaultBookingPreset;

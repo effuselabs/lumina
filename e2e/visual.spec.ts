@@ -169,6 +169,20 @@ for (const theme of THEMES) {
         );
       });
 
+      // Settings (#162): the form and the brand try-on's two phones, which
+      // draw the seeded salon's band, logo and menu.
+      test('settings', async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAsOwner(page);
+        const business = await seededBusiness();
+        await settle(page, `/dashboard/${business.slug}/settings`);
+        // The link carries the salon's id, which every seed mints afresh.
+        await expect(page).toHaveScreenshot(
+          `settings-${theme}-${size.name}.png`,
+          { fullPage: true, mask: [page.locator('[data-booking-link]')] }
+        );
+      });
+
       // Stage 3's overlays, open: the sheet over the page and the palette
       // with a group highlighted. The rest of the page is the scrim's.
       test('bottom sheet and command palette', async ({ page }) => {

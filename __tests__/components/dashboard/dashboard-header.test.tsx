@@ -52,13 +52,16 @@ describe('the shell navigation', () => {
     expect(current('OWNER', `${overview}/staff`)).toEqual(['staff']);
   });
 
-  it('shows Analytics to owners and managers only', () => {
-    const ids = (role: string) =>
-      navigationFor('sunset-salon', role).map(item => item.id);
-    expect(ids('OWNER')).toContain('analytics');
-    expect(ids('MANAGER')).toContain('analytics');
-    expect(ids('STAFF')).not.toContain('analytics');
-  });
+  it.each(['analytics', 'settings'])(
+    'shows %s to owners and managers only',
+    id => {
+      const ids = (role: string) =>
+        navigationFor('sunset-salon', role).map(item => item.id);
+      expect(ids('OWNER')).toContain(id);
+      expect(ids('MANAGER')).toContain(id);
+      expect(ids('STAFF')).not.toContain(id);
+    }
+  );
 
   it('puts three places on the phone tab bar, the rest under More', () => {
     expect(
