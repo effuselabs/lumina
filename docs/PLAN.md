@@ -41,14 +41,16 @@ built the same way. An issue without a milestone is parked, and carries the
 | Size budgets          | `/book` 152.2 of 153 KB first-load JS, dashboard 141.8 of 142, CSS 27.8 of 28 KB; CI fails over ([#152](https://github.com/effuselabs/lumina/issues/152)) |
 
 **What works for a salon today:** a client can book through the salon's public
-page, in the salon's timezone, without double-booking a chair, and the owner
-sees the booking on the calendar and in real dashboard figures.
+page, in the salon's timezone, without double-booking a chair; staff book
+phone-ins at the desk, see the day on the calendar by stylist, move visits
+through the stylist's lock, and check clients in; owners see Today, stylists
+My day and their own booking notifications.
 
 **What does not, yet:** no email has ever been delivered
 ([#120](https://github.com/effuselabs/lumina/issues/120)); there is no password
-reset, no staff booking, no check-in, and no Settings page. The interface wears
-the new gold-on-ink colours, but its components and screens are still the old
-ones, which the rest of Phase 6 rebuilds.
+reset and no Settings page. Booking, the calendar, Today and the home page are
+rebuilt in the new design; settings, clients, staff, services and onboarding
+are still the old screens, which stages 5e to 5g rebuild.
 
 **One correction to the record.** Phase 4 was marked done when
 `e2e/booking-loop.spec.ts` passed. `CLAUDE.md`'s definition of done is longer:
@@ -89,7 +91,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 5d**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 5e**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -99,7 +101,26 @@ launch).
 
 ## Now, next, and waiting
 
-**Now — stage 5d, Today and My day** ([#161](https://github.com/effuselabs/lumina/issues/161)),
+**Next — stage 5e, settings** ([#162](https://github.com/effuselabs/lumina/issues/162)):
+hours, the booking link, the logo and the booking page's colour, the brand
+try-on, and the switch that shares the day's takings with stylists
+(`Business.showTakingsToStaff`, added in 5d and off until then).
+
+**Before it, stage 5h, the home page** ([#210](https://github.com/effuselabs/lumina/issues/210)),
+in one pull request: one booking seen from both sides. The ticket a client
+gets is the centrepiece, drawn by the booking flow's own `TicketCard` with the
+eight booking-page colours to try on it; below it the same visit sits on the
+stylist's column, drawn like the calendar with its hues and gold now-line;
+then a plain account of what works and what doesn't yet, linking here. Every
+claim on it is true of the code: the AI, free-trial, priority-support and
+pricing promises are gone, from the page and from the site's metadata. It
+opens dark like the rest of the app, with its own theme switch. The old page's
+58 classes and the unused Grid primitive went with it, and the home tests now
+run every axe rule, at 360, 1280 and 1920px in both themes. The brand voice
+guide (#127) is still to write; the copy follows the plainness this file
+already keeps.
+
+**Before that, stage 5d, Today and My day** ([#161](https://github.com/effuselabs/lumina/issues/161)),
 in one pull request. It makes the overview "Today" for owners and
 managers and "My day" for stylists, both read from the calendar's own day
 (`lib/services/today.ts` over `calendarDay`, the arithmetic in
@@ -384,8 +405,8 @@ goes before paint.
 | 5a — Public booking ✓ | [#158](https://github.com/effuselabs/lumina/issues/158)                                                          | Three screens, the salon's band, the ticket                         |
 | 5b — Staff booking ✓  | [#159](https://github.com/effuselabs/lumina/issues/159)                                                          | Book a phone-in client from the calendar                            |
 | 5c — Calendar ✓       | [#160](https://github.com/effuselabs/lumina/issues/160)                                                          | Day view, appointment panel, check-in, drag to move                 |
-| 5d — Today, My day    | [#161](https://github.com/effuselabs/lumina/issues/161)                                                          | The new overview; stylists' own day; real notifications             |
-| 5h — Home page        | [#210](https://github.com/effuselabs/lumina/issues/210)                                                          | Runs after 5d: the real booking ticket on it, only true claims      |
+| 5d — Today, My day ✓  | [#161](https://github.com/effuselabs/lumina/issues/161)                                                          | The new overview; stylists' own day; real notifications             |
+| 5h — Home page ✓      | [#210](https://github.com/effuselabs/lumina/issues/210)                                                          | Runs after 5d: the real booking ticket on it, only true claims      |
 | 5e — Settings         | [#162](https://github.com/effuselabs/lumina/issues/162)                                                          | Hours, booking link, logo and preset, the brand try-on              |
 | 5f — Shared devices   | [#163](https://github.com/effuselabs/lumina/issues/163)                                                          | Front-desk privacy                                                  |
 | 5g — Everything else  | [#164](https://github.com/effuselabs/lumina/issues/164)                                                          | Clients, staff, services, onboarding, sign-in                       |

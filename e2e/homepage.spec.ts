@@ -64,7 +64,7 @@ test('every link on the home page leads somewhere', async ({ page }) => {
  * Get started but no way to sign in. Axe reads what is drawn, in both themes.
  */
 for (const theme of ['light', 'dark'] as const) {
-  for (const width of [360, 1280]) {
+  for (const width of [360, 1280, 1920]) {
     test(`the home page's text is readable and sign-in is reachable, ${theme}, ${width}px`, async ({
       page,
     }) => {
@@ -87,9 +87,8 @@ for (const theme of ['light', 'dark'] as const) {
         )
       ).toBe(true);
 
-      const { violations } = await new AxeBuilder({ page })
-        .withRules(['color-contrast'])
-        .analyze();
+      // Every rule, not only contrast (#210).
+      const { violations } = await new AxeBuilder({ page }).analyze();
       expect(
         violations.flatMap(v =>
           v.nodes.map(n => `${n.target}: ${n.failureSummary}`)

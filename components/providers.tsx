@@ -13,7 +13,7 @@ interface ProvidersProps {
 /**
  * The theme a page opens in is lib/theme/initial-theme.ts: dark by default
  * (P3), the person's own pick remembered per device under `lumina-theme`,
- * /book following the client's phone, and the home page light. The inline
+ * and /book following the client's phone. The inline
  * script in app/layout.tsx applies it before the first paint; this keeps it.
  */
 /**
@@ -46,14 +46,12 @@ function useSystemTheme(): 'light' | 'dark' {
 export function Providers({ children }: ProvidersProps) {
   const pathname = usePathname();
   const systemTheme = useSystemTheme();
-  // The home page has no dark design yet; /book is the salon's page on its
-  // client's phone, so it follows the phone, not this device's pick.
+  // /book is the salon's page on its client's phone, so it follows the
+  // phone, not this device's pick.
   const forcedTheme =
-    pathname === '/'
-      ? 'light'
-      : pathname === '/book' || pathname?.startsWith('/book/')
-        ? systemTheme
-        : undefined;
+    pathname === '/book' || pathname?.startsWith('/book/')
+      ? systemTheme
+      : undefined;
   return (
     <ThemeProvider
       defaultTheme={DEFAULT_THEME}

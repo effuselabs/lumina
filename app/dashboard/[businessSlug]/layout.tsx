@@ -2,7 +2,7 @@ import { DeskProvider } from '@/components/desk/desk-provider';
 import { NotificationsProvider } from '@/components/notifications/notifications-provider';
 import { requireBusinessAccess } from '@/lib/auth';
 import { unreadNotices } from '@/lib/services/staff-notifications';
-import { dashboardFontVariable } from '../../fonts/display';
+import { displayFontVariable } from '../../fonts/display';
 
 /**
  * Every dashboard page has the front desk: the booking sheet and the ⌘K
@@ -31,7 +31,7 @@ export default async function BusinessLayout(props: {
       >
         {/* Page headings are Fraunces, preloaded here (app/fonts/display.ts). */}
         <div
-          className={`contents ${dashboardFontVariable} [--font-display:var(--font-fraunces),Georgia,serif]`}
+          className={`contents ${displayFontVariable} [--font-display:var(--font-fraunces),Georgia,serif]`}
         >
           {props.children}
         </div>
