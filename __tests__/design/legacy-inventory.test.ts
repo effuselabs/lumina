@@ -106,7 +106,6 @@ const AWAITING_FIRST_USE: Record<string, Stage | '5a' | '5e'> = {
   'components/ui/collapsible.tsx': '5e',
   // The old booking steps' bar; onboarding's steps are next.
   'components/ui/progress.tsx': '5g',
-  'components/ui/radio-group.tsx': '5e',
   // Today (#161) turned out to need neither: its figures carry their own
   // notes, since a tooltip can't be read on a phone.
   'components/ui/toggle-group.tsx': '5g',

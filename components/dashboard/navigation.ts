@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   Scissors,
+  Settings2,
   UserCheck,
   Users,
   Wallet,
@@ -23,8 +24,11 @@ export interface NavigationItem {
   tab: boolean;
 }
 
-/** Analytics shows the salon's revenue, which only owners and managers see. */
-const ANALYTICS_ROLES = ['OWNER', 'MANAGER'];
+/**
+ * Analytics shows the salon's revenue, and Settings changes the salon:
+ * owners' and managers' both.
+ */
+const MANAGING_ROLES = ['OWNER', 'MANAGER'];
 
 export function navigationFor(
   businessSlug: string,
@@ -80,7 +84,15 @@ export function navigationFor(
       href: `${base}/analytics`,
       icon: BarChart3,
       tab: false,
-      roles: ANALYTICS_ROLES,
+      roles: MANAGING_ROLES,
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      href: `${base}/settings`,
+      icon: Settings2,
+      tab: false,
+      roles: MANAGING_ROLES,
     },
   ];
   return items

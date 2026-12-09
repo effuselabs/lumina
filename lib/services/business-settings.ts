@@ -1,9 +1,10 @@
 import { createHash } from 'crypto';
 import { z } from 'zod';
 import type { ProcessedLogo } from '@/lib/branding/logo-image';
-import type { LogoPlate } from '@/lib/branding/logo-plate';
+import { type LogoPlate, plateOf } from '@/lib/branding/logo-plate';
 import { type BookingPresetId, bookingPresets } from '@/lib/design/tokens';
 import { prisma } from '@/lib/prisma';
+import { presetOf } from '@/lib/services/business-service';
 import {
   type WeeklyHours,
   businessHoursRows,
@@ -30,6 +31,82 @@ const DAY_NAMES = [
   'friday',
   'saturday',
 ] as const;
+
+export interface SalonSettings {
+  id: string;
+  name: string;
+  timezone: string;
+  /** Sunday first, as `BusinessHours.dayOfWeek` counts. */
+  hours: Array<{
+    dayOfWeek: number;
+    isOpen: boolean;
+    openTime: string;
+    closeTime: string;
+  }>;
+  /** Weekdays (0 = Sunday) on which at least one active stylist works. */
+  staffedDays: number[];
+  onlineBooking: boolean;
+  preset: BookingPresetId;
+  showTakingsToStaff: boolean;
+  logo: { url: string; plate: LogoPlate | null } | null;
+}
+
+/** A day that has never been set reads as 9 to 5, closed. */
+const UNSET_DAY = { openTime: '09:00', closeTime: '17:00' };
+
+export async function salonSettings(
+  businessId: string
+): Promise<SalonSettings | null> {
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: {
+      id: true,
+      name: true,
+      timezone: true,
+      logo: true,
+      bookingEnabled: true,
+      onlineBooking: true,
+      showTakingsToStaff: true,
+      businessHours: { orderBy: { dayOfWeek: 'asc' } },
+      publicBookingConfig: { select: { isEnabled: true, brandPreset: true } },
+      logoImage: { select: { plate: true } },
+    },
+  });
+  if (!business) return null;
+
+  const staffed = await prisma.staffAvailability.findMany({
+    where: { businessId, staff: { isActive: true } },
+    distinct: ['dayOfWeek'],
+    select: { dayOfWeek: true },
+  });
+
+  const rows = new Map(business.businessHours.map(row => [row.dayOfWeek, row]));
+  return {
+    id: business.id,
+    name: business.name,
+    timezone: business.timezone,
+    hours: DAY_NAMES.map((_, dayOfWeek) => {
+      const row = rows.get(dayOfWeek);
+      return {
+        dayOfWeek,
+        isOpen: Boolean(row && !row.isClosed && row.openTime && row.closeTime),
+        openTime: row?.openTime ?? UNSET_DAY.openTime,
+        closeTime: row?.closeTime ?? UNSET_DAY.closeTime,
+      };
+    }),
+    staffedDays: staffed.map(row => row.dayOfWeek).sort(),
+    onlineBooking: Boolean(
+      business.bookingEnabled &&
+      business.onlineBooking &&
+      business.publicBookingConfig?.isEnabled
+    ),
+    preset: presetOf(business.publicBookingConfig?.brandPreset ?? null),
+    showTakingsToStaff: business.showTakingsToStaff,
+    logo: business.logo
+      ? { url: business.logo, plate: plateOf(business.logoImage?.plate) }
+      : null,
+  };
+}
 
 /** The switches and the colour, each optional; at least one. */
 export const settingsPatchSchema = z
