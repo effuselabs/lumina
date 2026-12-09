@@ -100,7 +100,7 @@ launch).
 ## Now, next, and waiting
 
 **Now — stage 5d, Today and My day** ([#161](https://github.com/effuselabs/lumina/issues/161)),
-in two pull requests. The first makes the overview "Today" for owners and
+in one pull request. It makes the overview "Today" for owners and
 managers and "My day" for stylists, both read from the calendar's own day
 (`lib/services/today.ts` over `calendarDay`, the arithmetic in
 `lib/calendar/today.ts`): a ruled strip of figures (visits, arrived, still
@@ -114,9 +114,11 @@ the page as sent to prove it. The seed now gives the demo stylist logins
 (mike@, emma@) a stylist each, so My day has something to show. The six
 quick-action tiles, the stat cards and the schedule card are gone, with 47
 of their classes; the stat-card classes the payments page still uses move
-to 5g. The second pull request is stylists' real booking notifications
-(#104): a bell in the header, read from the `StaffNotification` rows every
-online booking already writes.
+to 5g. It also brings stylists their real booking notifications
+(#104): the `StaffNotification` rows every booking already wrote, which
+nothing read, now behind a tenant-scoped route
+(`/api/businesses/[businessId]/notifications`, the caller's own only) and a
+bell in the header with the unread count, its list loaded on first open.
 
 **Before it, stage 5c, calendar** ([#160](https://github.com/effuselabs/lumina/issues/160)),
 in two pull requests, plumbing first. The first gave the calendar its own

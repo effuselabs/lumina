@@ -1,6 +1,7 @@
 'use client';
 
 import { FirstLight } from '@/components/brand/first-light';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { useThemeSwitcher } from '@/hooks/use-theme-switcher';
 import { cn } from '@/lib/utils';
 import { LogOut, Moon, Search, Sun } from 'lucide-react';
@@ -99,6 +100,7 @@ export function DashboardHeader({
               <span className="sr-only xl:not-sr-only">Search</span>
             </button>
           )}
+          <NotificationBell className={iconButton} />
           <ThemeToggle />
           <SignOutButton />
         </div>
