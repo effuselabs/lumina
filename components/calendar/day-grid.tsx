@@ -441,7 +441,7 @@ function VisitBlock({
   const inProgress =
     now !== null && now >= visit.start && now < visit.end && !finished;
   const services = visit.services.map(service => service.name).join(', ');
-  const time = `${clockLabel(visit.start)} to ${clockLabel(visit.end)}`;
+  const time = `${clockLabel(visit.start)}–${clockLabel(visit.end)}`;
   const state = arrived
     ? 'arrived'
     : visit.status === 'NO_SHOW'
@@ -455,7 +455,6 @@ function VisitBlock({
       type="button"
       data-visit={visit.id}
       data-arrived={arrived || undefined}
-      aria-label={`${visit.client.name}, ${services}, ${time} with ${stylist}${state ? `, ${state}` : ''}`}
       onPointerDown={onPointerDown}
       onClick={onClick}
       className={cn(
@@ -508,14 +507,24 @@ function VisitBlock({
             </span>
           )}
         </span>
-        {height > 30 && (
-          <span className="text-ink-soft truncate">{services}</span>
-        )}
-        {height > 46 && (
-          <span className="text-ink-muted tabular-nums">
-            {clockLabel(visit.start)}–{clockLabel(visit.end)}
-          </span>
-        )}
+        {/* What a short block has no room to show is still read out, so
+            the button's name is its words in the order they are seen
+            (axe's label-content-name-mismatch: a separate aria-label read
+            "9:00 AM to 10:00 AM" where the block said "9:00 AM–10:00 AM"). */}
+        <span className={height > 30 ? 'text-ink-soft truncate' : 'sr-only'}>
+          <span className="sr-only">, </span>
+          {services}
+        </span>
+        <span
+          className={height > 46 ? 'text-ink-muted tabular-nums' : 'sr-only'}
+        >
+          <span className="sr-only">, </span>
+          {time}
+        </span>
+        <span className="sr-only">
+          , with {stylist}
+          {state && state !== 'arrived' ? `, ${state}` : ''}
+        </span>
       </span>
     </button>
   );
