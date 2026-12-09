@@ -201,7 +201,7 @@ test('an owner signs up, sets up, and is booked by a client', async ({
         .filter({ hasText: `${client.firstName} ${client.lastName}` })
         .first(),
       `the booking is on the owner's calendar at ${salonClock}`
-    ).toHaveAttribute('aria-label', new RegExp(`${salonLabel} to `), {
+    ).toContainText(`, ${salonLabel}–`, {
       timeout: STEP_TRANSITION_TIMEOUT,
     });
   } finally {
