@@ -390,6 +390,9 @@ model Appointment {
   depositPaid   Boolean  @default(false)
 
   // Status Tracking
+  /// When the client arrived (#160): not a status, because arriving early is
+  /// not the service starting.
+  checkedInAt        DateTime?
   confirmedAt        DateTime?
   startedAt          DateTime?
   completedAt        DateTime?
@@ -1069,15 +1072,15 @@ model EmailTemplate {
 }
 
 model EmailPreference {
-  id                    String    @id @default(cuid())
-  businessId            String
-  clientId              String?
-  email                 String
-  receiveConfirmations  Boolean   @default(true)
-  receiveReminders      Boolean   @default(true)
-  receiveCancellations  Boolean   @default(true)
-  receiveMarketing      Boolean   @default(false)
-  unsubscribedAt        DateTime?
+  id                   String    @id @default(cuid())
+  businessId           String
+  clientId             String?
+  email                String
+  receiveConfirmations Boolean   @default(true)
+  receiveReminders     Boolean   @default(true)
+  receiveCancellations Boolean   @default(true)
+  receiveMarketing     Boolean   @default(false)
+  unsubscribedAt       DateTime?
 
   // Timestamps
   createdAt DateTime @default(now())
@@ -1094,25 +1097,25 @@ model EmailPreference {
 }
 
 model EmailQueue {
-  id             String  @id @default(cuid())
+  id             String    @id @default(cuid())
   businessId     String
   appointmentId  String?
   recipientEmail String
   recipientName  String?
   templateType   String
   subject        String
-  htmlContent    String  @db.Text
-  textContent    String  @db.Text
-  priority       String  @default("normal") // high, normal, low
-  status         String  @default("pending") // pending, processing, sent, failed
-  attemptCount   Int     @default(0)
-  maxAttempts    Int     @default(3)
-  scheduledAt    DateTime @default(now())
+  htmlContent    String    @db.Text
+  textContent    String    @db.Text
+  priority       String    @default("normal") // high, normal, low
+  status         String    @default("pending") // pending, processing, sent, failed
+  attemptCount   Int       @default(0)
+  maxAttempts    Int       @default(3)
+  scheduledAt    DateTime  @default(now())
   lastAttemptAt  DateTime?
   sentAt         DateTime?
   failureReason  String?
   messageId      String? // External provider message ID
-  metadata       Json    @default("{}")
+  metadata       Json      @default("{}")
 
   // Timestamps
   createdAt DateTime @default(now())
@@ -1138,7 +1141,7 @@ model ReminderConfig {
   quietHoursStart     String? // HH:MM format (e.g., "22:00")
   quietHoursEnd       String? // HH:MM format (e.g., "08:00")
   timezone            String  @default("America/New_York")
-  customReminderTimes Json?   // Future: custom reminder timing
+  customReminderTimes Json? // Future: custom reminder timing
 
   // Timestamps
   createdAt DateTime @default(now())

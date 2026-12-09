@@ -1,0 +1,200 @@
+/**
+ * @jest-environment node
+ */
+import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
+import { prisma } from '@/lib/prisma';
+import { claimSlot } from '@/lib/services/staff-schedule-lock';
+import {
+  type MoveRequest,
+  VisitError,
+  checkIn,
+  moveVisit,
+} from '@/lib/services/visit-actions';
+
+/**
+ * Moving a visit puts it into a slot, so it is held to what booking is: the
+ * stylist's lock, their hours, the services they do, and not the past
+ * (#160). Check-in keeps the first arrival.
+ */
+
+jest.mock('@/lib/prisma', () => ({
+  prisma: {
+    appointment: { findFirst: jest.fn(), update: jest.fn() },
+    appointmentService: { updateMany: jest.fn() },
+    business: { findUniqueOrThrow: jest.fn() },
+    businessHours: { findUnique: jest.fn() },
+    businessHoliday: { count: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    $transaction: jest.fn(),
+  },
+}));
+jest.mock('@/lib/services/availability-cache-invalidation', () => ({
+  AvailabilityCacheInvalidation: { handleAppointmentEvent: jest.fn() },
+}));
+jest.mock('@/lib/services/staff-schedule-lock', () => ({
+  ...jest.requireActual('@/lib/services/staff-schedule-lock'),
+  claimSlot: jest.fn(),
+}));
+
+const SALON = 'clsalonaaaaaaaaaaaaaaaaaa';
+const VISIT = 'clvisitaaaaaaaaaaaaaaaaaa';
+const MIKE = 'clmikeaaaaaaaaaaaaaaaaaaa';
+const EMMA = 'clemmaaaaaaaaaaaaaaaaaaaa';
+const CUT = 'clcutaaaaaaaaaaaaaaaaaaaa';
+// 9:07 in Regina (UTC−6 all year, unlike Winnipeg's recent change) on
+// Tuesday, December 8.
+const NOW = new Date('2026-12-08T15:07:00Z');
+
+const visit = {
+  id: VISIT,
+  staffId: MIKE,
+  clientId: 'clclient',
+  startTime: new Date('2026-12-08T16:00:00Z'),
+  endTime: new Date('2026-12-08T16:45:00Z'),
+  status: 'SCHEDULED',
+  checkedInAt: null,
+  services: [{ serviceId: CUT }],
+};
+
+function move(overrides: Partial<MoveRequest> = {}): MoveRequest {
+  return {
+    businessId: SALON,
+    appointmentId: VISIT,
+    staffId: EMMA,
+    date: '2026-12-08',
+    time: '13:00',
+    anyTime: false,
+    now: NOW,
+    ...overrides,
+  };
+}
+
+/** Emma: does cuts, works 9 to 17, on a salon open 9 to 18. */
+function stylist(services = [{ serviceId: CUT }]) {
+  return {
+    displayName: 'Emma',
+    services,
+    staffAvailability: [{ startTime: '09:00', endTime: '17:00' }],
+    staffAvailabilityOverrides: [],
+    timeOffRequests: [],
+  };
+}
+
+async function refusal(promise: Promise<unknown>): Promise<VisitError> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof VisitError) return error;
+    throw error;
+  }
+  throw new Error('Expected a refusal');
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  asMock(prisma.appointment.findFirst).mockResolvedValue(visit);
+  asMock(prisma.business.findUniqueOrThrow).mockResolvedValue({
+    timezone: 'America/Regina',
+  });
+  asMock(prisma.businessHours.findUnique).mockResolvedValue({
+    openTime: '09:00',
+    closeTime: '18:00',
+    isClosed: false,
+  });
+  asMock(prisma.businessHoliday.count).mockResolvedValue(0);
+  asMock(prisma.staff.findFirst).mockResolvedValue(stylist());
+  asMock(claimSlot).mockResolvedValue(true);
+  asMock(prisma.$transaction).mockImplementation(async write => write(prisma));
+});
+
+describe('moving a visit', () => {
+  it('moves it to another stylist and time on the salon’s clock, keeping its length', async () => {
+    const { from, to } = await moveVisit(move());
+
+    expect(from).toEqual({ staffId: MIKE, startTime: visit.startTime });
+    // 13:00 in Regina is 19:00Z.
+    expect(to.startTime).toEqual(new Date('2026-12-08T19:00:00Z'));
+    expect(to.endTime).toEqual(new Date('2026-12-08T19:45:00Z'));
+    expect(prisma.appointment.update).toHaveBeenCalledWith({
+      where: { id: VISIT },
+      data: { staffId: EMMA, startTime: to.startTime, endTime: to.endTime },
+    });
+  });
+
+  it('claims the slot under the stylist’s lock, never clashing with itself', async () => {
+    await moveVisit(move());
+    expect(claimSlot).toHaveBeenCalledWith(prisma, {
+      businessId: SALON,
+      staffId: EMMA,
+      startTime: new Date('2026-12-08T19:00:00Z'),
+      endTime: new Date('2026-12-08T19:45:00Z'),
+      excludeId: VISIT,
+    });
+  });
+
+  it('refuses a slot someone else holds, and writes nothing', async () => {
+    asMock(claimSlot).mockResolvedValue(false);
+    const error = await refusal(moveVisit(move()));
+    expect(error.type).toBe('SLOT_TAKEN');
+    expect(error.status).toBe(409);
+    expect(prisma.appointment.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a time outside the stylist’s hours, unless asked for any time', async () => {
+    const late = move({ time: '16:30' }); // 16:30 + 45 min runs past 17:00
+    expect((await refusal(moveVisit(late))).type).toBe('OUTSIDE_HOURS');
+    await expect(moveVisit({ ...late, anyTime: true })).resolves.toBeDefined();
+  });
+
+  it('refuses a stylist who doesn’t do the service', async () => {
+    asMock(prisma.staff.findFirst).mockResolvedValue(stylist([]));
+    expect((await refusal(moveVisit(move()))).type).toBe('CANNOT_DO_SERVICE');
+  });
+
+  it('refuses a time that has passed, but allows the current quarter hour', async () => {
+    const past = move({ time: '08:45', anyTime: true });
+    expect((await refusal(moveVisit(past))).type).toBe('IN_THE_PAST');
+    await expect(
+      moveVisit(move({ time: '09:00', anyTime: true }))
+    ).resolves.toBeDefined();
+  });
+
+  it('leaves a finished or cancelled visit where it is', async () => {
+    for (const status of ['COMPLETED', 'CANCELLED', 'NO_SHOW']) {
+      asMock(prisma.appointment.findFirst).mockResolvedValue({
+        ...visit,
+        status,
+      });
+      expect((await refusal(moveVisit(move()))).type).toBe('FINISHED');
+    }
+  });
+
+  it('only finds the visit inside the caller’s salon', async () => {
+    asMock(prisma.appointment.findFirst).mockResolvedValue(null);
+    expect((await refusal(moveVisit(move()))).status).toBe(404);
+    expect(asMock(prisma.appointment.findFirst).mock.calls[0][0].where).toEqual(
+      { id: VISIT, businessId: SALON }
+    );
+  });
+});
+
+describe('checking in', () => {
+  it('records the arrival', async () => {
+    const { checkedInAt } = await checkIn(SALON, VISIT, NOW);
+    expect(checkedInAt).toEqual(NOW);
+    expect(prisma.appointment.update).toHaveBeenCalledWith({
+      where: { id: VISIT },
+      data: { checkedInAt: NOW },
+    });
+  });
+
+  it('keeps the first arrival when it is done twice', async () => {
+    const first = new Date('2026-12-08T15:01:00Z');
+    asMock(prisma.appointment.findFirst).mockResolvedValue({
+      ...visit,
+      checkedInAt: first,
+    });
+    expect((await checkIn(SALON, VISIT, NOW)).checkedInAt).toEqual(first);
+    expect(prisma.appointment.update).not.toHaveBeenCalled();
+  });
+});

@@ -9,6 +9,7 @@ import { DEMO_OWNER_EMAIL, signInAsOwner } from './support/sign-in';
 import {
   nextOpenDate,
   projectIndex,
+  rosteredOn,
   seededBusiness,
 } from './support/seeded-business';
 
@@ -39,11 +40,13 @@ async function signIn(page: Page, email = DEMO_OWNER_EMAIL) {
 /**
  * A service only the desk can book: not offered online. (Turning a stylist's
  * online bookings off would show the same rule, but other specs book this
- * salon online at the same time.)
+ * salon online at the same time.) Done by a stylist rostered on `date`: the
+ * seed gives each stylist their own days, so a fixed stylist failed every
+ * week on the weekday they had off.
  */
-async function deskOnlyVisit(businessId: string) {
+async function deskOnlyVisit(businessId: string, date: string) {
   const stylist = await prisma.staff.findFirstOrThrow({
-    where: { businessId, isActive: true },
+    where: { businessId, isActive: true, ...rosteredOn(date) },
     orderBy: { displayName: 'desc' },
     select: { id: true },
   });
@@ -98,9 +101,9 @@ test.describe('desk booking API', () => {
   }) => {
     const business = await seededBusiness();
     await signIn(page);
-    const { staffId, serviceId } = await deskOnlyVisit(business.id);
     // Each project, and each test, its own day.
     const date = await nextOpenDate(business.id, 2 * projectIndex());
+    const { staffId, serviceId } = await deskOnlyVisit(business.id, date);
 
     const slots = await times(page.request, business.id, {
       serviceIds: serviceId,
@@ -153,8 +156,8 @@ test.describe('desk booking API', () => {
   }) => {
     const business = await seededBusiness();
     await signIn(page);
-    const { staffId, serviceId } = await deskOnlyVisit(business.id);
     const date = await nextOpenDate(business.id, 2 * projectIndex() + 1);
+    const { staffId, serviceId } = await deskOnlyVisit(business.id, date);
 
     const anyTime = await times(page.request, business.id, {
       serviceIds: serviceId,

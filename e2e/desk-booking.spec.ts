@@ -5,6 +5,7 @@ import { signInAsOwner } from './support/sign-in';
 import {
   nextOpenDate,
   projectIndex,
+  rosteredOn,
   seededBusiness,
 } from './support/seeded-business';
 
@@ -23,11 +24,11 @@ function dayName(date: string): string {
   return DateTime.fromISO(date, { zone: 'utc' }).toFormat('cccc, LLLL d');
 }
 
-/** A short service, and a stylist who does it. */
-async function visit(businessId: string) {
+/** A short service, and a stylist who does it and works on `date`. */
+async function visit(businessId: string, date: string) {
   return prisma.staffService.findFirstOrThrow({
     where: {
-      staff: { businessId, isActive: true },
+      staff: { businessId, isActive: true, ...rosteredOn(date) },
       service: { businessId, isActive: true, duration: { lte: 45 } },
     },
     orderBy: [{ staff: { displayName: 'asc' } }, { service: { name: 'asc' } }],
@@ -67,8 +68,8 @@ test.describe('booking at the desk', () => {
     page,
   }) => {
     const business = await seededBusiness();
-    const { staff, service } = await visit(business.id);
     const date = await nextOpenDate(business.id, 4 + projectIndex());
+    const { staff, service } = await visit(business.id, date);
     const stamp = Date.now();
     const firstName = 'Caller';
     const lastName = `Number${stamp}`;

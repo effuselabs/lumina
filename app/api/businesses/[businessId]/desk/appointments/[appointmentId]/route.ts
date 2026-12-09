@@ -1,0 +1,125 @@
+import { authorizeBusinessAccess } from '@/lib/auth/business-access';
+import { canBookAnyTime } from '@/lib/booking/booking-rules';
+import {
+  VisitError,
+  cancelVisit,
+  checkIn,
+  moveVisit,
+  reinstateVisit,
+  undoCheckIn,
+} from '@/lib/services/visit-actions';
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+
+const quarterHour = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):(00|15|30|45)$/, 'Times snap to the quarter hour');
+
+const action = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('check-in') }),
+  z.object({ action: z.literal('undo-check-in') }),
+  z.object({
+    action: z.literal('move'),
+    staffId: z.string().cuid(),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    time: quarterHour,
+    /** Asked to move outside the stylist's hours. Owners and managers only. */
+    anyTime: z.boolean().default(false),
+  }),
+  z.object({
+    action: z.literal('cancel'),
+    reason: z.string().trim().max(200).optional(),
+  }),
+  z.object({
+    action: z.literal('reinstate'),
+    status: z.enum(['SCHEDULED', 'CONFIRMED']).default('SCHEDULED'),
+  }),
+]);
+
+type Params = {
+  params: Promise<{ businessId: string; appointmentId: string }>;
+};
+
+const refuse = (status: number, userMessage: string, type: string) =>
+  NextResponse.json({ error: { type, userMessage } }, { status });
+
+/**
+ * PATCH /api/businesses/[businessId]/desk/appointments/[appointmentId] — what
+ * staff do to a visit from the calendar (#160): check in, move, cancel, and
+ * undo each. One action per request.
+ */
+export async function PATCH(request: NextRequest, props: Params) {
+  const { businessId, appointmentId } = await props.params;
+  const access = await authorizeBusinessAccess(businessId);
+  if (!access.ok) return access.response;
+
+  const parsed = action.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return refuse(
+      400,
+      parsed.error.issues[0]?.message ?? 'Check the request',
+      'VALIDATION_ERROR'
+    );
+  }
+  const body = parsed.data;
+
+  try {
+    switch (body.action) {
+      case 'check-in': {
+        const { checkedInAt } = await checkIn(access.businessId, appointmentId);
+        return NextResponse.json({ checkedInAt: checkedInAt.toISOString() });
+      }
+      case 'undo-check-in':
+        await undoCheckIn(access.businessId, appointmentId);
+        return NextResponse.json({ checkedInAt: null });
+      case 'move': {
+        if (body.anyTime && !canBookAnyTime(access.role)) {
+          return refuse(
+            403,
+            'Only owners and managers can move a visit outside hours.',
+            'NOT_ALLOWED'
+          );
+        }
+        const { from, to } = await moveVisit({
+          businessId: access.businessId,
+          appointmentId,
+          staffId: body.staffId,
+          date: body.date,
+          time: body.time,
+          anyTime: body.anyTime,
+        });
+        return NextResponse.json({
+          from: { ...from, startTime: from.startTime.toISOString() },
+          to: {
+            ...to,
+            startTime: to.startTime.toISOString(),
+            endTime: to.endTime.toISOString(),
+          },
+        });
+      }
+      case 'cancel': {
+        const { previousStatus } = await cancelVisit(
+          access.businessId,
+          appointmentId,
+          access.userId,
+          body.reason
+        );
+        return NextResponse.json({ previousStatus });
+      }
+      case 'reinstate':
+        await reinstateVisit(
+          access.businessId,
+          appointmentId,
+          access.userId,
+          body.status
+        );
+        return NextResponse.json({ status: body.status });
+    }
+  } catch (error) {
+    if (error instanceof VisitError) {
+      return refuse(error.status, error.userMessage, error.type);
+    }
+    console.error('Calendar action failed:', error);
+    return refuse(500, 'That didn’t save. Try again.', 'SYSTEM_ERROR');
+  }
+}
