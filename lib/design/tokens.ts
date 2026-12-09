@@ -1194,6 +1194,21 @@ export function materialGlassBlock(): string {
     '  }',
     '}',
     '',
+    // The device's own setting, "Glass effects: Off", which a shared device
+    // starts with (#163): set on <html> by the dashboard.
+    "[data-surfaces='solid'] .material-glass {",
+    `  background-color: ${tint(fallback.tint)};`,
+    '  backdrop-filter: none;',
+    '}',
+    '',
+    // Reduce motion on this device (#163), as the system setting would.
+    // Scrolling is left to the page, which already checks the system setting.
+    "[data-motion='reduce'] *, [data-motion='reduce'] ::before, [data-motion='reduce'] ::after {",
+    '  animation-duration: 1ms !important;',
+    '  animation-iteration-count: 1 !important;',
+    '  transition-duration: 1ms !important;',
+    '}',
+    '',
     '@media (forced-colors: active) {',
     '  .material-glass {',
     '    background-color: Canvas;',

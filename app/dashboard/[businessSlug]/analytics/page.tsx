@@ -1,3 +1,5 @@
+import { requestDevice } from '@/lib/device/device-cookies';
+import { redirect } from 'next/navigation';
 import { requireBusinessAccess } from '@/lib/auth';
 import {
   analyticsReport,
@@ -30,6 +32,10 @@ export default async function AnalyticsDashboardPage(
     business,
     role: userRole,
   } = await requireBusinessAccess(params.businessSlug, ['OWNER', 'MANAGER']);
+  // The salon's revenue never shows on a shared front-desk device (#163).
+  if ((await requestDevice()).shared) {
+    redirect(`/dashboard/${params.businessSlug}`);
+  }
 
   const range = parseAnalyticsRange(searchParams.range);
   const report = await analyticsReport(business.id, business.timezone, range);

@@ -90,6 +90,39 @@ it('reads the day for the salon the caller belongs to', async () => {
   expect(calendarDay).toHaveBeenCalledWith(SALON, '2026-12-09');
 });
 
+it('sends a shared front-desk device clients by first name and initial (#163)', async () => {
+  member('STAFF');
+  const visit = {
+    id: 'v1',
+    client: {
+      id: 'c1',
+      firstName: 'Amber',
+      lastName: 'Martinez',
+      name: 'Amber Martinez',
+      phone: '(555) 123-4567',
+      email: null,
+    },
+  };
+  asMock(calendarDay).mockResolvedValue({ visits: [visit] });
+
+  const read = async (cookie?: string) =>
+    (
+      await (
+        await GET(
+          new NextRequest(`${base}/day?date=2026-12-09`, {
+            headers: cookie ? { cookie } : {},
+          }),
+          dayParams
+        )
+      ).json()
+    ).visits[0].client;
+
+  expect(await read()).toMatchObject({ name: 'Amber Martinez' });
+  const shared = await read('lumina-shared-device=1');
+  expect(shared).toMatchObject({ name: 'Amber M.', lastName: 'M.' });
+  expect(JSON.stringify(shared)).not.toContain('Martinez');
+});
+
 it('lets a stylist move a visit inside hours, but not outside them', async () => {
   member('STAFF');
   asMock(moveVisit).mockResolvedValue({

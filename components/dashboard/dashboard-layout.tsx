@@ -1,5 +1,6 @@
 'use client';
 
+import { useDevicePreferences } from '@/components/device/device-context';
 import { useOptionalDesk } from '@/components/desk/desk-context';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
@@ -32,7 +33,8 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const pathname = usePathname();
   const desk = useOptionalDesk();
-  const items = navigationFor(businessSlug, userRole);
+  const { shared } = useDevicePreferences();
+  const items = navigationFor(businessSlug, userRole, shared);
   const overviewHref = `/dashboard/${businessSlug}`;
 
   return (

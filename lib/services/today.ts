@@ -10,6 +10,7 @@ import {
 } from '@/lib/calendar/today';
 import { calculateBusinessRevenue } from '@/lib/financial/transaction-service';
 import { prisma } from '@/lib/prisma';
+import { privateDay } from '@/lib/device/private-view';
 import { statsWindows } from '@/lib/services/appointment-stats';
 import { type CalendarDay, calendarDay } from '@/lib/services/calendar-day';
 import { clockTime } from '@/lib/calendar/working-hours';
@@ -39,7 +40,12 @@ export interface TodayView {
 
 export async function todayView(
   businessId: string,
-  viewer: { userId: string; role: BusinessRole },
+  viewer: {
+    userId: string;
+    role: BusinessRole;
+    /** A shared front-desk device (#163): no takings, clients by initial. */
+    shared?: boolean;
+  },
   now: Date = new Date()
 ): Promise<TodayView> {
   const business = await prisma.business.findUniqueOrThrow({
@@ -66,10 +72,12 @@ export async function todayView(
 
   const minute = minutesIntoBusinessDay(now, business.timezone);
   const { today } = statsWindows(now, business.timezone);
-  const takings = canSeeTakings(viewer.role, business.showTakingsToStaff)
-    ? (await calculateBusinessRevenue(businessId, today.start, today.end))
-        .netRevenue
-    : null;
+  if (viewer.shared) day = privateDay(day);
+  const takings =
+    !viewer.shared && canSeeTakings(viewer.role, business.showTakingsToStaff)
+      ? (await calculateBusinessRevenue(businessId, today.start, today.end))
+          .netRevenue
+      : null;
 
   return {
     mode,

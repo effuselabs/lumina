@@ -3,6 +3,8 @@ import { requireBusinessAccess } from '@/lib/auth';
 import { salonToday } from '@/lib/booking/booking-days';
 import { prisma } from '@/lib/prisma';
 import { calendarDay } from '@/lib/services/calendar-day';
+import { requestDevice } from '@/lib/device/device-cookies';
+import { privateDay } from '@/lib/device/private-view';
 
 /**
  * The calendar (#160): one day, a column per stylist. The first day is read
@@ -28,7 +30,11 @@ export default async function CalendarPage(props: {
     date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))
       ? date
       : salonToday(business.timezone);
-  const initial = await calendarDay(business.id, wanted);
+  const [day, device] = await Promise.all([
+    calendarDay(business.id, wanted),
+    requestDevice(),
+  ]);
+  const initial = device.shared ? privateDay(day) : day;
 
   return (
     <CalendarView

@@ -1,5 +1,7 @@
 import { authorizeBusinessAccess } from '@/lib/auth/business-access';
 import { calendarDay } from '@/lib/services/calendar-day';
+import { routeDevice } from '@/lib/device/device-cookies';
+import { privateDay } from '@/lib/device/private-view';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -31,8 +33,9 @@ export async function GET(
   }
 
   try {
+    const day = await calendarDay(access.businessId, parsed.data.date);
     return NextResponse.json(
-      await calendarDay(access.businessId, parsed.data.date)
+      routeDevice(request).shared ? privateDay(day) : day
     );
   } catch (error) {
     console.error('Calendar day failed:', error);
