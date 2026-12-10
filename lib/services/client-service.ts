@@ -125,7 +125,7 @@ export class ClientService {
   /**
    * Normalize phone number for consistent storage and lookup
    */
-  private static normalizePhoneNumber(phone: string): string {
+  static normalizePhoneNumber(phone: string): string {
     // Remove all non-digit characters except +
     const cleaned = phone.replace(/[^\d+]/g, '');
 
