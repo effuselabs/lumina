@@ -21,7 +21,7 @@ async function openStaff(page: Page, width: number) {
   // Staff lists every member, so the page is taller than the window.
   await page.goto(`/dashboard/${slug}/staff`);
   await expect(
-    page.getByRole('heading', { name: 'Staff Management' })
+    page.getByRole('heading', { name: 'Staff', exact: true })
   ).toBeVisible({ timeout: 20_000 });
   return slug;
 }

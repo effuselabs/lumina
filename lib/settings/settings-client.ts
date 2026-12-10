@@ -72,6 +72,22 @@ export async function saveSalonHours(
   );
 }
 
+/** A stylist's own week, from the Staff screen (#232). */
+export async function saveStylistHours(
+  businessId: string,
+  staffId: string,
+  week: WeeklyHours
+): Promise<void> {
+  await read(
+    await send(`/api/businesses/${businessId}/staff/${staffId}/hours`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(week),
+    }),
+    OFFLINE
+  );
+}
+
 export interface SavedLogo {
   url: string;
   plate: LogoPlate | null;

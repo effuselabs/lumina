@@ -101,9 +101,23 @@ launch).
 
 ## Now, next, and waiting
 
-**Next — stage 5g, everything else** ([#164](https://github.com/effuselabs/lumina/issues/164)):
-clients, staff, services, onboarding and sign-in in the new look, with
-stylists' own working hours editable at last ([#232](https://github.com/effuselabs/lumina/issues/232)).
+**Now — stage 5g, everything else** ([#164](https://github.com/effuselabs/lumina/issues/164)):
+clients, staff, services, onboarding and sign-in in the new look, one screen
+per pull request. Staff comes first: a rota rather than a card grid, one row
+per stylist with the week as seven marks, today's column picked out, and the
+hours in words ("9 AM–5 PM", "Hours vary"). A row opens the stylist in a
+sheet (docked right on a wide screen), where an owner or manager turns days
+on and off and sets their times, saved together through
+`PUT /api/businesses/[id]/staff/[staffId]/hours` (`lib/services/staff-hours.ts`),
+so stylists' own working hours are editable at last
+([#232](https://github.com/effuselabs/lumina/issues/232)); Settings' hours
+note now links there. The week editor is shared with Settings
+(`components/schedule/week-rows.tsx`). Pay reads as a sentence
+(`lib/staff/pay-terms.ts`: "40% commission on $1,200 base", "Commission rate
+not set") instead of "$null" ([#124](https://github.com/effuselabs/lumina/issues/124)).
+A stylist sees the rota and nothing to change; pay, email and the editor are
+for owners and managers, and stay off a shared device. `e2e/staff.spec.ts`
+opens a day off, saves it, and watches the rota follow.
 
 **Before it, stage 5f, shared devices** ([#163](https://github.com/effuselabs/lumina/issues/163)),
 in one pull request. Sign-in has a "This is a shared device" box, remembered

@@ -1,0 +1,167 @@
+import AxeBuilder from '@axe-core/playwright';
+import { type Page, expect, test } from '@playwright/test';
+import { PrismaClient } from '@prisma/client';
+import { signInAsOwner } from './support/sign-in';
+import { seededBusiness } from './support/seeded-business';
+
+/**
+ * Staff (#164): the team as a rota, and a stylist's own week changed from
+ * it (#232) and read back by the rota and the database. A stylist sees the
+ * rota but no pay and nothing to change.
+ */
+
+const prisma = new PrismaClient();
+test.afterAll(async () => {
+  await prisma.$disconnect();
+});
+test.describe.configure({ timeout: 120_000 });
+
+const DAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+async function openStaff(page: Page, slug: string) {
+  await page.goto(`/dashboard/${slug}/staff`);
+  await expect(page.locator('[data-stylist]').first()).toBeVisible({
+    timeout: 60_000,
+  });
+}
+
+/** Open a stylist's sheet; again until it opens, as before hydration it can't. */
+async function openStylist(page: Page, name: string) {
+  const sheet = page.locator('[data-stylist-sheet]');
+  await expect(async () => {
+    if (!(await sheet.isVisible())) {
+      await page.locator(`[data-stylist="${name}"] button`).click();
+    }
+    await expect(sheet).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+  return sheet;
+}
+
+test('the owner gives a stylist a day they didn’t work, and the rota follows', async ({
+  page,
+}) => {
+  const business = await seededBusiness();
+  // A stylist with a day off, and that day: changed back afterwards, since
+  // other specs book against the seeded rota.
+  const stylists = await prisma.staff.findMany({
+    where: { businessId: business.id, isActive: true },
+    select: {
+      id: true,
+      displayName: true,
+      staffAvailability: {
+        select: { dayOfWeek: true, startTime: true, endTime: true },
+      },
+    },
+    orderBy: { displayName: 'desc' },
+  });
+  const stylist = stylists.find(each => each.staffAvailability.length < 7);
+  if (!stylist) throw new Error('The seed has no stylist with a day off');
+  const off = [0, 1, 2, 3, 4, 5, 6].find(
+    day => !stylist.staffAvailability.some(row => row.dayOfWeek === day)
+  );
+  if (off === undefined) throw new Error('No day off found');
+  const before = stylist.staffAvailability;
+
+  try {
+    await signInAsOwner(page);
+    await openStaff(page, business.slug);
+    const row = page.locator(`[data-stylist="${stylist.displayName}"]`);
+    const pattern = await row.locator('[data-week]').getAttribute('data-week');
+    expect(pattern?.[off]).toBe('0');
+
+    const sheet = await openStylist(page, stylist.displayName);
+    await expect(sheet.getByText('Pay', { exact: true })).toBeVisible();
+    await expect(sheet).not.toContainText('null');
+    await sheet.getByRole('switch', { name: `Works on ${DAYS[off]}` }).click();
+    await sheet.getByLabel(`${DAYS[off]} starts`).fill('10:00');
+    await sheet.getByLabel(`${DAYS[off]} finishes`).fill('14:00');
+    await sheet.getByRole('button', { name: 'Save hours' }).click();
+    await expect(sheet.getByRole('status')).toHaveText('Saved');
+
+    await expect
+      .poll(async () =>
+        prisma.staffAvailability.findFirst({
+          where: { staffId: stylist.id, dayOfWeek: off },
+          select: { startTime: true, endTime: true },
+        })
+      )
+      .toEqual({ startTime: '10:00', endTime: '14:00' });
+    // The rota, refreshed from the server, marks the day.
+    await expect
+      .poll(
+        async () =>
+          (await row.locator('[data-week]').getAttribute('data-week'))?.[off]
+      )
+      .toBe('1');
+
+    const { violations } = await new AxeBuilder({ page })
+      .include('[data-stylist-sheet]')
+      .analyze();
+    expect(
+      violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)
+    ).toEqual([]);
+  } finally {
+    await prisma.staffAvailability.deleteMany({
+      where: { staffId: stylist.id, isRecurring: true },
+    });
+    await prisma.staffAvailability.createMany({
+      data: before.map(row => ({
+        ...row,
+        staffId: stylist.id,
+        businessId: business.id,
+        isRecurring: true,
+      })),
+    });
+  }
+});
+
+test('a stylist sees the rota, but no pay and nothing to change', async ({
+  page,
+}) => {
+  const business = await seededBusiness();
+  await page.goto('/auth/signin');
+  await page.locator('#email').fill('emma@lumina-demo.com');
+  await page.locator('#password').fill('demo123');
+  await page.getByRole('button', { name: /^sign in$/i }).click();
+  await page.waitForURL(/\/dashboard\/[^/]+/, { timeout: 30_000 });
+
+  await openStaff(page, business.slug);
+  await expect(
+    page.getByRole('button', { name: 'Invite a stylist' })
+  ).toHaveCount(0);
+  const name = await page
+    .locator('[data-stylist]')
+    .first()
+    .getAttribute('data-stylist');
+  const sheet = await openStylist(page, name ?? '');
+  await expect(sheet.getByRole('switch')).toHaveCount(0);
+  await expect(sheet.getByText('Pay', { exact: true })).toHaveCount(0);
+  await expect(sheet).not.toContainText('commission');
+});
+
+test('passes axe in both themes', async ({ page }) => {
+  const business = await seededBusiness();
+  await signInAsOwner(page);
+  for (const theme of ['dark', 'light'] as const) {
+    await page.evaluate(
+      picked => window.localStorage.setItem('lumina-theme', picked),
+      theme
+    );
+    await openStaff(page, business.slug);
+    const { violations } = await new AxeBuilder({ page })
+      .include('main')
+      .analyze();
+    expect(
+      violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`),
+      theme
+    ).toEqual([]);
+  }
+});

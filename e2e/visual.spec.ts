@@ -171,6 +171,21 @@ for (const theme of THEMES) {
 
       // Settings (#162): the form and the brand try-on's two phones, which
       // draw the seeded salon's band, logo and menu.
+      // The rota's today column is marked in gold: pinned to one day, so
+      // the image is the same whichever day CI runs.
+      test('staff', async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAsOwner(page);
+        const business = await seededBusiness();
+        await settle(page, `/dashboard/${business.slug}/staff`);
+        await page.addStyleTag({
+          content: '.text-ink-gold { color: inherit; font-weight: inherit; }',
+        });
+        await expect(page).toHaveScreenshot(`staff-${theme}-${size.name}.png`, {
+          fullPage: true,
+        });
+      });
+
       test('settings', async ({ page }) => {
         test.setTimeout(60_000);
         await signInAsOwner(page);

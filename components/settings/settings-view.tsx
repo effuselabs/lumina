@@ -102,6 +102,7 @@ export function SettingsView({
           />
           <HoursSection
             businessId={settings.id}
+            staffHref={`/dashboard/${businessSlug}/staff`}
             initial={settings.hours}
             staffedDays={settings.staffedDays}
           />

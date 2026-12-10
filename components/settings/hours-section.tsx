@@ -1,39 +1,23 @@
 'use client';
 
+import {
+  DAY_KEYS,
+  DAY_LABELS,
+  WeekRows,
+  weekBody,
+} from '@/components/schedule/week-rows';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
 import type { SalonSettings } from '@/lib/services/business-settings';
 import { saveSalonHours } from '@/lib/settings/settings-client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { SaveStatus, Section, useSave } from './section';
 
 type Day = SalonSettings['hours'][number];
 
-/** `BusinessHours.dayOfWeek` counts from Sunday; a salon's week reads from Monday. */
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const NAMES = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const;
-const LABELS = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
-
 /** "Sunday", "Sunday and Monday", "Sunday, Monday and Tuesday". */
 function listOf(days: number[]): string {
-  const names = days.map(day => `${LABELS[day]}s`);
+  const names = days.map(day => `${DAY_LABELS[day]}s`);
   return names.length < 2
     ? names.join('')
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
@@ -46,10 +30,13 @@ function listOf(days: number[]): string {
  */
 export function HoursSection({
   businessId,
+  staffHref,
   initial,
   staffedDays,
 }: {
   businessId: string;
+  /** Where each stylist's own hours are set (#232). */
+  staffHref: string;
   initial: Day[];
   staffedDays: number[];
 }) {
@@ -66,14 +53,7 @@ export function HoursSection({
     );
 
   const save = async () => {
-    const body = Object.fromEntries(
-      week.map(day => [
-        NAMES[day.dayOfWeek],
-        day.isOpen
-          ? { isOpen: true, openTime: day.openTime, closeTime: day.closeTime }
-          : { isOpen: false },
-      ])
-    );
+    const body = weekBody(week);
     const snapshot = week;
     if (await run(() => saveSalonHours(businessId, body))) setSaved(snapshot);
   };
@@ -83,7 +63,7 @@ export function HoursSection({
     .map(day => day.dayOfWeek);
   const problemDay =
     state.kind === 'failed' && state.day
-      ? NAMES.indexOf(state.day as never)
+      ? DAY_KEYS.indexOf(state.day as never)
       : -1;
 
   return (
@@ -92,66 +72,23 @@ export function HoursSection({
       description="When clients can book online. Each stylist’s own hours still apply within them."
       aside={<SaveStatus state={state} />}
     >
-      <ul className="border-line divide-line divide-y border-y">
-        {WEEK.map(dayOfWeek => {
-          const day = week[dayOfWeek];
-          const label = LABELS[dayOfWeek];
-          return (
-            <li
-              key={dayOfWeek}
-              data-day={NAMES[dayOfWeek]}
-              className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2"
-            >
-              <Switch
-                checked={day.isOpen}
-                onCheckedChange={isOpen => update(dayOfWeek, { isOpen })}
-                aria-label={`Open on ${label}`}
-              />
-              <span className="text-ink-strong w-24 text-sm font-medium">
-                {label}
-              </span>
-              {day.isOpen ? (
-                <span className="flex items-center gap-2">
-                  <Input
-                    type="time"
-                    step={900}
-                    required
-                    value={day.openTime}
-                    onChange={event =>
-                      update(dayOfWeek, { openTime: event.target.value })
-                    }
-                    aria-label={`${label} opens`}
-                    error={problemDay === dayOfWeek}
-                    className="w-32 tabular-nums"
-                  />
-                  <span aria-hidden="true" className="text-ink-muted">
-                    to
-                  </span>
-                  <Input
-                    type="time"
-                    step={900}
-                    required
-                    value={day.closeTime}
-                    onChange={event =>
-                      update(dayOfWeek, { closeTime: event.target.value })
-                    }
-                    aria-label={`${label} closes`}
-                    error={problemDay === dayOfWeek}
-                    className="w-32 tabular-nums"
-                  />
-                </span>
-              ) : (
-                <span className="text-ink-muted text-sm">Closed</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <WeekRows
+        week={week}
+        onChange={update}
+        problemDay={problemDay}
+        words={{ on: 'Open on', off: 'Closed', start: 'opens', end: 'closes' }}
+      />
 
       {unstaffed.length > 0 && (
         <p data-unstaffed className="text-ink-soft mt-4 max-w-prose text-sm">
           No stylist works on {listOf(unstaffed)}, so clients will see the salon
-          open with no times to book.
+          open with no times to book.{' '}
+          <Link
+            href={staffHref}
+            className="text-ink-strong underline underline-offset-4"
+          >
+            Set stylists’ hours in Staff
+          </Link>
         </p>
       )}
 

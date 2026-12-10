@@ -25,30 +25,6 @@ export type UserWithRelations = Prisma.UserGetPayload<{
   };
 }>;
 
-// Staff with relations
-export type StaffWithRelations = Prisma.StaffGetPayload<{
-  include: {
-    user: true;
-    business: true;
-    services: {
-      include: {
-        service: true;
-      };
-    };
-    appointments: {
-      include: {
-        client: true;
-        services: {
-          include: {
-            service: true;
-          };
-        };
-      };
-    };
-    paymentCalculations: true;
-  };
-}>;
-
 // Appointment with full relations
 export type AppointmentWithRelations = Prisma.AppointmentGetPayload<{
   include: {
