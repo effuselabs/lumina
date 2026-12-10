@@ -120,7 +120,7 @@ for owners and managers, and stay off a shared device. `e2e/staff.spec.ts`
 opens a day off, saves it, and watches the rota follow.
 
 Clients next: the client book, A to Z by first name with the letter in a
-gutter like a card box's tabs, each client a line saying how often and when
+gutter like a card box's tabs (Inter: Fraunces stays for h1s), each client a line saying how often and when
 they were last in and with whom, and when they're next booked. Typing
 searches the way the booking sheet does (`lib/services/client-search.ts`,
 shared), from the address (`?q=`), so a search is a page the server draws;

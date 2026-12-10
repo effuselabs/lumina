@@ -216,7 +216,7 @@ export function ClientBookView({
                   >
                     <h2
                       id={`letter-${group.letter}`}
-                      className="font-display text-ink-muted pt-3 text-2xl leading-none font-normal sm:text-3xl"
+                      className="text-ink-muted pt-3.5 text-xl leading-none font-semibold"
                     >
                       {group.letter}
                     </h2>
