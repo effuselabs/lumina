@@ -10,7 +10,7 @@ import type { EditableDay } from '@/lib/staff/week-summary';
 import { cn } from '@/lib/utils';
 import { ChevronRight, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 
 /** Loaded when first wanted: the sheet, and the older forms it still uses. */
 const StylistSheet = lazy(() => import('./stylist-sheet'));
@@ -80,6 +80,7 @@ export function StaffView({
   today,
   stylists,
   invitations,
+  openStylistId,
 }: {
   businessId: string;
   businessSlug: string;
@@ -91,6 +92,8 @@ export function StaffView({
   today: number;
   stylists: StaffRow[];
   invitations: RosterInvitation[];
+  /** A stylist to open on arrival, when the palette sent someone here. */
+  openStylistId: string | null;
 }) {
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -103,6 +106,10 @@ export function StaffView({
     setSheetWanted(true);
     setOpenId(id);
   };
+
+  useEffect(() => {
+    if (openStylistId) openStylist(openStylistId);
+  }, [openStylistId]);
 
   return (
     <DashboardLayout

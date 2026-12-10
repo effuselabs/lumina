@@ -8,7 +8,7 @@ import { menuSections } from '@/lib/menu/menu-sections';
 import type { MenuService, ServiceMenu } from '@/lib/services/service-menu';
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 // Part of the page, not loaded later: every lazy chunk adds its name to the
 // runtime every page ships, /book's included, and /book has no room (#218).
 import ServiceSheet, { type ServiceOpening } from './service-sheet';
@@ -43,6 +43,7 @@ export function ServiceMenuView({
   currency,
   managing,
   menu,
+  openServiceId,
 }: {
   businessId: string;
   businessSlug: string;
@@ -52,6 +53,8 @@ export function ServiceMenuView({
   currency: string;
   managing: boolean;
   menu: ServiceMenu;
+  /** A service to open on arrival, when the palette sent someone here. */
+  openServiceId: string | null;
 }) {
   const router = useRouter();
   const [opening, setOpening] = useState<ServiceOpening | null>(null);
@@ -73,6 +76,15 @@ export function ServiceMenuView({
     setSheetWanted(true);
     setOpening(next);
   };
+
+  useEffect(() => {
+    const service = menu.services.find(each => each.id === openServiceId);
+    if (!managing || !service) return;
+    setSheetWanted(true);
+    setOpening({ kind: 'edit', service });
+    // Only when the address names another service.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openServiceId]);
 
   return (
     <DashboardLayout

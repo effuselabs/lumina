@@ -11,8 +11,12 @@ import { notFound } from 'next/navigation';
  */
 export default async function ServicesPage(props: {
   params: Promise<{ businessSlug: string }>;
+  searchParams: Promise<{ service?: string | string[] }>;
 }) {
-  const { businessSlug } = await props.params;
+  const [{ businessSlug }, search] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ]);
   const { user, business, role } = await requireBusinessAccess(businessSlug);
 
   const [place, menu] = await Promise.all([
@@ -34,6 +38,8 @@ export default async function ServicesPage(props: {
       currency={place.currency}
       managing={role === 'OWNER' || role === 'MANAGER'}
       menu={menu}
+      // Opened from the ⌘K palette (#105).
+      openServiceId={typeof search.service === 'string' ? search.service : null}
     />
   );
 }

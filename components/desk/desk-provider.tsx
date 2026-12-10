@@ -70,6 +70,7 @@ export function DeskProvider({
         )}
         {palette !== null && (
           <CommandMenu
+            businessId={businessId}
             businessSlug={businessSlug}
             role={role}
             open={palette}

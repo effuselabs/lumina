@@ -1,6 +1,7 @@
 import { maskName } from '@/lib/device/mask';
 import type { CalendarDay } from '@/lib/services/calendar-day';
 import type { ClientCard } from '@/lib/services/client-book';
+import type { SearchResults } from '@/lib/services/dashboard-search';
 
 /**
  * What a shared device is sent (P6, #163): clients by first name and
@@ -51,5 +52,14 @@ export function privateCard(card: ClientCard): ClientCard {
     notes: null,
     upcoming: card.upcoming.map(hide),
     history: card.history.map(hide),
+  };
+}
+
+/** The ⌘K palette's results at the counter: clients by initial (#105). */
+export function privateSearch(results: SearchResults): SearchResults {
+  return {
+    ...results,
+    clients: privateClients(results.clients),
+    visits: privateClients(results.visits),
   };
 }

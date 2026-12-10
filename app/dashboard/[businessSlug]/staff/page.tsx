@@ -18,8 +18,12 @@ import { notFound } from 'next/navigation';
  */
 export default async function StaffPage(props: {
   params: Promise<{ businessSlug: string }>;
+  searchParams: Promise<{ stylist?: string | string[] }>;
 }) {
-  const { businessSlug } = await props.params;
+  const [{ businessSlug }, search] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ]);
   const { user, business, role } = await requireBusinessAccess(businessSlug);
 
   const [place, device] = await Promise.all([
@@ -64,6 +68,8 @@ export default async function StaffPage(props: {
         details: private_ ? { id: stylist.id, ...stylist.details } : null,
       }))}
       invitations={managing ? roster.invitations : []}
+      // Opened from the ⌘K palette (#105).
+      openStylistId={typeof search.stylist === 'string' ? search.stylist : null}
     />
   );
 }
