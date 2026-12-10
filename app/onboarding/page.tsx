@@ -1,178 +1,31 @@
-'use client';
+import { auth } from '@/auth';
+import { displayFontVariable } from '@/app/fonts/display';
+import { OnboardingFlow } from '@/components/onboarding/onboarding-flow';
+import { redirect } from 'next/navigation';
 
-import { ProgressIndicator } from '@/components/onboarding/progress-indicator';
-import { AddressStep } from '@/components/onboarding/steps/address-step';
-import { BasicInfoStep } from '@/components/onboarding/steps/basic-info-step';
-import { FinancialModelStep } from '@/components/onboarding/steps/financial-model-step';
-import { OperatingHoursStep } from '@/components/onboarding/steps/operating-hours-step';
-import { SettingsStep } from '@/components/onboarding/steps/settings-step';
-import { PageHeader } from '@/components/ui/page-header';
-import {
-  getStepDescription,
-  getStepTitle,
-  isStepCompleted,
-  useOnboarding,
-} from '@/hooks/useOnboarding';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+export const metadata = {
+  title: 'Set up your salon | Lumina',
+};
 
-export default function OnboardingPage() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-  const { state, nextStep, prevStep, updateData, submitOnboarding } =
-    useOnboarding();
+/**
+ * Setting up a salon, straight after sign-up. Sign-up passes the salon's
+ * name along (`?salon=`), so the first question starts answered.
+ */
+export default async function OnboardingPage(props: {
+  searchParams: Promise<{ salon?: string | string[] }>;
+}) {
+  const session = await auth();
+  if (!session?.user?.id) redirect('/auth/signin?callbackUrl=/onboarding');
 
-  // Redirect if not authenticated
-  useEffect(() => {
-    if (status === 'loading') return;
-    if (!session) {
-      router.push('/auth/signin');
-    }
-  }, [session, status, router]);
-
-  if (status === 'loading') {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-          <p className="text-ink-soft">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!session) {
-    return null;
-  }
-
-  const handleStepNext = (stepData: Record<string, unknown>) => {
-    updateData(stepData);
-    if (state.currentStep === 5) {
-      // Last step - submit the onboarding
-      submitOnboarding();
-    } else {
-      nextStep();
-    }
-  };
-
-  const completedSteps = Array.from(
-    { length: state.currentStep - 1 },
-    (_, i) => i + 1
-  ).filter(step => isStepCompleted(step, state.data));
-
+  const { salon } = await props.searchParams;
+  const name = typeof salon === 'string' ? salon.slice(0, 255) : '';
+  // Each question is a Fraunces heading from the first paint, so the face
+  // is preloaded here as the dashboard does it (app/fonts/display.ts).
   return (
-    <div className="min-h-screen bg-linear-to-br/srgb from-orange-50 via-yellow-50 to-orange-100">
-      {/* Header */}
-      <div className="border-line bg-surface border-b">
-        <div className="mx-auto max-w-4xl px-4 py-6">
-          <PageHeader
-            title="Welcome to Lumina"
-            description="Let's set up your business profile to get started"
-            variant="compact"
-            className="mb-6 text-center"
-          />
-
-          <ProgressIndicator
-            currentStep={state.currentStep}
-            totalSteps={5}
-            completedSteps={completedSteps}
-          />
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="mx-auto max-w-4xl px-4 py-8">
-        {/* Step Header */}
-        <div className="mb-8 text-center">
-          <h2 className="text-ink-strong mb-2 text-2xl font-semibold">
-            {getStepTitle(state.currentStep)}
-          </h2>
-          <p className="text-ink-soft">
-            {getStepDescription(state.currentStep)}
-          </p>
-        </div>
-
-        {/* Step Content */}
-        <div className="mb-8">
-          {state.currentStep === 1 && (
-            <BasicInfoStep data={state.data} onNext={handleStepNext} />
-          )}
-
-          {state.currentStep === 2 && (
-            <AddressStep
-              data={state.data}
-              onNext={handleStepNext}
-              onPrevious={prevStep}
-            />
-          )}
-
-          {state.currentStep === 3 && (
-            <FinancialModelStep
-              data={state.data}
-              onNext={handleStepNext}
-              onPrevious={prevStep}
-            />
-          )}
-
-          {state.currentStep === 4 && (
-            <SettingsStep
-              data={state.data}
-              onNext={handleStepNext}
-              onPrevious={prevStep}
-            />
-          )}
-
-          {state.currentStep === 5 && (
-            <OperatingHoursStep
-              data={state.data}
-              onNext={handleStepNext}
-              onPrevious={prevStep}
-            />
-          )}
-        </div>
-
-        {/* Loading State */}
-        {state.isLoading && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black">
-            <div className="bg-surface rounded-lg p-6 text-center">
-              <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-              <p className="text-ink-strong font-medium">
-                Creating your business profile...
-              </p>
-              <p className="text-ink-soft mt-1 text-sm">
-                This will just take a moment
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Error Display */}
-        {state.errors.submit && (
-          <div className="mx-auto mt-4 max-w-2xl">
-            <div className="border-line-error bg-tint-error rounded-lg border p-4">
-              <p className="text-ink-error text-sm">{state.errors.submit}</p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div className="border-line bg-surface mt-12 border-t">
-        <div className="mx-auto max-w-4xl px-4 py-6">
-          <div className="text-ink-soft text-center text-sm">
-            <p>
-              Need help? Contact our support team at{' '}
-              <a
-                href="mailto:support@uselumina.app"
-                className="text-orange-600 hover:text-orange-700"
-              >
-                support@uselumina.app
-              </a>
-            </p>
-          </div>
-        </div>
-      </div>
+    <div
+      className={`${displayFontVariable} [--font-display:var(--font-fraunces),Georgia,serif]`}
+    >
+      <OnboardingFlow salonName={name} />
     </div>
   );
 }

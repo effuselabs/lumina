@@ -32,7 +32,7 @@ export default function SignInPage() {
                   </p>
                 </div>
                 <div className="flex justify-center py-8">
-                  <Loader2 className="text-lumina-coral h-6 w-6 animate-spin" />
+                  <Loader2 className="text-ink-muted h-6 w-6 animate-spin" />
                 </div>
               </div>
             }

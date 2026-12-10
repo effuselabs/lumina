@@ -48,9 +48,9 @@ My day and their own booking notifications.
 
 **What does not, yet:** no email has ever been delivered
 ([#120](https://github.com/effuselabs/lumina/issues/120)); there is no password
-reset and no Settings page. Booking, the calendar, Today and the home page are
-rebuilt in the new design; settings, clients, staff, services and onboarding
-are still the old screens, which stages 5e to 5g rebuild.
+reset. Booking, the calendar, Today and the home page are
+rebuilt in the new design, and so, in stages 5e to 5g, are settings, clients,
+staff, services and onboarding.
 
 **One correction to the record.** Phase 4 was marked done when
 `e2e/booking-loop.spec.ts` passed. `CLAUDE.md`'s definition of done is longer:
@@ -140,6 +140,50 @@ placeholder as its name (#63's fix, missed there), and the input-labels
 gate covers it. Empty states start the hairline drawings
 (`components/illustrations/hairline.tsx`): a chair for clients, a mirror for
 the team. Deleting a client belongs with [#71](https://github.com/effuselabs/lumina/issues/71).
+
+Then Services: the menu set like the price list by the till, a section a
+category, each service's name joined to its length and price by a dotted
+leader, with its description and what to know underneath ("Booked at the
+desk only", "3 of 8 stylists", "No one does this yet, so it can't be
+booked"); services taken off the menu wait in their own section at the end,
+kept for the visits that name them. Owners and managers open a service in a
+sheet to change its name, category (from the ones in use, or a new one),
+length in steps of five minutes, price, description, whether clients can
+book it online, whether it's on the menu, and who does it, all saved at
+once through `/api/businesses/[id]/services` (`lib/services/service-menu.ts`;
+a stylist's own price and length survive while they still do it). A new
+service starts with everyone who takes online bookings (#194, now visible
+in the form). Stylists read the menu. The old list, its dialogs and the old
+`/api/services` routes are gone, with the dropdown menu primitive and its
+Radix package, which nothing else used.
+
+And search ([#105](https://github.com/effuselabs/lumina/issues/105)): the
+⌘K palette now finds clients, their visits (upcoming first), services and
+the team as you type, through `/api/businesses/[id]/search`
+(`lib/services/dashboard-search.ts`, the client search the book and the
+booking sheet use), in this salon only and with clients by initial on a
+shared device. Picking one lands on its screen with it open: the client's
+card (`?client=`), the service's sheet (`?service=`), the stylist's sheet
+(`?stylist=`), or the calendar on the visit's day. Help stays out until
+there is somewhere for it to go.
+
+Last, onboarding, which ends on the booking link and the brand try-on. Four
+questions, one a page, asked in Fraunces with the salon's name in them once
+it has one: what it's called (sign-up's salon name comes along, so the first
+answer is already there), where it is, when it's open, and how clients book.
+The address is named the way its country names it (Province and Postal code
+in Canada), and the time zone is asked for at last, starting from where the
+browser is (`lib/onboarding/places.ts`): every salon used to be set up on
+New York time and in US dollars, wherever it was. The API now refuses a
+zone Intl doesn't know. Hours use the week editor Settings and Staff share,
+and the owner's "I take appointments myself" (#194) sits under them. The
+deposit question is gone: nothing ever took a deposit. Creating the salon
+lands on `/dashboard/[slug]/welcome`, which shows the booking link, the look
+and the try-on that Settings opens with (`components/settings/brand-sections.tsx`,
+read through `lib/settings/brand-preview.ts`), with "Add your menu" first
+while nothing can be booked. Sign-up and sign-in lose the last of the coral
+gradient. `e2e/onboarding.spec.ts` checks each question; the sign-up loop
+now goes on from the welcome page to the menu.
 
 **Before it, stage 5f, shared devices** ([#163](https://github.com/effuselabs/lumina/issues/163)),
 in one pull request. Sign-in has a "This is a shared device" box, remembered

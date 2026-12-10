@@ -55,15 +55,7 @@ const RATCHET: Record<Rule, string[]> = {
   'built class': [],
   'backdrop-*': [],
   'material-glass': [],
-  gradient: [
-    'app/onboarding/page.tsx',
-    'components/onboarding/steps/address-step.tsx',
-    'components/onboarding/steps/basic-info-step.tsx',
-    'components/onboarding/steps/financial-model-step.tsx',
-    'components/onboarding/steps/operating-hours-step.tsx',
-    'components/onboarding/steps/settings-step.tsx',
-    'components/staff/employment-configuration-form.tsx',
-  ],
+  gradient: ['components/staff/employment-configuration-form.tsx'],
   'brand.coral': [],
 };
 

@@ -1,4 +1,5 @@
 import { SignUpForm } from '@/components/auth/signup-form';
+import { FirstLight } from '@/components/brand/first-light';
 import { ClientOnly } from '@/components/ui/client-only';
 import { decideSignup, isOpenSignupEnabled } from '@/lib/auth/signup-policy';
 import { prisma } from '@/lib/prisma';
@@ -18,14 +19,21 @@ export default async function SignUpPage() {
   });
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <div className="bg-surface-muted flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <div className="bg-surface shadow-lumina rounded-lg p-8">
+        {/* The mark as sign-in shows it, without the sunrise: that is
+            sign-in's moment, once a day. */}
+        <FirstLight
+          size={96}
+          label="Lumina"
+          className="mx-auto -mt-6 mb-1 block"
+        />
+        <div className="bg-surface rounded-lg p-8 shadow-lg">
           {decision.allowed ? (
             <ClientOnly
               fallback={
                 <div className="flex justify-center py-8">
-                  <Loader2 className="text-lumina-coral h-6 w-6 animate-spin" />
+                  <Loader2 className="text-ink-muted h-6 w-6 animate-spin" />
                 </div>
               }
             >
@@ -37,15 +45,17 @@ export default async function SignUpPage() {
              * presenting a form that cannot succeed.
              */
             <div className="space-y-4 text-center">
-              <h1 className="text-xl font-semibold">Registration is closed</h1>
-              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+              <h1 className="text-ink-strong text-xl font-semibold">
+                Registration is closed
+              </h1>
+              <p className="text-ink-soft text-sm">
                 This Lumina instance does not accept public sign-ups. If you
                 work at a salon that uses it, ask an owner to invite you.
               </p>
-              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+              <p className="text-ink-soft text-sm">
                 Running your own copy?{' '}
                 <a
-                  className="text-lumina-coral underline"
+                  className="text-ink-strong underline underline-offset-4"
                   href="https://github.com/effuselabs/lumina"
                 >
                   Lumina is open source
@@ -53,7 +63,7 @@ export default async function SignUpPage() {
                 .
               </p>
               <Link
-                className="text-lumina-coral inline-block text-sm underline"
+                className="text-ink-strong inline-block text-sm underline underline-offset-4"
                 href="/auth/signin"
               >
                 Sign in instead

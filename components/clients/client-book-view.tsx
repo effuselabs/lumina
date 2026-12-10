@@ -42,6 +42,7 @@ export function ClientBookView({
   query,
   total,
   clients,
+  openClientId,
 }: {
   businessId: string;
   businessSlug: string;
@@ -55,6 +56,8 @@ export function ClientBookView({
   query: string;
   total: number;
   clients: ClientRow[];
+  /** A client to open on arrival, when the palette sent someone here. */
+  openClientId: string | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -67,6 +70,12 @@ export function ClientBookView({
   const [opening, setOpening] = useState<SheetOpening | null>(null);
   const [sheetWanted, setSheetWanted] = useState(false);
   const firstRender = useRef(true);
+
+  useEffect(() => {
+    if (!openClientId) return;
+    setSheetWanted(true);
+    setOpening({ kind: 'card', clientId: openClientId });
+  }, [openClientId]);
 
   // A new page from the server starts the list again.
   useEffect(() => {

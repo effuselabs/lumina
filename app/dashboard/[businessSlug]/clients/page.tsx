@@ -13,7 +13,7 @@ import { notFound } from 'next/navigation';
  */
 export default async function ClientsPage(props: {
   params: Promise<{ businessSlug: string }>;
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; client?: string | string[] }>;
 }) {
   const [{ businessSlug }, search] = await Promise.all([
     props.params,
@@ -47,6 +47,8 @@ export default async function ClientsPage(props: {
       query={query}
       total={page.total}
       clients={device.shared ? privateClients(page.clients) : page.clients}
+      // Opened from the ⌘K palette (#105).
+      openClientId={typeof search.client === 'string' ? search.client : null}
     />
   );
 }

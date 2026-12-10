@@ -1,12 +1,10 @@
 'use client';
 
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
@@ -108,20 +106,6 @@ export function ComponentSpecimens() {
         </div>
       </Specimen>
 
-      <Specimen name="People">
-        <div className="flex items-center gap-3">
-          <Avatar>
-            <AvatarFallback>MC</AvatarFallback>
-          </Avatar>
-          <Avatar>
-            <AvatarFallback>AL</AvatarFallback>
-          </Avatar>
-          <Avatar>
-            <AvatarFallback>JS</AvatarFallback>
-          </Avatar>
-        </div>
-      </Specimen>
-
       <Specimen name="Waiting">
         <div className="max-w-md space-y-5">
           <div className="space-y-2" aria-hidden="true">
@@ -132,12 +116,6 @@ export function ComponentSpecimens() {
           <div className="flex items-center gap-3">
             <Spinner size="sm" aria-label="Loading the calendar" />
             <p className="text-ink-soft text-sm">Loading the calendar</p>
-          </div>
-          <div className="space-y-2">
-            <p className="text-ink-soft text-sm" id="ds-setup">
-              Setup, 3 of 5 steps
-            </p>
-            <Progress value={60} aria-labelledby="ds-setup" />
           </div>
         </div>
       </Specimen>

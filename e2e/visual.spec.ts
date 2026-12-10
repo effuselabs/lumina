@@ -204,6 +204,17 @@ for (const theme of THEMES) {
         );
       });
 
+      // The menu's first screen: the seeded services, the same every seed.
+      test('services', async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAsOwner(page);
+        const business = await seededBusiness();
+        await settle(page, `/dashboard/${business.slug}/services`);
+        await expect(page).toHaveScreenshot(
+          `services-${theme}-${size.name}.png`
+        );
+      });
+
       // Settings (#162): the form and the brand try-on's two phones, which
       // draw the seeded salon's band, logo and menu.
       test('settings', async ({ page }) => {
@@ -214,6 +225,32 @@ for (const theme of THEMES) {
         // The link carries the salon's id, which every seed mints afresh.
         await expect(page).toHaveScreenshot(
           `settings-${theme}-${size.name}.png`,
+          { fullPage: true, mask: [page.locator('[data-booking-link]')] }
+        );
+      });
+
+      // Onboarding's first question, with the name sign-up passed along,
+      // and where it ends (#164): the booking link and the try-on, drawn
+      // for the seeded salon, whose menu is full, so no "Add your menu".
+      test('onboarding', async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAsOwner(page);
+        await settle(page, '/onboarding?salon=Northside%20Cuts');
+        await expect(
+          page.getByRole('button', { name: 'Continue' })
+        ).toBeEnabled();
+        await expect(page).toHaveScreenshot(
+          `onboarding-${theme}-${size.name}.png`
+        );
+      });
+
+      test('welcome', async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAsOwner(page);
+        const business = await seededBusiness();
+        await settle(page, `/dashboard/${business.slug}/welcome`);
+        await expect(page).toHaveScreenshot(
+          `welcome-${theme}-${size.name}.png`,
           { fullPage: true, mask: [page.locator('[data-booking-link]')] }
         );
       });
