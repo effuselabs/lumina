@@ -150,8 +150,14 @@ test('covers itself after 2 minutes idle, and signs out after 30', async ({
 
   const screen = page.locator('[data-privacy-screen]');
   await expect(screen).toHaveCount(0);
-  await page.clock.fastForward('02:01');
-  await expect(screen).toBeVisible();
+  // The idle watch loads after the page, on a shared device only, and
+  // counts from when it arrives. On a dev server compiling it for the first
+  // time it can arrive after the clock has moved, and count from there: so
+  // move the clock again until it has been watching for 2 minutes.
+  await expect(async () => {
+    await page.clock.fastForward('02:01');
+    await expect(screen).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   await expect(screen).toContainText('Tap anywhere to continue');
   // Not under the screen, gone: nothing of the day is left to read.
   await expect(page.locator('[data-today]')).toBeHidden();

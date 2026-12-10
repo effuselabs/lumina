@@ -88,8 +88,9 @@ test.describe('the sign-in sunrise', () => {
           iterations: style.animationIterationCount,
         }));
     });
-    // The horizon, the sun, and the form's four pieces.
-    expect(timings).toHaveLength(6);
+    // The horizon, the sun, and the form's five pieces (the shared-device
+    // box, #163, is the fifth).
+    expect(timings).toHaveLength(7);
     for (const { end, iterations } of timings) {
       expect(iterations).toBe('1');
       expect(end).toBeLessThanOrEqual(800);
