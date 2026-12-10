@@ -277,7 +277,7 @@ const RADIUS_USE: Record<keyof typeof radii, string> = {
   md: 'Buttons, fields, menus',
   lg: 'Cards, dialogs',
   xl: 'Panels',
-  full: 'Avatars, switches',
+  full: 'Switches, radios',
 };
 
 const SPACE_STEPS = [1, 2, 3, 4, 6, 8, 12, 16, 24] as const;

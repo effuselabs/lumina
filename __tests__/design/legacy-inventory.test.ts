@@ -98,12 +98,7 @@ const KEEP: Record<string, string> = {
  * by the stage expected to use them first. Struck off when a screen does.
  */
 const AWAITING_FIRST_USE: Record<string, Stage | '5a' | '5e'> = {
-  // The old clients screen was its last user; the rest of 5g decides
-  // whether anyone is shown by initials, or it goes.
-  'components/ui/avatar.tsx': '5g',
   'components/ui/collapsible.tsx': '5g',
-  // The old booking steps' bar; onboarding's steps are next.
-  'components/ui/progress.tsx': '5g',
   // Today (#161) turned out to need neither: its figures carry their own
   // notes, since a tooltip can't be read on a phone.
   'components/ui/toggle-group.tsx': '5g',
