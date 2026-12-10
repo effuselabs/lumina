@@ -119,6 +119,28 @@ A stylist sees the rota and nothing to change; pay, email and the editor are
 for owners and managers, and stay off a shared device. `e2e/staff.spec.ts`
 opens a day off, saves it, and watches the rota follow.
 
+Clients next: the client book, A to Z by first name with the letter in a
+gutter like a card box's tabs (Inter: Fraunces stays for h1s), each client a line saying how often and when
+they were last in and with whom, and when they're next booked. Typing
+searches the way the booking sheet does (`lib/services/client-search.ts`,
+shared), from the address (`?q=`), so a search is a page the server draws;
+sixty at a time with "Show more". A client opens in a sheet with their
+phone and email, notes, what's booked and their past visits, and Book a
+visit opens the booking sheet with them in it. Adding and editing happen in
+the same sheet, through `/api/businesses/[id]/clients` and
+`/clients/[clientId]` (`lib/services/client-{book,details}.ts`); a phone
+already in the book is named, with the way to that client, by its last ten
+digits, since older rows hold numbers as typed. Prices follow the takings
+rule; a shared device gets initials, no notes or prices, and can't save
+(it only has the masked name). The old screen, its five dialogs, the old
+`/api/clients` routes (one found "the business" as the user's first) and
+four primitives nothing else used are gone; the old list showed made-up
+clients when its request failed. `Textarea` no longer takes its
+placeholder as its name (#63's fix, missed there), and the input-labels
+gate covers it. Empty states start the hairline drawings
+(`components/illustrations/hairline.tsx`): a chair for clients, a mirror for
+the team. Deleting a client belongs with [#71](https://github.com/effuselabs/lumina/issues/71).
+
 **Before it, stage 5f, shared devices** ([#163](https://github.com/effuselabs/lumina/issues/163)),
 in one pull request. Sign-in has a "This is a shared device" box, remembered
 in a cookie on that device (`lib/device/shared-device.ts`), so the server

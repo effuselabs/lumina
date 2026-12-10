@@ -1,5 +1,6 @@
 import { maskName } from '@/lib/device/mask';
 import type { CalendarDay } from '@/lib/services/calendar-day';
+import type { ClientCard } from '@/lib/services/client-book';
 
 /**
  * What a shared device is sent (P6, #163): clients by first name and
@@ -33,4 +34,22 @@ export function privateClients<Client extends { lastName: string }>(
     ...client,
     lastName: initial(client.lastName),
   }));
+}
+
+/**
+ * A client's card at the counter: first name and initial, no notes (they
+ * can say anything) and no prices, since a shared device shows no takings.
+ */
+export function privateCard(card: ClientCard): ClientCard {
+  const hide = <Visit extends { price: number | null }>(visit: Visit) => ({
+    ...visit,
+    price: null,
+  });
+  return {
+    ...card,
+    lastName: initial(card.lastName),
+    notes: null,
+    upcoming: card.upcoming.map(hide),
+    history: card.history.map(hide),
+  };
 }

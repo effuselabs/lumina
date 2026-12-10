@@ -42,9 +42,15 @@ function unlabelledInputs(): string[] {
     tsxFiles(join(process.cwd(), root))
   )) {
     const path = relative(process.cwd(), file).split(sep).join('/');
-    if (path === 'components/ui/input.tsx') continue;
+    if (
+      path === 'components/ui/input.tsx' ||
+      path === 'components/ui/textarea.tsx'
+    )
+      continue;
     const source = readFileSync(file, 'utf8');
-    for (const match of source.matchAll(/<Input\b([\s\S]*?)\/>/g)) {
+    for (const match of source.matchAll(
+      /<(?:Input|Textarea)\b([\s\S]*?)\/>/g
+    )) {
       const attributes = match[1];
       const index = match.index ?? 0;
       const labelled =

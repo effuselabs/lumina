@@ -67,12 +67,6 @@
 
 /* ===== TAILWIND TYPOGRAPHY UTILITIES ===== */
 
-@utility text-color-foreground {
-  --tw-sort: forced-color-adjust;
-  /* Text Color Utilities with Proper Inheritance */
-  color: var(--color-foreground);
-}
-
 @utility text-color-foreground-muted {
   --tw-sort: forced-color-adjust;
   color: var(--color-foreground-muted);

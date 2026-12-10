@@ -57,7 +57,6 @@ const RATCHET: Record<Rule, string[]> = {
   'material-glass': [],
   gradient: [
     'app/onboarding/page.tsx',
-    'components/clients/client-details-dialog.tsx',
     'components/onboarding/steps/address-step.tsx',
     'components/onboarding/steps/basic-info-step.tsx',
     'components/onboarding/steps/financial-model-step.tsx',

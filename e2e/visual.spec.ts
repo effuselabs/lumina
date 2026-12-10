@@ -169,8 +169,6 @@ for (const theme of THEMES) {
         );
       });
 
-      // Settings (#162): the form and the brand try-on's two phones, which
-      // draw the seeded salon's band, logo and menu.
       // The rota's today column is marked in gold: pinned to one day, so
       // the image is the same whichever day CI runs.
       test('staff', async ({ page }) => {
@@ -186,6 +184,28 @@ for (const theme of THEMES) {
         });
       });
 
+      // The client book's first screen. Visits are seeded relative to
+      // today, so each line about them is pinned to one wording.
+      test('clients', async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAsOwner(page);
+        const business = await seededBusiness();
+        await settle(page, `/dashboard/${business.slug}/clients`);
+        await page.locator('[data-visits]').evaluateAll(lines =>
+          lines.forEach(line => {
+            line.textContent = '4 visits, last Nov 20 with Emma Chen';
+          })
+        );
+        await page
+          .locator('[data-next]')
+          .evaluateAll(lines => lines.forEach(line => line.remove()));
+        await expect(page).toHaveScreenshot(
+          `clients-${theme}-${size.name}.png`
+        );
+      });
+
+      // Settings (#162): the form and the brand try-on's two phones, which
+      // draw the seeded salon's band, logo and menu.
       test('settings', async ({ page }) => {
         test.setTimeout(60_000);
         await signInAsOwner(page);
