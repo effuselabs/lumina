@@ -53,7 +53,10 @@ async function linkDemoStylists(
         staffAvailability: { some: {} },
         user: { email: { not: { endsWith: '@lumina-demo.com' } } },
       },
-      orderBy: { id: 'asc' },
+      // By name, which the seeded faker makes the same every run: ids are
+      // random, and Emma and Mike landing on different stylists each seed
+      // changed the Staff screenshots (#164).
+      orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
       select: { id: true },
     });
     if (!stylist) return;
