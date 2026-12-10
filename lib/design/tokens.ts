@@ -504,11 +504,6 @@ export const tailwind3Palette = {
     600: '#ea580c',
     700: '#c2410c',
   },
-  pink: {
-    100: '#fce7f3',
-    200: '#fbcfe8',
-    800: '#9d174d',
-  },
   purple: {
     50: '#faf5ff',
     100: '#f3e8ff',

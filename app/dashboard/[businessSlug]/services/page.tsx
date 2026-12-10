@@ -1,26 +1,39 @@
+import { ServiceMenuView } from '@/components/services/service-menu-view';
 import { requireBusinessAccess } from '@/lib/auth';
-import { ServicesPageContent } from '@/components/services/services-page-content';
+import { prisma } from '@/lib/prisma';
+import { serviceMenu } from '@/lib/services/service-menu';
+import { notFound } from 'next/navigation';
 
-interface ServicesPageProps {
-  params: Promise<{
-    businessSlug: string;
-  }>;
-}
+/**
+ * Services (#164): the salon's menu as a price list, by category, each
+ * service with its length and price; owners and managers change it from a
+ * sheet. What clients see on /book is the same list, less what's desk-only.
+ */
+export default async function ServicesPage(props: {
+  params: Promise<{ businessSlug: string }>;
+}) {
+  const { businessSlug } = await props.params;
+  const { user, business, role } = await requireBusinessAccess(businessSlug);
 
-export default async function ServicesPage(props: ServicesPageProps) {
-  const params = await props.params;
-  const {
-    user,
-    business,
-    role: userRole,
-  } = await requireBusinessAccess(params.businessSlug);
+  const [place, menu] = await Promise.all([
+    prisma.business.findUnique({
+      where: { id: business.id },
+      select: { currency: true },
+    }),
+    serviceMenu(business.id),
+  ]);
+  if (!place) notFound();
 
   return (
-    <ServicesPageContent
-      business={business}
-      userRole={userRole}
+    <ServiceMenuView
+      businessId={business.id}
+      businessSlug={businessSlug}
+      businessName={business.name}
+      role={role}
       userName={user.name || user.email || 'User'}
-      businessSlug={params.businessSlug}
+      currency={place.currency}
+      managing={role === 'OWNER' || role === 'MANAGER'}
+      menu={menu}
     />
   );
 }

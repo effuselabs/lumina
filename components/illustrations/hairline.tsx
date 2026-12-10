@@ -66,3 +66,17 @@ export function MirrorDrawing(props: SVGProps<SVGSVGElement>) {
     </Drawing>
   );
 }
+
+/** Open scissors: the menu. */
+export function ScissorsDrawing(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Drawing accent="M56 58L22 20" {...props}>
+      {/* The other blade, crossing it at the pivot */}
+      <path d="M40 58L78 18" />
+      {/* Handles */}
+      <circle cx="34" cy="68" r="9" />
+      <circle cx="62" cy="68" r="9" />
+      <circle cx="48" cy="50" r="2" />
+    </Drawing>
+  );
+}

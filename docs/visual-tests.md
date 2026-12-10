@@ -21,6 +21,7 @@ regression.
 | Settings         | The salon's settings and the brand try-on's two phones                 |
 | Staff            | The team as a rota, each stylist's week at a glance                    |
 | Clients          | The client book's first screen, A to Z, visit lines pinned             |
+| Services         | The menu's first screen, as a price list                               |
 | The shell        | The header at every width, and the phone and tablet tab bar            |
 
 The booking page shows seeded data. The seed is the same salon every time it

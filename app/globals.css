@@ -125,11 +125,6 @@
   background: var(--lumina-radiant-gradient-reverse);
 }
 
-@utility bg-lumina-radiant {
-  --tw-sort: forced-color-adjust;
-  background: var(--lumina-radiant-gradient);
-}
-
 @utility text-lumina-coral {
   --tw-sort: forced-color-adjust;
   color: var(--lumina-coral);

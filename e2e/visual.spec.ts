@@ -204,6 +204,17 @@ for (const theme of THEMES) {
         );
       });
 
+      // The menu's first screen: the seeded services, the same every seed.
+      test('services', async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAsOwner(page);
+        const business = await seededBusiness();
+        await settle(page, `/dashboard/${business.slug}/services`);
+        await expect(page).toHaveScreenshot(
+          `services-${theme}-${size.name}.png`
+        );
+      });
+
       // Settings (#162): the form and the brand try-on's two phones, which
       // draw the seeded salon's band, logo and menu.
       test('settings', async ({ page }) => {
