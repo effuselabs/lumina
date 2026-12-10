@@ -1,26 +1,69 @@
+import { StaffView } from '@/components/staff/staff-view';
 import { requireBusinessAccess } from '@/lib/auth';
-import { StaffPageContent } from '@/components/staff/staff-page-content';
+import { requestDevice } from '@/lib/device/device-cookies';
+import { prisma } from '@/lib/prisma';
+import { staffRoster } from '@/lib/services/staff-roster';
+import {
+  daysWorked,
+  editableWeek,
+  hoursSummary,
+} from '@/lib/staff/week-summary';
+import { notFound } from 'next/navigation';
 
-interface StaffPageProps {
-  params: Promise<{
-    businessSlug: string;
-  }>;
-}
+/**
+ * Staff (#164): the team as a rota, each stylist's week at a glance, and for
+ * owners and managers their hours to change (#232), their pay terms (#124)
+ * and invitations. Pay and email never reach anyone else, or a shared
+ * front-desk device (#163).
+ */
+export default async function StaffPage(props: {
+  params: Promise<{ businessSlug: string }>;
+}) {
+  const { businessSlug } = await props.params;
+  const { user, business, role } = await requireBusinessAccess(businessSlug);
 
-export default async function StaffPage(props: StaffPageProps) {
-  const params = await props.params;
-  const {
-    user,
-    business,
-    role: userRole,
-  } = await requireBusinessAccess(params.businessSlug);
+  const [place, device] = await Promise.all([
+    prisma.business.findUnique({
+      where: { id: business.id },
+      select: { currency: true, timezone: true },
+    }),
+    requestDevice(),
+  ]);
+  if (!place) notFound();
+
+  const managing = role === 'OWNER' || role === 'MANAGER';
+  const private_ = managing && !device.shared;
+  const roster = await staffRoster(business.id, place.currency);
+  const today = new Date()
+    .toLocaleDateString('en-US', { timeZone: place.timezone, weekday: 'short' })
+    .slice(0, 3);
+  const todayIndex = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(
+    today
+  );
 
   return (
-    <StaffPageContent
-      business={business}
-      userRole={userRole}
+    <StaffView
+      businessId={business.id}
+      businessSlug={businessSlug}
+      businessName={business.name}
+      role={role}
       userName={user.name || user.email || 'User'}
-      businessSlug={params.businessSlug}
+      managing={managing}
+      today={todayIndex}
+      stylists={roster.stylists.map(stylist => ({
+        id: stylist.id,
+        name: stylist.name,
+        title: stylist.title,
+        active: stylist.active,
+        days: daysWorked(stylist.week),
+        hours: hoursSummary(stylist.week),
+        services: stylist.services.map(service => service.name),
+        week: managing ? editableWeek(stylist.week) : null,
+        email: private_ ? stylist.email : null,
+        pay: private_ ? stylist.pay : null,
+        details: private_ ? { id: stylist.id, ...stylist.details } : null,
+      }))}
+      invitations={managing ? roster.invitations : []}
     />
   );
 }
