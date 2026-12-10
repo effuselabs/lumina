@@ -503,7 +503,6 @@ export const tailwind3Palette = {
     500: '#f97316',
     600: '#ea580c',
     700: '#c2410c',
-    800: '#9a3412',
   },
   pink: {
     100: '#fce7f3',
@@ -521,7 +520,6 @@ export const tailwind3Palette = {
   },
   red: {
     100: '#fee2e2',
-    200: '#fecaca',
     500: '#ef4444',
     600: '#dc2626',
     700: '#b91c1c',
@@ -529,10 +527,6 @@ export const tailwind3Palette = {
   },
   yellow: {
     50: '#fefce8',
-    100: '#fef9c3',
-    200: '#fef08a',
-    500: '#eab308',
-    800: '#854d0e',
   },
 } as const;
 

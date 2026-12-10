@@ -1,6 +1,7 @@
 'use client';
 
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { MirrorDrawing } from '@/components/illustrations/hairline';
 import { DAY_LABELS, WEEK_ORDER } from '@/components/schedule/week-rows';
 import { Button } from '@/components/ui/button';
 import type { RosterInvitation } from '@/lib/services/staff-roster';
@@ -127,11 +128,12 @@ export function StaffView({
         </header>
 
         {stylists.length === 0 ? (
-          <div className="border-line rounded-lg border border-dashed px-6 py-12 text-center">
+          <div className="flex flex-col items-center px-6 py-12 text-center">
+            <MirrorDrawing className="text-ink-strong mb-4" />
             <p className="text-ink-strong font-medium">
               No one on the team yet
             </p>
-            <p className="text-ink-soft mx-auto mt-1 max-w-sm text-sm">
+            <p className="text-ink-soft mt-1 max-w-sm text-sm">
               {managing
                 ? 'Invite your first stylist. They’ll get an email to set up their account, then you can set their hours.'
                 : 'Stylists appear here once the owner invites them.'}
