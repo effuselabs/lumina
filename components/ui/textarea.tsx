@@ -48,9 +48,6 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     // Determine variant based on state
     const computedVariant = error ? 'error' : success ? 'success' : variant;
 
-    // Generate accessible label if needed
-    const accessibleLabel = ariaLabel || props.placeholder;
-
     return (
       <textarea
         className={cn(
@@ -59,7 +56,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         ref={ref}
         disabled={disabled}
         aria-disabled={disabled}
-        aria-label={accessibleLabel}
+        // Never the placeholder: an aria-label overrides a visible <label>,
+        // as it did for Input (#63). __tests__/accessibility/input-labels.test.ts
+        // checks every Textarea has a real label.
+        aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid || error}
         {...props}
