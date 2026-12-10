@@ -106,18 +106,20 @@ test('an owner signs up, sets up, and is booked by a client', async ({
 
     // 3 — A service, through the dashboard.
     await page.goto(`/dashboard/${business.slug}/services`);
-    await page
-      .getByRole('button', { name: /add service/i })
-      .first()
-      .click({ timeout: STEP_TRANSITION_TIMEOUT });
-    const dialog = page.getByRole('dialog');
-    await dialog
-      .getByRole('textbox', { name: /service name/i })
-      .fill(serviceName);
-    await dialog.getByRole('spinbutton', { name: /price/i }).fill('45');
-    await dialog.getByRole('spinbutton', { name: /duration/i }).fill('45');
-    await dialog.getByRole('button', { name: /create service/i }).click();
-    await expect(dialog).toBeHidden({ timeout: 15_000 });
+    // The menu's sheet; before hydration a click does nothing, so again
+    // until it opens. The owner takes appointments, so it starts as theirs.
+    const sheet = page.locator('[data-service-sheet]');
+    await expect(async () => {
+      if (!(await sheet.isVisible())) {
+        await page.getByRole('button', { name: /add a service/i }).click();
+      }
+      await expect(sheet).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: STEP_TRANSITION_TIMEOUT });
+    await sheet.getByLabel('Name').fill(serviceName);
+    await sheet.getByLabel(/^price/i).fill('45');
+    await sheet.getByLabel(/^length/i).fill('45');
+    await sheet.getByRole('button', { name: /^add service$/i }).click();
+    await expect(sheet).toBeHidden({ timeout: 15_000 });
     await expect(page.getByText(serviceName).first()).toBeVisible();
 
     // 4 — A client books, a week or more out on an open day. Each browser
