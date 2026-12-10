@@ -157,6 +157,16 @@ in the form). Stylists read the menu. The old list, its dialogs and the old
 `/api/services` routes are gone, with the dropdown menu primitive and its
 Radix package, which nothing else used.
 
+And search ([#105](https://github.com/effuselabs/lumina/issues/105)): the
+⌘K palette now finds clients, their visits (upcoming first), services and
+the team as you type, through `/api/businesses/[id]/search`
+(`lib/services/dashboard-search.ts`, the client search the book and the
+booking sheet use), in this salon only and with clients by initial on a
+shared device. Picking one lands on its screen with it open: the client's
+card (`?client=`), the service's sheet (`?service=`), the stylist's sheet
+(`?stylist=`), or the calendar on the visit's day. Help stays out until
+there is somewhere for it to go.
+
 **Before it, stage 5f, shared devices** ([#163](https://github.com/effuselabs/lumina/issues/163)),
 in one pull request. Sign-in has a "This is a shared device" box, remembered
 in a cookie on that device (`lib/device/shared-device.ts`), so the server
