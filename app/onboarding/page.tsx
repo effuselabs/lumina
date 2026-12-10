@@ -1,4 +1,5 @@
 import { auth } from '@/auth';
+import { displayFontVariable } from '@/app/fonts/display';
 import { OnboardingFlow } from '@/components/onboarding/onboarding-flow';
 import { redirect } from 'next/navigation';
 
@@ -18,5 +19,13 @@ export default async function OnboardingPage(props: {
 
   const { salon } = await props.searchParams;
   const name = typeof salon === 'string' ? salon.slice(0, 255) : '';
-  return <OnboardingFlow salonName={name} />;
+  // Each question is a Fraunces heading from the first paint, so the face
+  // is preloaded here as the dashboard does it (app/fonts/display.ts).
+  return (
+    <div
+      className={`${displayFontVariable} [--font-display:var(--font-fraunces),Georgia,serif]`}
+    >
+      <OnboardingFlow salonName={name} />
+    </div>
+  );
 }
