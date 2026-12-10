@@ -208,4 +208,28 @@ describe('POST /api/business — opening hours', () => {
       expect(prisma.business.create).not.toHaveBeenCalled();
     }
   );
+
+  it('keeps the time zone and money the owner picked', async () => {
+    const response = await post({
+      name: 'Studio Nine',
+      timezone: 'America/Winnipeg',
+      currency: 'CAD',
+    });
+
+    expect(response.status).toBe(201);
+    expect(asMock(prisma.business.create).mock.calls[0][0].data).toMatchObject({
+      timezone: 'America/Winnipeg',
+      currency: 'CAD',
+    });
+  });
+
+  it.each([
+    ['a time zone Intl does not know', { timezone: 'Mars/Olympus' }],
+    ['a currency that is not a code', { currency: 'dollars' }],
+  ])('refuses %s', async (_, field) => {
+    const response = await post({ name: 'Studio Nine', ...field });
+
+    expect(response.status).toBe(400);
+    expect(prisma.business.create).not.toHaveBeenCalled();
+  });
 });

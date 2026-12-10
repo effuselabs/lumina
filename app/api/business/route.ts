@@ -27,16 +27,24 @@ const businessSchema = z.object({
   state: z.string().optional(),
   zipCode: z.string().optional(),
   country: z.string().default('US'),
-  timezone: z.string().default('America/New_York'),
+  // Every time the salon shows and every slot it offers is in this zone, so a
+  // name Intl can't use is refused here rather than failing on first use.
+  timezone: z
+    .string()
+    .refine(isTimeZone, 'Unknown time zone')
+    .default('America/New_York'),
   financialModel: z
     .enum(['COMMISSION', 'CHAIR_RENTAL', 'HOURLY', 'HYBRID'])
     .default('COMMISSION'),
-  currency: z.string().default('USD'),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/, 'Currency is a three-letter code')
+    .default('USD'),
   bookingEnabled: z.boolean().default(true),
   onlineBooking: z.boolean().default(true),
   requireDeposit: z.boolean().default(false),
   depositAmount: z.number().optional(),
-  cancellationPolicy: z.string().optional(),
+  cancellationPolicy: z.string().max(2000).optional(),
   operatingHours: weeklyHoursSchema.default(defaultOperatingHours),
   logo: z.string().optional(),
   primaryColor: z.string().default(brand.gold),
@@ -44,6 +52,15 @@ const businessSchema = z.object({
   // whether the owner becomes a bookable stylist (#194).
   ownerTakesAppointments: z.boolean().default(true),
 });
+
+function isTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** "Sarah Jane Doe" → Sarah / Jane Doe. A single word is a first name. */
 function splitName(name: string): { firstName: string; lastName: string } {

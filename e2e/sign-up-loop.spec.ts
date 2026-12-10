@@ -33,7 +33,7 @@ test('an owner signs up, sets up, and is booked by a client', async ({
   page,
   browser,
 }) => {
-  // Sign-up, five onboarding steps, a service, a booking through four steps
+  // Sign-up, four onboarding steps, a service, a booking through four steps
   // and the calendar, each a cold compile on the first project to get there.
   test.setTimeout(240_000);
 
@@ -64,48 +64,58 @@ test('an owner signs up, sets up, and is booked by a client', async ({
     await page.getByRole('button', { name: /create account/i }).click();
     await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
 
-    // 2 — Onboarding: the salon, its address, pay model, settings, hours.
+    // 2 — Onboarding: the salon, where it is, its hours, how clients book.
+    // The name typed at sign-up comes along. Business email and phone are
+    // left blank: they are optional, and a blank email used to fail
+    // onboarding at the last step with "Invalid email format".
     const next = page.getByRole('button', { name: /^continue$/i });
-    await page
-      .getByRole('textbox', { name: /business name/i })
-      .fill(salonName, { timeout: STEP_TRANSITION_TIMEOUT });
-    await next.click();
-
-    await page
-      .getByRole('textbox', { name: /street address/i })
-      .fill('100 Loop Street');
-    await page.getByRole('textbox', { name: /city/i }).fill('Springfield');
-    await page.getByRole('textbox', { name: /state/i }).fill('NY');
-    await page.getByRole('textbox', { name: /zip|postal/i }).fill('10001');
-    await next.click();
-
-    await expect(
-      page.getByText(/how do you pay your staff/i).first()
-    ).toBeVisible();
-    await next.click();
-    await expect(
-      page.getByText(/enable booking system/i).first()
-    ).toBeVisible();
-    await next.click();
-
-    // Business email and phone are left blank: they are optional, and a blank
-    // email used to fail onboarding at the last step with "Invalid email
-    // format".
-    // The default week, Monday to Saturday, with the owner taking bookings.
-    const takesAppointments = page.getByRole('switch', {
-      name: /i take appointments myself/i,
+    await expect(page.getByLabel('Salon name')).toHaveValue(salonName, {
+      timeout: STEP_TRANSITION_TIMEOUT,
     });
-    await expect(takesAppointments).toBeChecked();
-    await page.getByRole('button', { name: /complete setup/i }).click();
-    await page.waitForURL(/\/dashboard\/[^/]+/, { timeout: 60_000 });
+    await next.click();
+
+    // The browser's zone picks the country; this salon is in New York.
+    await page.getByLabel('Country').selectOption('US');
+    await page.getByLabel('Time zone').selectOption('America/New_York');
+    await page.getByLabel('Street address').fill('100 Loop Street');
+    await page.getByLabel('City').fill('Springfield');
+    await page.getByLabel('State').fill('NY');
+    await page.getByLabel('ZIP code').fill('10001');
+    await next.click();
+
+    // The default week, Monday to Saturday, with the owner taking bookings.
+    await expect(
+      page.getByRole('heading', { name: `When is ${salonName} open?` })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('switch', { name: /i take appointments myself/i })
+    ).toBeChecked();
+    await next.click();
+
+    await expect(
+      page.getByRole('switch', { name: /clients can book online/i })
+    ).toBeChecked();
+    await page.getByRole('button', { name: /^create the salon$/i }).click();
+
+    // Onboarding ends on the booking link, and on the menu still to fill.
+    await page.waitForURL(/\/dashboard\/[^/]+\/welcome$/, { timeout: 60_000 });
+    await expect(
+      page.getByRole('heading', { level: 1, name: `${salonName} is set up` })
+    ).toBeVisible();
 
     const business = await prisma.business.findFirstOrThrow({
       where: { name: salonName },
-      select: { id: true, slug: true, timezone: true },
+      select: { id: true, slug: true, timezone: true, currency: true },
     });
+    expect(business.timezone).toBe('America/New_York');
+    expect(business.currency).toBe('USD');
+    await expect(page.locator('[data-booking-link]')).toContainText(
+      `/book/${business.id}`
+    );
 
-    // 3 — A service, through the dashboard.
-    await page.goto(`/dashboard/${business.slug}/services`);
+    // 3 — A service, from the welcome page's way to the menu.
+    await page.getByRole('link', { name: /^add services$/i }).click();
+    await page.waitForURL(`**/dashboard/${business.slug}/services`);
     // The menu's sheet; before hydration a click does nothing, so again
     // until it opens. The owner takes appointments, so it starts as theirs.
     const sheet = page.locator('[data-service-sheet]');

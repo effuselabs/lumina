@@ -48,9 +48,9 @@ My day and their own booking notifications.
 
 **What does not, yet:** no email has ever been delivered
 ([#120](https://github.com/effuselabs/lumina/issues/120)); there is no password
-reset and no Settings page. Booking, the calendar, Today and the home page are
-rebuilt in the new design; settings, clients, staff, services and onboarding
-are still the old screens, which stages 5e to 5g rebuild.
+reset. Booking, the calendar, Today and the home page are
+rebuilt in the new design, and so, in stages 5e to 5g, are settings, clients,
+staff, services and onboarding.
 
 **One correction to the record.** Phase 4 was marked done when
 `e2e/booking-loop.spec.ts` passed. `CLAUDE.md`'s definition of done is longer:
@@ -166,6 +166,24 @@ shared device. Picking one lands on its screen with it open: the client's
 card (`?client=`), the service's sheet (`?service=`), the stylist's sheet
 (`?stylist=`), or the calendar on the visit's day. Help stays out until
 there is somewhere for it to go.
+
+Last, onboarding, which ends on the booking link and the brand try-on. Four
+questions, one a page, asked in Fraunces with the salon's name in them once
+it has one: what it's called (sign-up's salon name comes along, so the first
+answer is already there), where it is, when it's open, and how clients book.
+The address is named the way its country names it (Province and Postal code
+in Canada), and the time zone is asked for at last, starting from where the
+browser is (`lib/onboarding/places.ts`): every salon used to be set up on
+New York time and in US dollars, wherever it was. The API now refuses a
+zone Intl doesn't know. Hours use the week editor Settings and Staff share,
+and the owner's "I take appointments myself" (#194) sits under them. The
+deposit question is gone: nothing ever took a deposit. Creating the salon
+lands on `/dashboard/[slug]/welcome`, which shows the booking link, the look
+and the try-on that Settings opens with (`components/settings/brand-sections.tsx`,
+read through `lib/settings/brand-preview.ts`), with "Add your menu" first
+while nothing can be booked. Sign-up and sign-in lose the last of the coral
+gradient. `e2e/onboarding.spec.ts` checks each question; the sign-up loop
+now goes on from the welcome page to the menu.
 
 **Before it, stage 5f, shared devices** ([#163](https://github.com/effuselabs/lumina/issues/163)),
 in one pull request. Sign-in has a "This is a shared device" box, remembered

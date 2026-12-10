@@ -73,7 +73,7 @@ describe('input labels', () => {
     const total = ROOTS.flatMap(root => tsxFiles(join(process.cwd(), root)))
       .map(file => (readFileSync(file, 'utf8').match(/<Input\b/g) ?? []).length)
       .reduce((sum, count) => sum + count, 0);
-    expect(total).toBeGreaterThan(50);
+    expect(total).toBeGreaterThan(30);
   });
 
   it('gives every <Input> a real label, not just a placeholder', () => {

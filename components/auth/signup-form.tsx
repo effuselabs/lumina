@@ -81,8 +81,13 @@ export function SignUpForm() {
         });
 
         if (signInResult?.ok) {
-          // Redirect to onboarding for new users
-          router.push('/onboarding');
+          // On to setting up the salon, its name already answered.
+          const salon = validatedData.businessName?.trim();
+          router.push(
+            salon
+              ? `/onboarding?salon=${encodeURIComponent(salon)}`
+              : '/onboarding'
+          );
           router.refresh();
         } else {
           router.push(
@@ -133,7 +138,7 @@ export function SignUpForm() {
           <p className="mt-2">Welcome to Lumina! Signing you in...</p>
         </div>
         <div className="flex justify-center">
-          <Loader2 className="text-lumina-coral h-6 w-6 animate-spin" />
+          <Loader2 className="text-ink-muted h-6 w-6 animate-spin" />
         </div>
       </div>
     );
@@ -176,9 +181,11 @@ export function SignUpForm() {
             onChange={handleInputChange}
             placeholder="Enter your full name"
             disabled={isLoading}
-            className={errors.name ? 'border-red-500' : ''}
+            error={Boolean(errors.name)}
           />
-          {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
+          {errors.name && (
+            <p className="text-ink-error text-sm">{errors.name}</p>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -191,10 +198,10 @@ export function SignUpForm() {
             onChange={handleInputChange}
             placeholder="Enter your email"
             disabled={isLoading}
-            className={errors.email ? 'border-red-500' : ''}
+            error={Boolean(errors.email)}
           />
           {errors.email && (
-            <p className="text-sm text-red-500">{errors.email}</p>
+            <p className="text-ink-error text-sm">{errors.email}</p>
           )}
         </div>
 
@@ -209,10 +216,10 @@ export function SignUpForm() {
               onChange={handleInputChange}
               placeholder="Enter your business name"
               disabled={isLoading}
-              className={errors.businessName ? 'border-red-500' : ''}
+              error={Boolean(errors.businessName)}
             />
             {errors.businessName && (
-              <p className="text-sm text-red-500">{errors.businessName}</p>
+              <p className="text-ink-error text-sm">{errors.businessName}</p>
             )}
           </div>
         )}
@@ -228,7 +235,8 @@ export function SignUpForm() {
               onChange={handleInputChange}
               placeholder="Create a password"
               disabled={isLoading}
-              className={errors.password ? 'border-red-500 pr-10' : 'pr-10'}
+              className="pr-10"
+              error={Boolean(errors.password)}
             />
             <button
               type="button"
@@ -240,16 +248,12 @@ export function SignUpForm() {
             </button>
           </div>
           {errors.password && (
-            <p className="text-sm text-red-500">{errors.password}</p>
+            <p className="text-ink-error text-sm">{errors.password}</p>
           )}
           <p className="text-xs">Password must be at least 8 characters long</p>
         </div>
 
-        <Button
-          type="submit"
-          className="bg-lumina-gradient hover:bg-lumina-gradient-hover w-full"
-          disabled={isLoading}
-        >
+        <Button type="submit" className="w-full" disabled={isLoading}>
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -265,7 +269,7 @@ export function SignUpForm() {
         <span>Already have an account? </span>
         <a
           href="/auth/signin"
-          className="text-lumina-coral hover:text-ink-brand font-medium"
+          className="text-ink-strong font-medium underline decoration-1 underline-offset-4 hover:decoration-2"
         >
           Sign in
         </a>
