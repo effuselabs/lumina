@@ -39,12 +39,9 @@ const REFRESH: Record<Stage, string[]> = {
   '5d': [],
   '5h': [],
   '5g': [
-    'bg-lumina-gradient',
-    'bg-lumina-gradient-hover',
     'dashboard-stats-grid',
     'in-view',
     'link-stat-card-action',
-    'shadow-lumina',
     'stat-card',
     'stat-card-action-icon',
     'stat-card-animated',

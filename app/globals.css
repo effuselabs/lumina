@@ -114,17 +114,6 @@
   animation-delay: 150ms;
 }
 
-@utility bg-lumina-gradient {
-  --tw-sort: forced-color-adjust;
-  /* Gradient Backgrounds */
-  background: var(--lumina-radiant-gradient);
-}
-
-@utility bg-lumina-gradient-hover {
-  --tw-sort: forced-color-adjust;
-  background: var(--lumina-radiant-gradient-reverse);
-}
-
 @utility text-lumina-coral {
   --tw-sort: forced-color-adjust;
   color: var(--lumina-coral);
@@ -420,12 +409,6 @@
   border-radius: 0.25rem;
   height: 1rem;
   width: 40%;
-}
-
-@utility shadow-lumina {
-  --tw-sort: forced-color-adjust;
-  /* Shadow utilities */
-  box-shadow: var(--shadow-glow-md, 0 4px 14px 0 rgba(255, 210, 90, 0.25));
 }
 
 @utility text-lumina-primary {

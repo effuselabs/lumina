@@ -82,7 +82,7 @@ export function SignInForm() {
           <p className="text-ink-soft mt-2">Sign in to your Lumina account</p>
         </div>
         <div className="flex justify-center py-8">
-          <Loader2 className="text-lumina-coral h-6 w-6 animate-spin" />
+          <Loader2 className="text-ink-muted h-6 w-6 animate-spin" />
         </div>
       </div>
     );
@@ -182,10 +182,10 @@ export function SignInForm() {
             onChange={handleInputChange}
             placeholder="Enter your email"
             disabled={isLoading}
-            className={errors.email ? 'border-red-500' : ''}
+            error={Boolean(errors.email)}
           />
           {errors.email && (
-            <p className="text-sm text-red-500">{errors.email}</p>
+            <p className="text-ink-error text-sm">{errors.email}</p>
           )}
         </div>
 
@@ -203,7 +203,8 @@ export function SignInForm() {
               onChange={handleInputChange}
               placeholder="Enter your password"
               disabled={isLoading}
-              className={errors.password ? 'border-red-500 pr-10' : 'pr-10'}
+              className="pr-10"
+              error={Boolean(errors.password)}
             />
             <button
               type="button"
@@ -215,7 +216,7 @@ export function SignInForm() {
             </button>
           </div>
           {errors.password && (
-            <p className="text-sm text-red-500">{errors.password}</p>
+            <p className="text-ink-error text-sm">{errors.password}</p>
           )}
         </div>
 
@@ -242,7 +243,7 @@ export function SignInForm() {
 
         <Button
           type="submit"
-          className={`bg-lumina-gradient hover:bg-lumina-gradient-hover w-full ${reveal(2).className}`}
+          className={`w-full ${reveal(2).className}`}
           style={reveal(2).style}
           disabled={isLoading}
         >
@@ -264,7 +265,7 @@ export function SignInForm() {
         <span className="text-ink-soft">Don&apos;t have an account? </span>
         <a
           href="/auth/signup"
-          className="text-lumina-coral hover:text-ink-brand font-medium"
+          className="text-ink-strong font-medium underline decoration-1 underline-offset-4 hover:decoration-2"
         >
           Sign up
         </a>
