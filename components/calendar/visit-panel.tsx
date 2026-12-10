@@ -1,5 +1,6 @@
 'use client';
 
+import { PrivateDetail } from '@/components/device/private-detail';
 import {
   BottomSheet,
   BottomSheetContent,
@@ -268,24 +269,32 @@ function PanelBody({
           <ul className="space-y-1.5 text-sm">
             {visit.client.phone && (
               <li>
-                <a
-                  href={`tel:${visit.client.phone.replace(/[^\d+]/g, '')}`}
-                  className="text-ink-strong inline-flex items-center gap-2 underline-offset-4 hover:underline"
-                >
-                  <Phone className="text-ink-muted size-4" aria-hidden="true" />
-                  {visit.client.phone}
-                </a>
+                <PrivateDetail
+                  kind="phone"
+                  value={visit.client.phone}
+                  className="text-ink-strong inline-flex items-center gap-2 tabular-nums underline-offset-4 hover:underline"
+                  icon={
+                    <Phone
+                      className="text-ink-muted size-4"
+                      aria-hidden="true"
+                    />
+                  }
+                />
               </li>
             )}
             {visit.client.email && (
               <li>
-                <a
-                  href={`mailto:${visit.client.email}`}
+                <PrivateDetail
+                  kind="email"
+                  value={visit.client.email}
                   className="text-ink-strong inline-flex items-center gap-2 break-all underline-offset-4 hover:underline"
-                >
-                  <Mail className="text-ink-muted size-4" aria-hidden="true" />
-                  {visit.client.email}
-                </a>
+                  icon={
+                    <Mail
+                      className="text-ink-muted size-4"
+                      aria-hidden="true"
+                    />
+                  }
+                />
               </li>
             )}
           </ul>

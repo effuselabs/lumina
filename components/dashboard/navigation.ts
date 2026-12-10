@@ -30,9 +30,13 @@ export interface NavigationItem {
  */
 const MANAGING_ROLES = ['OWNER', 'MANAGER'];
 
+/** The salon's revenue, which a shared front-desk device never shows (#163). */
+const REVENUE = ['payments', 'analytics'];
+
 export function navigationFor(
   businessSlug: string,
-  role: string
+  role: string,
+  shared = false
 ): NavigationItem[] {
   const base = `/dashboard/${businessSlug}`;
   const items: Array<NavigationItem & { roles?: string[] }> = [
@@ -97,6 +101,7 @@ export function navigationFor(
   ];
   return items
     .filter(item => !item.roles || item.roles.includes(role))
+    .filter(item => !shared || !REVENUE.includes(item.id))
     .map(({ roles: _roles, ...item }) => item);
 }
 

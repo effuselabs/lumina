@@ -1,3 +1,5 @@
+import { routeDevice } from '@/lib/device/device-cookies';
+import { privateClients } from '@/lib/device/private-view';
 import { authorizeBusinessAccess } from '@/lib/auth/business-access';
 import { findDeskClients } from '@/lib/services/desk-booking';
 import { NextRequest, NextResponse } from 'next/server';
@@ -22,7 +24,8 @@ export async function GET(
   });
   if (!parsed.success) return NextResponse.json({ clients: [] });
 
+  const clients = await findDeskClients(access.businessId, parsed.data.q);
   return NextResponse.json({
-    clients: await findDeskClients(access.businessId, parsed.data.q),
+    clients: routeDevice(request).shared ? privateClients(clients) : clients,
   });
 }

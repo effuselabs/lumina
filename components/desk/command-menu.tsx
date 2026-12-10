@@ -1,5 +1,6 @@
 'use client';
 
+import { useDevicePreferences } from '@/components/device/device-context';
 import { navigationFor } from '@/components/dashboard/navigation';
 import {
   CommandDialog,
@@ -32,7 +33,8 @@ export default function CommandMenu({
   onBook: () => void;
 }) {
   const router = useRouter();
-  const pages = navigationFor(businessSlug, role);
+  const { shared } = useDevicePreferences();
+  const pages = navigationFor(businessSlug, role, shared);
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>

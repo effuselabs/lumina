@@ -2,9 +2,11 @@
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { motion } from '@/lib/design/tokens';
+import { SHARED_DEVICE_COOKIE, deviceCookie } from '@/lib/device/shared-device';
 import { hardNavigate } from '@/lib/navigation/hard-navigate';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { signIn, useSession } from 'next-auth/react';
@@ -44,6 +46,8 @@ export function SignInForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [generalError, setGeneralError] = useState('');
+  // Remembered per device (#163): the box starts as this device was left.
+  const [shared, setShared] = useState(false);
 
   // Leave for the dashboard once. A successful sign-in also refreshes the
   // session, which fires the "already signed in" effect below; navigating
@@ -57,6 +61,9 @@ export function SignInForm() {
 
   useEffect(() => {
     setMounted(true);
+    setShared(
+      document.cookie.split('; ').includes(`${SHARED_DEVICE_COOKIE}=1`)
+    );
   }, []);
 
   // Redirect if already authenticated
@@ -90,6 +97,7 @@ export function SignInForm() {
     try {
       // Validate form data
       const validatedData = signInSchema.parse(formData);
+      document.cookie = deviceCookie(SHARED_DEVICE_COOKIE, shared ? '1' : null);
 
       try {
         // Use NextAuth's signIn with redirect: false to handle redirect manually
@@ -209,6 +217,27 @@ export function SignInForm() {
           {errors.password && (
             <p className="text-sm text-red-500">{errors.password}</p>
           )}
+        </div>
+
+        <div
+          className={`flex items-start gap-3 ${reveal(2).className}`}
+          style={reveal(2).style}
+        >
+          <Checkbox
+            id="shared-device"
+            checked={shared}
+            onCheckedChange={value => setShared(value === true)}
+            disabled={isLoading}
+            aria-describedby="shared-device-note"
+            className="mt-0.5"
+          />
+          <div className="text-sm">
+            <Label htmlFor="shared-device">This is a shared device</Label>
+            <p id="shared-device-note" className="text-ink-soft">
+              Like the front desk&apos;s. Hides surnames, phone numbers and
+              takings, covers the screen after 2 minutes and signs out after 30.
+            </p>
+          </div>
         </div>
 
         <Button

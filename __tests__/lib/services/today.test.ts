@@ -136,6 +136,36 @@ describe('todayView', () => {
     expect(view.takings).toBe(412.5);
   });
 
+  it('sends a shared device no takings and clients by initial (#163)', async () => {
+    business(true);
+    asMock(calendarDay).mockResolvedValue({
+      ...DAY,
+      visits: [
+        {
+          ...visit('v1', 'mike'),
+          client: {
+            ...visit('v1', 'mike').client,
+            firstName: 'Ana',
+            lastName: 'Martinez',
+            name: 'Ana Martinez',
+          },
+        },
+      ],
+    });
+    const view = await todayView(
+      'business-1',
+      { userId: 'u1', role: 'OWNER', shared: true },
+      NOW
+    );
+    expect(view.takings).toBeNull();
+    expect(calculateBusinessRevenue).not.toHaveBeenCalled();
+    expect(view.day.visits[0].client).toMatchObject({
+      name: 'Ana M.',
+      lastName: 'M.',
+    });
+    expect(JSON.stringify(view)).not.toContain('Martinez');
+  });
+
   it('gives each gap the instant it starts, for the booking sheet', async () => {
     business();
     asMock(calendarDay).mockResolvedValue({

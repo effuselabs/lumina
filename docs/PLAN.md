@@ -91,7 +91,7 @@ than one stylist still depends on invitations, whose email is not sent yet.
 | 3 — Environments and pipeline            | Done                                       |                                                                  |
 | 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
 | 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 5f**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **6 — UI/UX rebuild**                    | **In progress: stage 5g**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
 | 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
 | 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
@@ -101,8 +101,31 @@ launch).
 
 ## Now, next, and waiting
 
-**Next — stage 5f, shared devices** ([#163](https://github.com/effuselabs/lumina/issues/163)):
-front-desk privacy on a device marked shared at sign-in (P6).
+**Next — stage 5g, everything else** ([#164](https://github.com/effuselabs/lumina/issues/164)):
+clients, staff, services, onboarding and sign-in in the new look, with
+stylists' own working hours editable at last ([#232](https://github.com/effuselabs/lumina/issues/232)).
+
+**Before it, stage 5f, shared devices** ([#163](https://github.com/effuselabs/lumina/issues/163)),
+in one pull request. Sign-in has a "This is a shared device" box, remembered
+in a cookie on that device (`lib/device/shared-device.ts`), so the server
+knows before it draws anything. On a shared device the server sends clients
+as "Amber M." (`lib/device/private-view.ts`: Today, the calendar and its day
+API, the booking sheet's client search) and no takings at all; phone numbers
+and emails show masked ("•••• 4567") until tapped and mask themselves again
+after 30 seconds; Payments and Analytics leave the menus and send their
+address back to Today. After 2 minutes untouched a Solid screen covers
+everything with the salon's logo and a large clock: everything else on the
+page is hidden outright, sheets included, not blurred (iPadOS 17 draws no
+blur), and only a whole tap lifts it, so the tap can't land on what's
+beneath. After 30 minutes the session ends, the last minute counted down on
+that screen. Glass is off by default there, and Settings has a "This device"
+section to change glass, motion and the shared mark itself. It is a privacy
+convenience against the glance at the counter, not a security boundary:
+anyone can sign in without ticking the box. The dashboard paid 0.4 KB of
+JavaScript and 0.05 KB of CSS; the idle watch and privacy screen load only on
+a shared device. `e2e/shared-device.spec.ts` signs in shared and checks each
+rule, with the browser's clock moved on for the idle screen and sign-out.
+Still to do by hand: Jeremy's 2019 iPad.
 
 **Before it, stage 5e, settings** ([#162](https://github.com/effuselabs/lumina/issues/162)),
 in two pull requests, plumbing first. The first stored what Settings
@@ -440,7 +463,7 @@ goes before paint.
 | 5d — Today, My day ✓  | [#161](https://github.com/effuselabs/lumina/issues/161)                                                          | The new overview; stylists' own day; real notifications             |
 | 5h — Home page ✓      | [#210](https://github.com/effuselabs/lumina/issues/210)                                                          | Runs after 5d: the real booking ticket on it, only true claims      |
 | 5e — Settings ✓       | [#162](https://github.com/effuselabs/lumina/issues/162)                                                          | Hours, booking link, logo and preset, the brand try-on              |
-| 5f — Shared devices   | [#163](https://github.com/effuselabs/lumina/issues/163)                                                          | Front-desk privacy                                                  |
+| 5f — Shared devices ✓ | [#163](https://github.com/effuselabs/lumina/issues/163)                                                          | Front-desk privacy                                                  |
 | 5g — Everything else  | [#164](https://github.com/effuselabs/lumina/issues/164)                                                          | Clients, staff, services, onboarding, sign-in                       |
 
 **What Tailwind 4 leaves behind** (#154): the JavaScript config is gone

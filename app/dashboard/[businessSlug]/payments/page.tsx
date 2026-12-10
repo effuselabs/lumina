@@ -1,3 +1,5 @@
+import { requestDevice } from '@/lib/device/device-cookies';
+import { redirect } from 'next/navigation';
 import { requireBusinessAccess } from '@/lib/auth';
 /**
  * Payments Dashboard Page
@@ -20,6 +22,10 @@ export default async function PaymentsPage(props: PaymentsPageProps) {
     business,
     role: userRole,
   } = await requireBusinessAccess(params.businessSlug);
+  // The salon's revenue never shows on a shared front-desk device (#163).
+  if ((await requestDevice()).shared) {
+    redirect(`/dashboard/${params.businessSlug}`);
+  }
 
   return (
     <PaymentsPageContent

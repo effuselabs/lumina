@@ -1,5 +1,6 @@
 'use client';
 
+import { usePrivacy } from '@/components/device/use-privacy';
 import {
   BottomSheet,
   BottomSheetContent,
@@ -78,6 +79,7 @@ export default function BookingSheet({
   const [catalogue, setCatalogue] = useState<Load<DeskCatalogue>>({
     state: 'loading',
   });
+  const privacy = usePrivacy();
   const [attempt, setAttempt] = useState(0);
   const [who, setWho] = useState<Who>(
     prefill?.client
@@ -203,7 +205,7 @@ export default function BookingSheet({
       });
       const when = new Date(booked.appointment.startTime);
       toast.success(
-        `Booked ${booked.client.name} with ${booked.staff.displayName}`,
+        `Booked ${privacy.name(booked.client.name)} with ${booked.staff.displayName}`,
         {
           description: `${formatDay(when, ready.salon.timezone)} at ${formatTime(when, ready.salon.timezone)}${booked.client.emailed ? '. Confirmation emailed.' : ''}`,
         }
@@ -483,6 +485,7 @@ function ClientPicker({
   onWho: (who: Who) => void;
   missing: string[];
 }) {
+  const privacy = usePrivacy();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Load<DeskClient[]> | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -524,7 +527,11 @@ function ClientPicker({
             {client.firstName} {client.lastName}
           </p>
           <p className="text-ink-soft truncate text-sm tabular-nums">
-            {client.phone ?? client.email ?? 'No phone or email on file'}
+            {client.phone
+              ? privacy.phone(client.phone)
+              : client.email
+                ? privacy.email(client.email)
+                : 'No phone or email on file'}
           </p>
         </div>
         <ChangeButton
@@ -629,7 +636,9 @@ function ClientPicker({
                       {client.firstName} {client.lastName}
                     </span>
                     <span className="text-ink-soft ml-auto text-sm tabular-nums">
-                      {client.phone ?? client.email}
+                      {client.phone
+                        ? privacy.phone(client.phone)
+                        : client.email && privacy.email(client.email)}
                     </span>
                   </button>
                 </li>

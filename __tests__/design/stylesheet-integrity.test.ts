@@ -73,11 +73,15 @@ describe('the built stylesheet', () => {
   it('defines every lumina- class the app uses', () => {
     const used = tokens.filter(token => /^lumina-[a-z0-9-]+$/.test(token));
     // Not classes: a cookie name, the CSRF header names, the theme's
-    // storage key.
+    // storage key, and a device's own settings (#163).
     const notClasses = new Set([
       'lumina-development-csrf',
       'lumina-development-public-booking-csrf',
       'lumina-theme',
+      'lumina-glass',
+      'lumina-last-active',
+      'lumina-motion',
+      'lumina-shared-device',
     ]);
     const undefinedClasses = used.filter(
       cls => !notClasses.has(cls) && !css.includes(`.${escape(cls)}`)

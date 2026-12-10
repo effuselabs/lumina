@@ -10,6 +10,7 @@ import {
   type PhoneTheme,
   type PreviewService,
 } from './brand-try-on';
+import { DeviceSection } from './device-section';
 import { HoursSection } from './hours-section';
 import { LookSection, type PresetOption } from './look-section';
 import { TakingsSection } from './takings-section';
@@ -110,6 +111,7 @@ export function SettingsView({
               initiallyShown={settings.showTakingsToStaff}
             />
           )}
+          <DeviceSection />
         </div>
       </div>
     </DashboardLayout>

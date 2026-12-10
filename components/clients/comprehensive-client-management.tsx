@@ -1,5 +1,6 @@
 'use client';
 
+import { usePrivacy } from '@/components/device/use-privacy';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -81,6 +82,8 @@ export function ComprehensiveClientManagement({
   onCreateClient,
   onBookAppointment,
 }: ComprehensiveClientManagementProps) {
+  // A shared front-desk device shows clients by initial (#163).
+  const privacy = usePrivacy();
   const [clients, setClients] = useState<Client[]>([]);
   const [staff, setStaff] = useState<Staff[]>([]);
   const [metrics, setMetrics] = useState<ClientMetrics | null>(null);
@@ -489,7 +492,7 @@ export function ComprehensiveClientManagement({
                     </Avatar>
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-semibold">
-                        {client.firstName} {client.lastName}
+                        {privacy.name(`${client.firstName} ${client.lastName}`)}
                       </h3>
                       <div className="mt-1 flex items-center gap-1">
                         <StatusBadge
@@ -552,13 +555,15 @@ export function ComprehensiveClientManagement({
                   {client.email && (
                     <div className="text-color-foreground-muted flex items-center truncate text-xs">
                       <Mail className="mr-1 h-3 w-3 shrink-0" />
-                      <span className="truncate">{client.email}</span>
+                      <span className="truncate">
+                        {privacy.email(client.email)}
+                      </span>
                     </div>
                   )}
                   {client.phone && (
                     <div className="text-color-foreground-muted flex items-center text-xs">
                       <Phone className="mr-1 h-3 w-3 shrink-0" />
-                      {client.phone}
+                      {privacy.phone(client.phone)}
                     </div>
                   )}
                 </div>
@@ -646,7 +651,9 @@ export function ComprehensiveClientManagement({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <h3 className="truncate font-medium">
-                          {client.firstName} {client.lastName}
+                          {privacy.name(
+                            `${client.firstName} ${client.lastName}`
+                          )}
                         </h3>
                         <StatusBadge
                           variant={getStatusColor(client.status || 'active')}
@@ -659,7 +666,9 @@ export function ComprehensiveClientManagement({
                       {client.email && (
                         <div className="text-color-foreground-muted mt-1 flex items-center truncate text-sm">
                           <Mail className="mr-1 h-3 w-3 shrink-0" />
-                          <span className="truncate">{client.email}</span>
+                          <span className="truncate">
+                            {privacy.email(client.email)}
+                          </span>
                         </div>
                       )}
                     </div>
