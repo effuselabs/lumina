@@ -1,4 +1,5 @@
-import { type APIRequestContext, expect, test } from '@playwright/test';
+import { type APIRequestContext } from '@playwright/test';
+import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { signInAsOwner } from './support/sign-in';
 import {

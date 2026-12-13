@@ -124,6 +124,34 @@
           }
         ]
       }
+    },
+    {
+      "files": ["e2e/**/*.ts"],
+      "excludedFiles": ["e2e/support/test.ts"],
+      "rules": {
+        // Pages under test must not hear the dev server's hot reload, which
+        // reloaded them mid-test (e2e/support/test.ts). Its `test` and
+        // `newContext` see to that; Playwright's own do not.
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@playwright/test",
+                "importNames": ["test", "expect"],
+                "message": "Import test and expect from e2e/support/test.ts, which keeps the dev server's hot reload away from the page."
+              }
+            ]
+          }
+        ],
+        "no-restricted-syntax": [
+          "error",
+          {
+            "selector": "CallExpression[callee.object.name='browser'][callee.property.name='newContext']",
+            "message": "Use newContext(browser) from e2e/support/test.ts, which keeps the dev server's hot reload away from the page."
+          }
+        ]
+      }
     }
   ]
 }

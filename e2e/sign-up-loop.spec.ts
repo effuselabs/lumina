@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, newContext, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { DateTime } from 'luxon';
 import { STEP_TRANSITION_TIMEOUT, bookFirstSlot } from './support/booking-page';
@@ -149,7 +149,7 @@ test('an owner signs up, sets up, and is booked by a client', async ({
     while (!openDays.has(day.getUTCDay())) day.setUTCDate(day.getUTCDate() + 1);
     const isoDate = day.toISOString().slice(0, 10);
 
-    const clientContext = await browser.newContext({
+    const clientContext = await newContext(browser, {
       baseURL: test.info().project.use.baseURL,
     });
     try {

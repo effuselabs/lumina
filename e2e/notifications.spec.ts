@@ -1,4 +1,5 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, newContext, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { signInAsOwner } from './support/sign-in';
 import {
@@ -95,7 +96,7 @@ test('a booking with a stylist rings their bell, and opens its day', async ({
     data: { clientName: `Notice ${lastName}` },
   });
 
-  const context = await browser.newContext();
+  const context = await newContext(browser);
   const mine = await context.newPage();
   await signInAs(mine, email);
   const bell = mine.getByRole('button', {

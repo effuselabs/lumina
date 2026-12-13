@@ -1,9 +1,5 @@
-import {
-  type APIRequestContext,
-  type Page,
-  expect,
-  test,
-} from '@playwright/test';
+import { type APIRequestContext, type Page } from '@playwright/test';
+import { expect, newContext, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { DEMO_OWNER_EMAIL, signInAsOwner } from './support/sign-in';
 import {
@@ -184,7 +180,7 @@ test.describe('desk booking API', () => {
     expect((await refused.json()).error.type).toBe('SLOT_UNAVAILABLE');
 
     // A stylist may not ask for it.
-    const stylistContext = await browser.newContext();
+    const stylistContext = await newContext(browser);
     const stylist = await stylistContext.newPage();
     await signIn(stylist, 'emma@lumina-demo.com');
     const forbidden = await book(stylist.request, business.id, {
