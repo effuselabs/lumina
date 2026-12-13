@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { type Page, expect, test } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { signInAsOwner } from './support/sign-in';
 import {
@@ -87,11 +88,20 @@ const block = (page: Page, name: string) =>
 
 const panel = (page: Page) => page.locator('[data-visit-panel]');
 
+/**
+ * The grid, hydrated and scrolled to where it opens. It arrives from the
+ * server at the top of the day and scrolls once it hydrates, so a visit
+ * measured before that moves under the mouse: the drag below found its
+ * visit half an hour "off" when the day's first visit was late enough to
+ * scroll for.
+ */
 async function openCalendar(page: Page, slug: string, date: string) {
   await page.goto(`/dashboard/${slug}/appointments/calendar?date=${date}`);
-  await expect(page.locator('[data-calendar-grid]')).toBeVisible({
-    timeout: 60_000,
-  });
+  await expect(page.locator('[data-calendar-grid]')).toHaveAttribute(
+    'data-opened',
+    date,
+    { timeout: 60_000 }
+  );
 }
 
 /** Open a visit's panel; again until it opens, as before hydration it can't. */

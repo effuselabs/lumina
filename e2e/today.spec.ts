@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { type Page, expect, test } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { signInAsOwner } from './support/sign-in';
 import { seededBusiness } from './support/seeded-business';
@@ -118,6 +119,18 @@ test('the owner sees Today, and checks a client in from Now and next', async ({
   const arrivedBefore = Number(
     await strip.locator('[data-figure="Arrived"] dd').first().textContent()
   );
+  // The row says Arrived the moment it is tapped, before the save lands, so
+  // the test waits for the save itself rather than polling the database for
+  // a few seconds: under a busy CI runner the save took longer than that.
+  const saved = (undo: boolean) =>
+    page.waitForResponse(
+      response =>
+        response.request().method() === 'PATCH' &&
+        response.url().endsWith(`/desk/appointments/${id}`) &&
+        response.request().postDataJSON()?.action ===
+          (undo ? 'undo-check-in' : 'check-in')
+    );
+  const checkedIn = saved(false);
   // Before hydration the click does nothing: again until it takes.
   await expect(async () => {
     if (await row.getByRole('button', { name: /^Check in/ }).isVisible()) {
@@ -128,6 +141,7 @@ test('the owner sees Today, and checks a client in from Now and next', async ({
   await expect(strip.locator('[data-figure="Arrived"] dd').first()).toHaveText(
     String(arrivedBefore + 1)
   );
+  expect((await checkedIn).ok(), 'the check-in saved').toBe(true);
   await expect
     .poll(
       async () =>
@@ -143,8 +157,10 @@ test('the owner sees Today, and checks a client in from Now and next', async ({
   // Still arrived after a reload, and Undo takes it back.
   await page.reload();
   await expect(row).toContainText('Arrived');
+  const undone = saved(true);
   await row.getByRole('button', { name: /^Undo/ }).click();
   await expect(row.getByRole('button', { name: /^Check in/ })).toBeVisible();
+  expect((await undone).ok(), 'the undo saved').toBe(true);
   await expect
     .poll(
       async () =>
