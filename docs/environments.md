@@ -163,7 +163,9 @@ same list with production values.
 
 ### 1. Railway
 
-1. Create a project, e.g. `lumina`.
+1. Create a project, e.g. `lumina-staging`, and rename its environment (Railway
+   calls the first one `production`) to what it is. GitHub shows deploys under
+   both names (see [GitHub](#5-github)).
 2. Add a **Postgres** database to it.
 3. Add a service from this GitHub repo. Set **Root Directory** to `/` and let
    Nixpacks build — `.railway/railway.ts` supplies the build and start commands and
@@ -242,9 +244,9 @@ production set `SENTRY_DSN`; local leaves it blank, which disables Sentry.
 - The server reads `SENTRY_DSN` at runtime (`instrumentation.ts`). The browser
   gets the same value inlined at build (`next.config.js`), so redeploy after
   setting it.
-- Set `SENTRY_ENVIRONMENT=staging` on staging. Railway's environment there is
-  called `production`, and `NODE_ENV` is too, so without it staging's errors
-  are tagged production.
+- Set `SENTRY_ENVIRONMENT=staging` on staging. `NODE_ENV` there is
+  `production` (staging runs a production build), so without it staging's
+  errors are tagged production.
 - Errors only: no performance tracing, no session replay.
 - Optional: `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` upload source maps at build,
   so stack traces name source files rather than minified chunks.
@@ -258,7 +260,15 @@ Repository **Settings → Secrets and variables → Actions**:
 | Secret   | `RAILWAY_STAGING_TOKEN`   | Railway project token                   |
 | Variable | `RAILWAY_STAGING_SERVICE` | the service name, e.g. `lumina-staging` |
 
-Repository **Settings → Environments**: create `staging` and `production`.
+**One name per environment on GitHub (#213).** Railway reports each deploy to
+GitHub under `<project> / <environment>`, so staging shows as
+`lumina-staging / staging`, and the Deploy workflow's staging job uses exactly
+that name. Name a Railway environment for what it is: staging's was called
+`production` (Railway's default) until December 2026, which put the word
+production on every staging deploy. When production is stood up, give its
+Railway project and environment their names first, and set the workflow's
+production job to the same `<project> / <environment>`, so the required
+reviewer sits on the environment its deploys actually report to.
 
 **Branch protection is intentionally not enforced.** Rulesets on a private repo
 require a paid GitHub plan, and with a two-person project the cost is not yet
