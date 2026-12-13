@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test';
 
 test.describe('Health Check API', () => {
   test('reports a reachable database and complete measurements', async ({

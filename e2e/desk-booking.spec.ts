@@ -1,4 +1,5 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { DateTime } from 'luxon';
 import { signInAsOwner } from './support/sign-in';
@@ -41,9 +42,12 @@ async function visit(businessId: string, date: string) {
 
 async function openCalendar(page: Page, slug: string) {
   await page.goto(`/dashboard/${slug}/appointments/calendar`);
-  await expect(page.locator('[data-calendar-grid]')).toBeVisible({
-    timeout: 60_000,
-  });
+  // Hydrated and scrolled to where it opens (components/calendar/day-grid.tsx).
+  await expect(page.locator('[data-calendar-grid]')).toHaveAttribute(
+    'data-opened',
+    /^\d{4}-\d{2}-\d{2}$/,
+    { timeout: 60_000 }
+  );
 }
 
 const sheet = (page: Page) =>

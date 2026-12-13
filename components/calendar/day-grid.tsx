@@ -120,6 +120,9 @@ export function DayGrid({
     opened.current = day.date;
     const focus = now ?? day.visits[0]?.start ?? span.start;
     node.scrollTop = Math.max(0, offsetFor(focus, span) - 96);
+    // Said on the grid once it has moved: a test that measures a visit
+    // before this measures where it was (e2e/calendar.spec.ts).
+    node.dataset.opened = day.date;
   }, [day.date, day.visits, now, span]);
 
   // While a finger drags, the page must not scroll under it.

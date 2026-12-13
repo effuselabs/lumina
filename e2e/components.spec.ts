@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { type Page, expect, test } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './support/test';
 import { signInAsOwner } from './support/sign-in';
 
 /*
@@ -9,8 +10,33 @@ import { signInAsOwner } from './support/sign-in';
  * without a mouse, or with a screen reader, can use them.
  */
 
-/** axe over what is open now, the open component included. */
+/**
+ * axe over what is open now, the open component included, once it has
+ * finished fading in. axe measures contrast against whatever opacity an
+ * overlay has reached: the palette failed it now and then on
+ * a slow runner, part way through its entrance.
+ */
 async function expectNoViolations(page: Page, include: string) {
+  await page
+    .locator(include)
+    .first()
+    .evaluate(element =>
+      Promise.all(
+        element
+          .getAnimations({ subtree: true })
+          // Fades only: axe's contrast is what opacity spoils, and the
+          // undo toast's countdown line runs for the whole undo window.
+          .filter(animation =>
+            animation instanceof CSSTransition
+              ? animation.transitionProperty === 'opacity'
+              : animation.effect instanceof KeyframeEffect &&
+                animation.effect
+                  .getKeyframes()
+                  .some(frame => 'opacity' in frame)
+          )
+          .map(animation => animation.finished)
+      )
+    );
   const { violations } = await new AxeBuilder({ page })
     .include(include)
     .analyze();

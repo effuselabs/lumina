@@ -17,6 +17,19 @@ const nextConfig = {
     dirs: ['.'],
   },
 
+  // `next dev` only: keep every route it has compiled. By default it throws
+  // away any route idle for a minute once five others are newer, then
+  // compiles it again on the next request. The end-to-end suite runs against
+  // the dev server (the email outbox refuses a production build) and visits
+  // every route once per browser, so the second browser found most of them
+  // thrown away: each recompile cost seconds inside a test's own timeout, and
+  // was pushed to every open page as a hot update, which reloaded some of them
+  // mid-test. That was most of what turned main red in December 2026.
+  onDemandEntries: {
+    maxInactiveAge: 24 * 60 * 60 * 1000,
+    pagesBufferLength: 1000,
+  },
+
   // Experimental features
   experimental: {
     // Optimize package imports

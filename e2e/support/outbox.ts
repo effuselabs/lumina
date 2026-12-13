@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect } from './test';
 import path from 'path';
 import { type OutboxEmail, readOutbox } from '../../lib/email/outbox';
 

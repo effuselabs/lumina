@@ -1,4 +1,5 @@
-import { type Locator, type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
+import { expect, newContext, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { DateTime } from 'luxon';
 import {
@@ -383,7 +384,7 @@ test.describe('booking loop', () => {
     const later = after(nextOpen);
     const service = await bookableServiceOn(business.id, nextOpen.getUTCDay());
 
-    const context = await browser.newContext({
+    const context = await newContext(browser, {
       baseURL: test.info().project.use.baseURL,
       timezoneId: business.timezone,
     });
@@ -716,7 +717,7 @@ test.describe('booking loop', () => {
       )
     );
 
-    const ownerContext = await browser.newContext({
+    const ownerContext = await newContext(browser, {
       baseURL: test.info().project.use.baseURL,
     });
     try {
@@ -909,7 +910,7 @@ test.describe('booking loop', () => {
      * a hardcoded empty list until 2026-10-02, so every booking this spec made
      * was invisible to the salon while the spec passed.
      */
-    const ownerContext = await browser.newContext({
+    const ownerContext = await newContext(browser, {
       baseURL: test.info().project.use.baseURL,
     });
     try {

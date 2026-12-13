@@ -1,9 +1,5 @@
-import {
-  type APIRequestContext,
-  type Page,
-  expect,
-  test,
-} from '@playwright/test';
+import { type APIRequestContext, type Page } from '@playwright/test';
+import { expect, newContext, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { DEMO_OWNER_EMAIL, signInAsOwner } from './support/sign-in';
 import {
@@ -184,7 +180,7 @@ test.describe('desk booking API', () => {
     expect((await refused.json()).error.type).toBe('SLOT_UNAVAILABLE');
 
     // A stylist may not ask for it.
-    const stylistContext = await browser.newContext();
+    const stylistContext = await newContext(browser);
     const stylist = await stylistContext.newPage();
     await signIn(stylist, 'emma@lumina-demo.com');
     const forbidden = await book(stylist.request, business.id, {
@@ -240,8 +236,17 @@ test.describe('desk booking API', () => {
 });
 
 test('the public booking API refuses a time outside the stylist’s hours', async ({
-  request,
+  playwright,
 }) => {
+  // A client of its own. The public booking limit is five attempts in five
+  // minutes per address and browser, and every spec on this project shares
+  // one browser: once the suite stopped waiting on the dev server, the
+  // bookings before this one used up the allowance and it was refused with
+  // 429 before the hours were ever checked.
+  const request = await playwright.request.newContext({
+    baseURL: test.info().project.use.baseURL,
+    userAgent: `outside-hours-${Date.now()}`,
+  });
   const business = await seededBusiness();
   const offered = await prisma.staffService.findFirstOrThrow({
     where: {
@@ -294,4 +299,5 @@ test('the public booking API refuses a time outside the stylist’s hours', asyn
 
   expect(response.status()).toBe(400);
   expect((await response.json()).error.type).toBe('SLOT_UNAVAILABLE');
+  await request.dispose();
 });
