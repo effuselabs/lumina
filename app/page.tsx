@@ -5,7 +5,7 @@ import { TicketPreview } from '@/components/home/ticket-preview';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { bookingPresets } from '@/lib/design/tokens';
 import Link from 'next/link';
-import { displayFontVariable } from './fonts/display';
+import { displayFont } from './fonts/display';
 
 const SOURCE = 'https://github.com/effuselabs/lumina';
 
@@ -69,10 +69,7 @@ const NOT_YET = [
  */
 export default function HomePage() {
   return (
-    <div
-      data-home
-      className={`bg-canvas text-ink min-h-screen ${displayFontVariable} [--font-display:var(--font-fraunces),Georgia,serif]`}
-    >
+    <div data-home className={`bg-canvas text-ink min-h-screen ${displayFont}`}>
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <Link
           href="/"

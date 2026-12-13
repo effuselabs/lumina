@@ -4,7 +4,7 @@ import { NotificationsProvider } from '@/components/notifications/notifications-
 import { requireBusinessAccess } from '@/lib/auth';
 import { requestDevice } from '@/lib/device/device-cookies';
 import { unreadNotices } from '@/lib/services/staff-notifications';
-import { displayFontVariable } from '../../fonts/display';
+import { displayFont } from '../../fonts/display';
 
 /**
  * Every dashboard page knows its device (shared or not, #163) and has the
@@ -38,7 +38,7 @@ export default async function BusinessLayout(props: {
         >
           {/* Page headings are Fraunces, preloaded here (app/fonts/display.ts). */}
           <div
-            className={`contents ${displayFontVariable} [--font-display:var(--font-fraunces),Georgia,serif]`}
+            className={`contents ${displayFont}`}
             // On the server too, so the header arrives Solid on a shared device
             // rather than turning Solid after the page has loaded.
             data-surfaces={device.glass ? undefined : 'solid'}

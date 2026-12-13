@@ -18,4 +18,11 @@ const preloadedFraunces = localFont({
   adjustFontFallback: 'Times New Roman',
 });
 
-export const displayFontVariable = preloadedFraunces.variable;
+/**
+ * On the element that holds such a page: the preloaded face, and Fraunces as
+ * the display family. A page set in `font-display` without it draws its
+ * headings in Times or in Fraunces depending on how fast the root's file
+ * arrives, which is what made the design-system screenshot flaky
+ * (__tests__/design/display-font.test.ts holds every page to it).
+ */
+export const displayFont = `${preloadedFraunces.variable} [--font-display:var(--font-fraunces),Georgia,serif]`;

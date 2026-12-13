@@ -2,6 +2,7 @@ import { FirstLight } from '@/components/brand/first-light';
 import { Horizon } from '@/components/brand/horizon';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { contrastRatio } from '@/lib/design/contrast';
+import { displayFont } from '@/app/fonts/display';
 import {
   material,
   motion,
@@ -289,7 +290,9 @@ export default function DesignSystemPage() {
   const longest = motion.durationMs.slow;
 
   return (
-    <div className="bg-canvas text-ink relative isolate min-h-screen">
+    <div
+      className={`bg-canvas text-ink relative isolate min-h-screen ${displayFont}`}
+    >
       {/* The ambient light, as the dashboard has it: gold, static, at the top. */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] dark:hidden"
