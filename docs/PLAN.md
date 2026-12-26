@@ -113,7 +113,9 @@ workflow (`npm run check:progress`) fails when a listed issue has closed,
 because the old list went on saying settings were being rebuilt after they
 were done. The main action is Effuse Labs' contact form ("Ask about early
 access") while sign-up is closed, and Get started once `ALLOW_PUBLIC_SIGNUP`
-opens it. Only `uselumina.app` is indexed.
+opens it. Only `uselumina.app` is indexed. Until production exists,
+`SITE_ONLY=true` serves this page and nothing else, with no database behind it
+([`environments.md`](environments.md), "The home page on its own").
 
 Jeremy asked for it to be reviewed before it goes live. Four separate
 AI reviews (UI design, marketing, brand and communications, accessibility and
@@ -641,8 +643,8 @@ is invited, each item its own issue under it:
 
 Alongside: **a brand voice and writing style**
 ([#127](https://github.com/effuselabs/lumina/issues/127)) — how Lumina speaks
-is [`voice.md`](voice.md), waiting on Jeremy's yes to its positioning and to
-Lumina having its own guide beside Effuse Labs'. The home page is its first
+is [`voice.md`](voice.md). Jeremy approved it on 2026-12-26, with Lumina
+having its own guide beside Effuse Labs'. The home page is its first
 test. Also the `effuselabs`
 organisation profile ([#79](https://github.com/effuselabs/lumina/issues/79)),
 scoping the performance report to one business

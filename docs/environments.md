@@ -158,7 +158,32 @@ GitHub `production` environment should have a required reviewer, so a human
 approves every release. Production is not provisioned until Phase 7; until then
 the job exits with a clear error rather than half-deploying.
 
-Before the first production deploy:
+### The home page on its own, until then
+
+`SITE_ONLY=true` makes a deployment serve the home page and nothing else, so
+`uselumina.app` can show it before production exists. Every other page sends
+people back to it and every other API route is a 404, both decided in
+`middleware.ts` before a route runs (`lib/site/site-only.ts`). It needs no
+database and no secrets, and the page offers early access rather than an
+account. Without it, an empty Lumina at a public address would give the
+owner's account to whoever signed up first.
+
+It is a Railway service of its own, built from `main` like staging:
+
+1. In a new Railway project, add a service from this repository, with
+   auto-deploy from `main` and **Wait for CI** on. Add no database.
+2. Build command `npm run build`, start command `npm start`, healthcheck path
+   `/api/health`, and no pre-deploy command, since there is nothing to migrate.
+3. Set two variables before the first build: `SITE_ONLY=true` and
+   `NEXT_PUBLIC_APP_URL=https://uselumina.app`. The second is the address
+   link previews point to, and is read at build. Search engines are let in by
+   the address itself: only at `uselumina.app` does the page ask to be listed.
+4. Add `uselumina.app` and `www.uselumina.app` as custom domains, and create
+   the DNS records Railway shows. `www` redirects to the bare address.
+
+When production is ready, move the domains to it and delete this service.
+
+### Before the first production deploy
 
 - [ ] Enable Postgres backups in Railway (**not** on by default)
 - [ ] Set a `NEXTAUTH_SECRET` unique to production

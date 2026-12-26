@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { findMissingConfiguration } from '@/lib/health/required-configuration';
 import { prisma } from '@/lib/prisma';
+import { isSiteOnly } from '@/lib/site/site-only';
 
 /**
  * The host:port DATABASE_URL points at, with credentials stripped.
@@ -117,7 +118,11 @@ export async function GET() {
     // documentation is not a gate, so this is.
     //
     // Names only, never values — this response is public.
-    if (process.env.NODE_ENV === 'production') {
+    //
+    // The home page on its own (lib/site/site-only.ts) has no accounts, no
+    // bookings and no database, so neither this nor the next check applies.
+    const siteOnly = isSiteOnly();
+    if (process.env.NODE_ENV === 'production' && !siteOnly) {
       const missing = findMissingConfiguration();
 
       if (missing.length > 0) {
@@ -148,8 +153,12 @@ export async function GET() {
     // Only the host is exposed, never the full DATABASE_URL, which carries
     // credentials.
     try {
-      await prisma.$queryRaw`SELECT 1`;
-      health.checks.database = 'healthy';
+      if (siteOnly) {
+        health.checks.database = 'skipped';
+      } else {
+        await prisma.$queryRaw`SELECT 1`;
+        health.checks.database = 'healthy';
+      }
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Database health check failed:', error);

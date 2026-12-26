@@ -1,14 +1,20 @@
 import { authConfig } from '@/auth.config';
 import { isPublicRoute } from '@/lib/auth/public-routes';
+import { isSiteOnly, isSitePath } from '@/lib/site/site-only';
 import NextAuth from 'next-auth';
-import { NextResponse } from 'next/server';
+import {
+  type NextFetchEvent,
+  type NextMiddleware,
+  type NextRequest,
+  NextResponse,
+} from 'next/server';
 
 // Build an Edge-safe NextAuth instance from the provider-free config.
 // Importing `auth` from '@/auth' here would pull bcryptjs and Prisma into
 // the Edge Runtime, which cannot run them.
 const { auth } = NextAuth(authConfig);
 
-export default auth(req => {
+const app = auth(req => {
   const { pathname } = req.nextUrl;
   const session = req.auth;
 
@@ -27,7 +33,27 @@ export default auth(req => {
 
   // Allow authenticated users to access protected routes
   return NextResponse.next();
-});
+}) as unknown as NextMiddleware;
+
+/**
+ * The home page on its own (lib/site/site-only.ts): decided before NextAuth
+ * is asked anything, since such a deployment has no secret to sign with.
+ */
+function site({ nextUrl, headers }: NextRequest) {
+  // One address for the page, the one search engines are given.
+  const host = headers.get('host');
+  if (host?.startsWith('www.')) {
+    return NextResponse.redirect(`https://${host.slice(4)}/`, 308);
+  }
+  if (isSitePath(nextUrl.pathname)) return NextResponse.next();
+  return nextUrl.pathname.startsWith('/api/')
+    ? NextResponse.json({ error: 'Not found' }, { status: 404 })
+    : NextResponse.redirect(new URL('/', nextUrl));
+}
+
+export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  return isSiteOnly() ? site(req) : app(req, event);
+}
 
 export const config = {
   matcher: [

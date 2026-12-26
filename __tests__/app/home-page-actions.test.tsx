@@ -20,6 +20,7 @@ jest.mock('@/components/theme-provider', () => ({
 describe("the home page's main action", () => {
   const before = process.env[OPEN_SIGNUP_ENV_VAR];
   afterEach(() => {
+    delete process.env.SITE_ONLY;
     if (before === undefined) delete process.env[OPEN_SIGNUP_ENV_VAR];
     else process.env[OPEN_SIGNUP_ENV_VAR] = before;
   });
@@ -48,6 +49,20 @@ describe("the home page's main action", () => {
     expect(
       screen.queryByRole('link', { name: 'Ask about early access' })
     ).toBeNull();
+  });
+
+  it('offers no account at all where the page stands alone', () => {
+    process.env.SITE_ONLY = 'true';
+    process.env[OPEN_SIGNUP_ENV_VAR] = 'true';
+    render(<HomePage />);
+
+    expect(
+      screen.getAllByRole('link', { name: 'Ask about early access' }).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'Get started' })).toBeNull();
+    for (const link of screen.getAllByRole('link')) {
+      expect(link.getAttribute('href')).not.toMatch(/^\/auth/);
+    }
   });
 });
 
