@@ -26,6 +26,9 @@
   touch-action: manipulation;
 }
 
-html {
-  scroll-behavior: smooth;
+/* Only for someone who hasn't asked their device for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

@@ -167,14 +167,15 @@ export function tileSvg(
  */
 export function socialPreviewSvg(
   colours: MarkColours & { background: string },
-  word: { path: string; width: number; capHeight: number }
+  word: { path: string; width: number; capHeight: number },
+  lines: ReadonlyArray<{ path: string; width: number }>
 ): string {
   const W = 1200;
   const H = 630;
   // One grid unit, in pixels.
   const k = 11;
   const cx = W / 2;
-  const base = 272;
+  const base = 212;
   const r = sun.r * k;
   // Thinner than the grid's line, which at this width would read as a bar,
   // and fading over more of each side.
@@ -184,6 +185,8 @@ export function socialPreviewSvg(
   const wordScale = capPx / word.capHeight;
   const wordX = cx - (word.width * wordScale) / 2;
   const wordBaseline = lineY + lineH + 92 + capPx;
+  // 40px type, the smallest that reads at the size a chat shows a preview.
+  const lineScale = 40 / 2048;
   const stops = (
     [
       [0, 0],
@@ -210,6 +213,11 @@ export function socialPreviewSvg(
     `<path d="M${cx - r} ${base}A${r} ${r} 0 0 1 ${cx + r} ${base}Z" fill="url(#sun)"/>`,
     `<rect x="0" y="${lineY}" width="${W}" height="${lineH}" fill="url(#horizon)"/>`,
     `<path transform="translate(${wordX} ${wordBaseline}) scale(${wordScale})" fill="${colours.horizon}" d="${word.path}"/>`,
+    // What it is, for someone who only ever sees the link.
+    ...lines.map(
+      ({ path, width }, i) =>
+        `<path transform="translate(${cx - (width * lineScale) / 2} ${wordBaseline + 92 + i * 54}) scale(${lineScale})" fill="${colours.horizon}" fill-opacity="0.78" d="${path}"/>`
+    ),
     '</svg>',
   ].join('');
 }

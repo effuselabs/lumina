@@ -115,6 +115,21 @@ were done. The main action is Effuse Labs' contact form ("Ask about early
 access") while sign-up is closed, and Get started once `ALLOW_PUBLIC_SIGNUP`
 opens it. Only `uselumina.app` is indexed.
 
+Jeremy asked for it to be reviewed before it goes live. Four independent
+reviews (UI design, marketing, brand and communications, accessibility and
+front-end) led to a larger calendar picture, a shorter status sheet on phones,
+the questions an owner would ask answered on the page, plainer wording, and a
+page that fits 320px. What they found beyond the page:
+
+| Finding                                                                                   | Where it goes                                                                                                           |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Inviting a stylist says "sent" when no email goes out, and the token is in the server log | [#247](https://github.com/effuselabs/lumina/issues/247)                                                                 |
+| Booking emails ask clients for ID and medical details, and price in US dollars            | [#249](https://github.com/effuselabs/lumina/issues/249), before [#120](https://github.com/effuselabs/lumina/issues/120) |
+| The skip link skips nothing, and a mistyped address asks for a password                   | [#251](https://github.com/effuselabs/lumina/issues/251)                                                                 |
+| Small touch targets, faint lines, high-contrast themes, printing, one appointment block   | [#252](https://github.com/effuselabs/lumina/issues/252)                                                                 |
+| Older screens and emails don't sound like Lumina                                          | [#250](https://github.com/effuselabs/lumina/issues/250), a shrink-only list in `__tests__/copy/voice.test.ts`           |
+| No way to bring a client list from another system                                         | [#248](https://github.com/effuselabs/lumina/issues/248), Phase 8                                                        |
+
 **Before it, stage 5g, everything else** ([#164](https://github.com/effuselabs/lumina/issues/164)):
 clients, staff, services, onboarding and sign-in in the new look, one screen
 per pull request. Staff comes first: a rota rather than a card grid, one row
@@ -604,6 +619,10 @@ is invited, each item its own issue under it:
   ([#165](https://github.com/effuselabs/lumina/issues/165)), on a verified
   sending domain ([#120](https://github.com/effuselabs/lumina/issues/120))
 - Password reset ([#166](https://github.com/effuselabs/lumina/issues/166))
+- Stylists' invitations emailed
+  ([#247](https://github.com/effuselabs/lumina/issues/247)), and client emails
+  that say only what the salon set
+  ([#249](https://github.com/effuselabs/lumina/issues/249))
 - Error reporting live, caught 500s included
   ([#100](https://github.com/effuselabs/lumina/issues/100): the code is done
   and inert without a DSN; 56 route handlers still swallow their own errors)
@@ -621,8 +640,9 @@ is invited, each item its own issue under it:
   restore rehearsed
 
 Alongside: **a brand voice and writing style**
-([#127](https://github.com/effuselabs/lumina/issues/127)) — how Lumina speaks,
-and whether the guide is shared with Effuse Labs. The home page is its first
+([#127](https://github.com/effuselabs/lumina/issues/127)) — how Lumina speaks
+is [`voice.md`](voice.md), waiting on Jeremy's yes to its positioning and to
+Lumina having its own guide beside Effuse Labs'. The home page is its first
 test. Also the `effuselabs`
 organisation profile ([#79](https://github.com/effuselabs/lumina/issues/79)),
 scoping the performance report to one business
@@ -665,6 +685,9 @@ release, so that release goes out through the pipeline and not by hand.
   41 of 60 route handlers still import Prisma directly
   ([#81](https://github.com/effuselabs/lumina/issues/81)); a marker or test for
   database models nothing uses ([#82](https://github.com/effuselabs/lumina/issues/82)).
+- **Bringing a client list** from another system
+  ([#248](https://github.com/effuselabs/lumina/issues/248)): the import API
+  exists and no screen calls it.
 - **Parked features return**, one at a time, each with its own end-to-end spec.
 
 ## Parked, not forgotten

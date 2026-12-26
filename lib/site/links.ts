@@ -10,6 +10,7 @@ export const siteLinks = {
   source: REPOSITORY,
   plan: `${REPOSITORY}/blob/main/docs/PLAN.md`,
   quickStart: `${REPOSITORY}#quick-start`,
+  licence: `${REPOSITORY}/blob/main/LICENSE`,
   effuseLabs: EFFUSE_LABS,
   /** Effuse Labs' contact form, which is where early access is asked for. */
   earlyAccess: `${EFFUSE_LABS}/#contact`,

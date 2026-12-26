@@ -43,7 +43,7 @@ export const works: ProgressItem[] = [
   {
     lane: 'desk',
     title: 'A calendar with a column for each stylist',
-    detail: 'Move a visit, check a client in, cancel, and undo any of it.',
+    detail: 'Move a visit, check a client in, cancel, and undo it.',
   },
   {
     lane: 'desk',
@@ -53,21 +53,28 @@ export const works: ProgressItem[] = [
   {
     lane: 'desk',
     title: 'Private on a shared tablet',
-    detail: 'Surnames, phone numbers and takings stay hidden at the counter.',
+    detail:
+      'Last names and sales are hidden, and a phone number shows only when tapped.',
   },
   {
     lane: 'owner',
-    title: 'Today, and My day',
+    title: 'A page for today',
     detail: 'The whole salon for the owner; their own clients for a stylist.',
   },
   {
     lane: 'owner',
-    title: 'Clients, staff hours and the menu',
-    detail: 'The client book, each stylist’s week, services and prices.',
+    title: 'Clients, staff hours and services',
+    detail: 'The client book, each stylist’s week, and what you charge.',
   },
 ];
 
 export const beforeLaunch: ProgressItem[] = [
+  {
+    lane: 'desk',
+    title: 'Inviting your stylists',
+    detail: 'The invitation is saved, but its email isn’t sent yet.',
+    issue: 247,
+  },
   {
     lane: 'clients',
     title: 'Confirmation emails',
@@ -77,7 +84,7 @@ export const beforeLaunch: ProgressItem[] = [
   {
     lane: 'clients',
     title: 'Reminders before a visit',
-    detail: 'Queued today, and never sent.',
+    detail: 'Not sent yet.',
     issue: 195,
   },
   {
@@ -108,20 +115,26 @@ export const beforeLaunch: ProgressItem[] = [
 
 export const afterLaunch: ProgressItem[] = [
   {
+    lane: 'owner',
+    title: 'Bringing your client list with you',
+    detail: 'All at once, from a file. Today they’re added one at a time.',
+    issue: 248,
+  },
+  {
     lane: 'clients',
     title: 'Changing or cancelling online',
-    detail: 'From a link in the confirmation, without phoning the salon.',
+    detail: 'From a link in the confirmation, without calling the salon.',
     issue: 84,
   },
   {
     lane: 'desk',
     title: 'A second client while a colour develops',
-    detail: 'The stylist’s free stretch, open to book.',
+    detail: 'Booking someone else in during processing time.',
     issue: 225,
   },
   {
     lane: 'owner',
-    title: 'Busy times by the salon’s own clock',
+    title: 'Busy times in the salon’s time zone',
     detail: 'Reports that count a day the way the salon does.',
     issue: 87,
   },

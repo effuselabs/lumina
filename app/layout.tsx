@@ -7,11 +7,11 @@ import { initialThemeScript } from '@/lib/theme/initial-theme-script';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Lumina: booking and the front desk for salons and barbershops',
+    default: 'Lumina: open-source booking software for salons and barbershops',
     template: '%s | Lumina',
   },
   description:
-    'Open-source booking, calendar and front-desk software for salons and barbershops, free to run yourself. In pre-release.',
+    'Online booking, a calendar with every stylist on it, and the front desk, for salons and barbershops. Open source and free to run yourself. In pre-release.',
   keywords: [
     'salon management',
     'barbershop software',
@@ -27,18 +27,18 @@ export const metadata: Metadata = {
   ),
   openGraph: {
     type: 'website',
-    locale: 'en_US',
+    locale: 'en_CA',
     url: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-    title: 'Lumina: booking and the front desk for salons and barbershops',
+    title: 'Lumina: open-source booking software for salons and barbershops',
     description:
-      'Open-source booking, calendar and front-desk software for salons and barbershops, free to run yourself. In pre-release.',
+      'Online booking, a calendar with every stylist on it, and the front desk, for salons and barbershops. Open source and free to run yourself. In pre-release.',
     siteName: 'Lumina',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Lumina: booking and the front desk for salons and barbershops',
+    title: 'Lumina: open-source booking software for salons and barbershops',
     description:
-      'Open-source booking, calendar and front-desk software for salons and barbershops, free to run yourself. In pre-release.',
+      'Online booking, a calendar with every stylist on it, and the front desk, for salons and barbershops. Open source and free to run yourself. In pre-release.',
   },
   robots: {
     index: true,

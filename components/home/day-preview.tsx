@@ -10,11 +10,16 @@ import { cn } from '@/lib/utils';
 
 const START = 12 * 60;
 const END = 17 * 60;
-/** Pixels per minute: an hour is 56px. */
-const SCALE = 56 / 60;
-const NOW = 14 * 60 + 40;
+/** Pixels per minute: an hour is 72px, so a visit's words fit its block. */
+const SCALE = 72 / 60;
+/** Clear of the words on Ana's visit, which the line crosses. */
+const NOW = 14 * 60 + 52;
 
 const STYLISTS = ['Mika', 'Jordan', 'Priya'] as const;
+/** A phone has room for two columns; the third waits for a wider screen. */
+const WIDE_ONLY = 'Priya';
+const COLUMNS =
+  'grid grid-cols-[3.25rem_repeat(2,minmax(0,1fr))] sm:grid-cols-[3.25rem_repeat(3,minmax(0,1fr))]';
 
 const HUE = {
   colour: {
@@ -40,7 +45,7 @@ const VISITS: {
 }[] = [
   {
     stylist: 'Mika',
-    client: 'Noor Haddad',
+    client: 'Noor Ali',
     service: 'Root touch-up',
     start: 12 * 60,
     end: 13 * 60 + 15,
@@ -77,7 +82,7 @@ const VISITS: {
   {
     stylist: 'Jordan',
     client: 'Theo Grant',
-    service: 'Cut and finish',
+    service: 'Cut and style',
     start: 16 * 60,
     end: 17 * 60,
     hue: 'cuts',
@@ -85,7 +90,7 @@ const VISITS: {
   {
     stylist: 'Priya',
     client: 'Rosa Lin',
-    service: 'Cut and finish',
+    service: 'Cut and style',
     start: 13 * 60,
     end: 14 * 60,
     hue: 'cuts',
@@ -103,6 +108,10 @@ const VISITS: {
 
 const top = (minutes: number) => (minutes - START) * SCALE;
 
+/** "2–4:30 PM": the whole afternoon shares its half of the day. */
+const range = (start: number, end: number) =>
+  `${label(start).replace(' PM', '')}–${label(end)}`;
+
 export function DayPreview() {
   const hours = Array.from(
     { length: (END - START) / 60 },
@@ -112,18 +121,18 @@ export function DayPreview() {
     <figure className="min-w-0">
       <div
         role="img"
-        aria-label="An afternoon on the calendar, a column for each of three stylists. Ana Silva’s balayage is on Mika’s column from 2 to 4:30 PM, and she has arrived."
+        aria-label="An afternoon on the calendar, with a column for each stylist. It is eight minutes to three. Ana Silva’s balayage is in Mika’s column from 2 to 4:30 PM, and she has arrived."
         className="border-line bg-surface overflow-hidden rounded-xl border"
       >
-        <div
-          aria-hidden="true"
-          className="border-line grid grid-cols-[3rem_repeat(3,minmax(0,1fr))] border-b"
-        >
+        <div aria-hidden="true" className={cn('border-line border-b', COLUMNS)}>
           <span />
           {STYLISTS.map(name => (
             <span
               key={name}
-              className="text-ink-strong border-line border-l px-2 py-2 text-xs font-semibold"
+              className={cn(
+                'text-ink-strong border-line border-l px-2.5 py-2.5 text-sm font-semibold',
+                name === WIDE_ONLY && 'max-sm:hidden'
+              )}
             >
               {name}
             </span>
@@ -131,7 +140,7 @@ export function DayPreview() {
         </div>
         <div
           aria-hidden="true"
-          className="relative grid grid-cols-[3rem_repeat(3,minmax(0,1fr))]"
+          className={cn('relative', COLUMNS)}
           style={{ height: (END - START) * SCALE }}
         >
           <div className="relative">
@@ -146,7 +155,13 @@ export function DayPreview() {
             ))}
           </div>
           {STYLISTS.map(name => (
-            <div key={name} className="border-line relative border-l">
+            <div
+              key={name}
+              className={cn(
+                'border-line relative border-l',
+                name === WIDE_ONLY && 'max-sm:hidden'
+              )}
+            >
               {hours.slice(1).map(hour => (
                 <span
                   key={hour}
@@ -179,24 +194,29 @@ export function DayPreview() {
                         hue.bar
                       )}
                     />
-                    <span className="relative flex min-w-0 flex-col gap-0.5 py-1 pr-1.5 pl-2.5">
-                      <span className="truncate font-semibold">
-                        {visit.client}
+                    <span
+                      className={cn(
+                        'relative flex min-w-0 flex-col pr-1.5 pl-2.5',
+                        height < 40 ? 'py-0.5' : 'gap-0.5 py-1'
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate font-semibold">
+                          {visit.client}
+                        </span>
+                        {visit.arrived && (
+                          <span className="text-ink-success ml-auto flex shrink-0 items-center gap-1 text-[0.6875rem] font-medium">
+                            <span className="bg-ink-success size-1.5 rounded-full" />
+                            Arrived
+                          </span>
+                        )}
                       </span>
-                      {height > 30 && (
-                        <span className="text-ink-soft truncate">
-                          {visit.service}
-                        </span>
-                      )}
-                      {height > 46 && (
-                        <span className="text-ink-muted tabular-nums">
-                          {label(visit.start)}–{label(visit.end)}
-                        </span>
-                      )}
-                      {height > 62 && visit.arrived && (
-                        <span className="text-ink-success flex items-center gap-1 text-[0.6875rem] font-medium">
-                          <span className="bg-ink-success size-1.5 rounded-full" />
-                          Arrived
+                      <span className="text-ink-soft truncate">
+                        {visit.service}
+                      </span>
+                      {height > 56 && (
+                        <span className="text-ink-muted truncate tabular-nums">
+                          {range(visit.start, visit.end)}
                         </span>
                       )}
                     </span>
@@ -210,8 +230,11 @@ export function DayPreview() {
             className="pointer-events-none absolute inset-x-0"
             style={{ top: top(NOW) }}
           >
-            <span className="bg-gold absolute right-0 left-12 h-0.5 -translate-y-1/2 shadow-[0_0_12px_color-mix(in_oklch,var(--ui-gold)_55%,transparent)]" />
-            <span className="bg-gold absolute left-[2.75rem] size-2 -translate-y-1/2 rounded-full" />
+            <span className="bg-gold absolute right-0 left-13 h-0.5 -translate-y-1/2 shadow-[0_0_12px_color-mix(in_oklch,var(--ui-gold)_55%,transparent)] forced-colors:bg-[CanvasText]" />
+            <span className="bg-gold absolute left-12 size-2 -translate-y-1/2 rounded-full" />
+            <span className="text-ink-gold bg-surface absolute left-0 w-11 -translate-y-1/2 text-right text-[0.6875rem] font-semibold tabular-nums">
+              {label(NOW).replace(' PM', '')}
+            </span>
           </span>
         </div>
       </div>

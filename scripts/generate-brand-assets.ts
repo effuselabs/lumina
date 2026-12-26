@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { ICO_SIZES, brandIconSvg, onInk } from '../lib/brand/brand-assets';
 import { socialPreviewSvg, tileSvg } from '../lib/brand/first-light';
+import { previewLines } from '../lib/brand/preview-lines';
 import { wordmark } from '../lib/brand/wordmark';
 
 const app = join(__dirname, '..', 'app');
@@ -67,7 +68,7 @@ async function main() {
 
   writeFileSync(
     join(app, 'opengraph-image.png'),
-    await png(socialPreviewSvg(ink, wordmark))
+    await png(socialPreviewSvg(ink, wordmark, previewLines))
   );
 }
 
