@@ -1,0 +1,44 @@
+name: Home page status
+
+# Fails when the home page lists something as unfinished whose issue has
+# closed (#243). Its "Not yet" list went on saying settings were being rebuilt
+# for two weeks after they were done, and nobody noticed.
+#
+# Not part of ci.yml, for the reason dependency-audit.yml isn't: it depends on
+# something outside the code. Inside the gate, closing an issue would turn
+# main red, and Railway skips the deploy of a commit whose checks failed.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily, on the hour nothing else runs.
+    - cron: '41 6 * * *'
+  pull_request:
+    branches: [main]
+    paths:
+      - lib/site/progress.ts
+      - scripts/check-progress.ts
+      - .github/workflows/home-page-status.yml
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  status:
+    name: Nothing finished is still listed as unfinished
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci --ignore-scripts
+
+      - run: npm run check:progress
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

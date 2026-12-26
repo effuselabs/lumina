@@ -10,8 +10,8 @@
 
 Lumina is open-source software a salon can run for itself. A client opens a
 salon's public booking page, picks a service and a time that is genuinely
-available, books, and the appointment lands on the owner's calendar with both
-parties emailed. Every business's data is isolated from every other's.
+available, books, and the appointment lands on the owner's calendar. Every
+business's data is isolated from every other's.
 
 Lumina is free to self-host under the AGPL. We plan to offer paid managed
 hosting and support for salons that would rather not run it themselves.
@@ -20,10 +20,10 @@ hosting and support for salons that would rather not run it themselves.
 
 ## Status
 
-Pre-release, and in an honest rebuild. A client can book and the owner sees it
-on the calendar, gated by CI on every merge; booking emails are not delivered
-yet, the interface is being redesigned, and a lot of the surrounding product is
-not finished.
+Pre-release. A client can book, and the salon runs the visit from its calendar,
+gated by CI on every merge. The interface has been rebuilt; what is left before
+launch is mostly around it, starting with booking emails, which are not
+delivered yet.
 See [docs/PLAN.md](docs/PLAN.md) for what is being worked on, what is parked,
 and why — it is kept current rather than aspirational.
 
@@ -83,7 +83,7 @@ production build: `npx tsc -p tsconfig.test.json --noEmit`.
 
 ## How it is built
 
-- **Framework** — Next.js 14 (App Router), React 18, TypeScript in strict mode
+- **Framework** — Next.js 15 (App Router), React 19, TypeScript in strict mode
 - **Data** — PostgreSQL 15 with Prisma
 - **Auth** — NextAuth v5, multi-tenant with business-scoped access
 - **Styling** — Tailwind CSS and Radix UI, from a single typed token source

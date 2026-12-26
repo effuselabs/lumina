@@ -1,13 +1,33 @@
 import { FirstLight } from '@/components/brand/first-light';
 import { DayPreview } from '@/components/home/day-preview';
+import { ProgressSheet } from '@/components/home/progress-sheet';
 import { ThemeSwitch } from '@/components/home/theme-switch';
 import { TicketPreview } from '@/components/home/ticket-preview';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { isOpenSignupEnabled } from '@/lib/auth/signup-policy';
 import { bookingPresets } from '@/lib/design/tokens';
+import { siteLinks } from '@/lib/site/links';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { displayFont } from './fonts/display';
 
-const SOURCE = 'https://github.com/effuselabs/lumina';
+/*
+ * Drawn per request, because whether to offer an account or early access is
+ * this deployment's ALLOW_PUBLIC_SIGNUP, read when it runs. A page built once
+ * would keep the answer from wherever the image was built.
+ */
+export const dynamic = 'force-dynamic';
+
+const PUBLIC_SITE = 'https://uselumina.app';
+
+/*
+ * Only the real site is Lumina's page in a search engine. Staging draws the
+ * same one, and so does every copy a salon runs for itself.
+ */
+export const metadata: Metadata =
+  process.env.NEXT_PUBLIC_APP_URL === PUBLIC_SITE
+    ? { alternates: { canonical: '/' } }
+    : { robots: { index: false, follow: true } };
 
 /** The eight booking-page colours, Champagne first, for the example ticket. */
 const PRESETS = Object.entries(bookingPresets).map(([id, preset]) => ({
@@ -16,56 +36,52 @@ const PRESETS = Object.entries(bookingPresets).map(([id, preset]) => ({
   light: preset.light,
   dark: preset.dark,
 }));
-const PLAN = `${SOURCE}/blob/main/docs/PLAN.md`;
 
 /** What the calendar does, said the way a salon would ask about it. */
 const AT_THE_SALON = [
-  {
-    term: 'A column for each stylist',
-    detail:
-      'Their hours drawn, the time they’re off shaded, and every visit in its service’s colour.',
-  },
   {
     term: 'Moves that can’t double-book',
     detail:
       'Drag a visit to another time or stylist. If they’re taken, it goes back and says why; if not, Undo is right there.',
   },
   {
-    term: 'Check-in at the desk',
+    term: 'Phone-ins without leaving the calendar',
     detail:
-      'From the calendar or from Today, so everyone can see who has arrived.',
-  },
-  {
-    term: 'Phone-ins in one sheet',
-    detail:
-      'Client, service, stylist and time on one screen, without leaving the calendar. ⌘K finds any client.',
+      'Client, service, stylist and time in one sheet, with a sentence at the end to read back down the phone.',
   },
   {
     term: 'A day of their own for stylists',
     detail:
-      'My day shows a stylist their clients, their gaps and their new bookings. The salon’s takings stay with the owner unless they share them.',
+      'Their clients, their gaps and their new bookings. The salon’s takings stay with the owner unless they share them.',
   },
 ];
 
-const WORKING = [
-  'A booking page for each salon, offering only times that are free',
-  'The calendar: moves, check-in, cancel and Undo',
-  'Booking at the desk, and ⌘K',
-  'Today for owners, My day for stylists',
-  'Each salon’s data kept apart from every other’s',
-];
+const textLink =
+  'text-ink-strong decoration-1 underline underline-offset-4 hover:decoration-2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+const title =
+  'font-display text-ink-strong text-[2rem] leading-[1.15] text-balance sm:text-[2.5rem]';
 
-const NOT_YET = [
-  'Emails to clients and staff aren’t delivered yet',
-  'Settings for hours, the booking link, the logo and the page’s colour are being rebuilt',
-  'Paid managed hosting is planned, not offered',
-];
+/** Early access while accounts are by invitation; an account once they're open. */
+function MainAction({ size }: { size: 'sm' | 'lg' }) {
+  const look = buttonVariants(
+    size === 'sm' ? { variant: 'outline', size } : { size }
+  );
+  return isOpenSignupEnabled() ? (
+    <Link href="/auth/signup" className={look}>
+      Get started
+    </Link>
+  ) : (
+    <a href={siteLinks.earlyAccess} className={look}>
+      {size === 'sm' ? 'Early access' : 'Ask about early access'}
+    </a>
+  );
+}
 
 /**
- * The home page (#210): one booking seen from both sides. The ticket the
- * client gets is the centrepiece, the same visit sits on the stylist's
- * column below it, and the page says plainly what works and what doesn't
- * yet. Every claim on it is true of the code in this repository.
+ * The home page (#210, #243): one booking seen from both sides, then where
+ * Lumina itself stands, drawn as a day on its own calendar, and who builds
+ * it. Every claim on it is true of the code in this repository; the status
+ * comes from lib/site/progress.ts.
  */
 export default function HomePage() {
   return (
@@ -88,79 +104,59 @@ export default function HomePage() {
           >
             Sign in
           </Link>
-          <Link
-            href="/auth/signup"
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          >
-            Get started
-          </Link>
+          <MainAction size="sm" />
           <ThemeSwitch />
         </nav>
       </header>
 
       <section
         aria-labelledby="home-title"
-        className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-14 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-16 lg:pb-28"
+        className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-14 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:pt-14 lg:pb-28"
       >
-        <div className="max-w-xl">
+        <div>
           <h1
             id="home-title"
-            className="text-ink-strong text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-[3.5rem] lg:text-[4rem]"
+            className="font-display text-ink-strong text-[2.875rem] leading-[1.04] tracking-[-0.01em] text-balance sm:text-[4rem] xl:text-[4.25rem]"
           >
             A client books. It lands in your stylist’s column.
           </h1>
-          <p className="text-ink-soft mt-7 max-w-[36rem] text-lg leading-8">
+          <p className="text-ink-soft mt-7 max-w-[34rem] text-lg leading-8">
             Lumina is booking, calendar and front-desk software for salons and
-            barbershops. Clients book on your salon’s own page, from the times
-            that are really free. The visit appears under the stylist they
-            chose, and the desk checks them in when they walk through the door.
+            barbershops. It’s open source, so a salon can own it instead of
+            renting it.
           </p>
-          <p className="text-ink-soft mt-4 max-w-[36rem] leading-7">
-            It’s open source, free to run yourself under the AGPL, and still in
-            pre-release.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link
-              href="/auth/signup"
-              className={buttonVariants({ size: 'lg' })}
-            >
-              Get started
-            </Link>
-            <a
-              href={SOURCE}
-              className={buttonVariants({ variant: 'outline', size: 'lg' })}
-            >
-              Read the source
+          <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <MainAction size="lg" />
+            <a href="#where-it-stands" className={textLink}>
+              See what works today
             </a>
           </div>
+          <p className="text-ink-muted mt-6 text-sm leading-6">
+            In pre-release: not ready for a salon’s real clients yet.
+          </p>
         </div>
         <TicketPreview presets={PRESETS} />
       </section>
 
       <section aria-labelledby="at-the-salon" className="border-line border-t">
-        <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-28">
-          <div className="lg:col-start-2">
-            <h2
-              id="at-the-salon"
-              className="text-ink-strong text-3xl leading-tight font-semibold tracking-[-0.02em] text-balance"
-            >
+        <div className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-28">
+          <div>
+            <h2 id="at-the-salon" className={title}>
               The same booking, at the salon
             </h2>
             <p className="text-ink-soft mt-4 max-w-[34rem] leading-7">
-              Ana’s balayage is on Mika’s column at 2 PM, and she has just been
+              Ana’s balayage is in Mika’s column at 2 PM, and she has just been
               checked in. The gold line is now.
             </p>
+            <div className="mt-8">
+              <DayPreview />
+            </div>
           </div>
-          {/* Beside the list on wide screens, and held in view while it
-              scrolls; between the introduction and the list on a phone. */}
-          <div className="lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
-            <DayPreview />
-          </div>
-          <dl className="space-y-6 lg:col-start-2">
+          <dl className="space-y-8">
             {AT_THE_SALON.map(({ term, detail }) => (
               <div key={term}>
                 <dt className="text-ink-strong font-semibold">{term}</dt>
-                <dd className="text-ink-soft mt-1 max-w-[34rem] leading-7">
+                <dd className="text-ink-soft mt-1.5 max-w-[34rem] leading-7">
                   {detail}
                 </dd>
               </div>
@@ -174,52 +170,61 @@ export default function HomePage() {
         className="border-line border-t"
       >
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
-          <h2
-            id="where-it-stands"
-            className="text-ink-strong text-3xl leading-tight font-semibold tracking-[-0.02em]"
-          >
-            Where it stands
+          <h2 id="where-it-stands" className={title}>
+            What works, and what’s next
           </h2>
           <p className="text-ink-soft mt-4 max-w-[40rem] leading-7">
-            Lumina is in pre-release and not ready for a salon’s real clients
-            yet. It is ready to read, to run on your own machine, and to
-            contribute to.{' '}
-            <a
-              href={PLAN}
-              className="text-ink-strong underline underline-offset-4"
-            >
-              The plan
+            Lumina’s own day, on its own calendar. Above the gold line is done
+            and running; below it is what’s left, each linked to where the work
+            is tracked.{' '}
+            <a href={siteLinks.plan} className={textLink}>
+              The full plan
             </a>{' '}
-            says what’s being built next, and why.
+            is public too.
           </p>
-          <div className="mt-10 grid gap-10 sm:grid-cols-2">
+          <div className="mt-10">
+            <ProgressSheet />
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="ways-to-run" className="border-line border-t">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+          <h2 id="ways-to-run" className={title}>
+            Run it yourself, or have us run it
+          </h2>
+          <div className="mt-10 grid gap-x-16 gap-y-10 md:grid-cols-2">
             <div>
-              <h3 className="text-ink-strong font-semibold">Working now</h3>
-              <ul className="mt-3 space-y-2">
-                {WORKING.map(item => (
-                  <li key={item} className="text-ink-soft flex gap-3 leading-7">
-                    <span
-                      aria-hidden="true"
-                      className="bg-ink-success mt-3 size-1.5 shrink-0 rounded-full"
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <h3 className="text-ink-strong font-semibold">On your own</h3>
+              <p className="text-ink-soft mt-1.5 max-w-[34rem] leading-7">
+                Free, under the AGPL. Your bookings and client list sit in a
+                database you control, and nobody can raise the price or switch
+                it off. Today that suits someone comfortable with a server; the{' '}
+                <a href={siteLinks.quickStart} className={textLink}>
+                  quick start
+                </a>{' '}
+                gets it going on your own machine.
+              </p>
             </div>
             <div>
-              <h3 className="text-ink-strong font-semibold">Not yet</h3>
-              <ul className="mt-3 space-y-2">
-                {NOT_YET.map(item => (
-                  <li key={item} className="text-ink-soft flex gap-3 leading-7">
-                    <span
-                      aria-hidden="true"
-                      className="border-ink-muted mt-2.5 size-2 shrink-0 rounded-full border"
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <h3 className="text-ink-strong font-semibold">
+                With Effuse Labs
+              </h3>
+              <p className="text-ink-soft mt-1.5 max-w-[34rem] leading-7">
+                <a href={siteLinks.effuseLabs} className={textLink}>
+                  Effuse Labs
+                </a>
+                , in Winnipeg, builds Lumina and{' '}
+                <a href={siteLinks.hosting} className={textLink}>
+                  hosts open-source software for small businesses
+                </a>
+                . Paid hosting and support for Lumina is planned, not offered
+                yet.{' '}
+                <a href={siteLinks.earlyAccess} className={textLink}>
+                  Tell us about your salon
+                </a>{' '}
+                and we’ll write when early access opens.
+              </p>
             </div>
           </div>
         </div>
@@ -231,32 +236,27 @@ export default function HomePage() {
             <FirstLight size={18} />
             <span>
               Lumina, by{' '}
-              <a
-                href="https://effuse.io"
-                className="text-ink-strong underline underline-offset-4"
-              >
+              <a href={siteLinks.effuseLabs} className={textLink}>
                 Effuse Labs
               </a>
               . Licensed under the AGPL.
             </span>
           </p>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            <li>
-              <a
-                href={SOURCE}
-                className="hover:text-ink-strong underline-offset-4 hover:underline"
-              >
-                Source
-              </a>
-            </li>
-            <li>
-              <Link
-                href="/design-system"
-                className="hover:text-ink-strong underline-offset-4 hover:underline"
-              >
-                Design system
-              </Link>
-            </li>
+            {[
+              { name: 'Source', href: siteLinks.source },
+              { name: 'The plan', href: siteLinks.plan },
+              { name: 'Contact', href: siteLinks.earlyAccess },
+            ].map(({ name, href }) => (
+              <li key={name}>
+                <a
+                  href={href}
+                  className="hover:text-ink-strong underline-offset-4 hover:underline"
+                >
+                  {name}
+                </a>
+              </li>
+            ))}
             <li>
               <Link
                 href="/auth/signin"
