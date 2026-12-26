@@ -79,7 +79,12 @@ and its booking page was a 404, because only the seed ever enabled public
 booking. Separately, queued emails (reminders, and bookings made through
 `AppointmentService`) are never sent, because no worker runs
 ([#195](https://github.com/effuselabs/lumina/issues/195)). A salon with more
-than one stylist still depends on invitations, whose email is not sent yet.
+than one stylist depends on invitations, which turned out to be broken end to
+end ([#247](https://github.com/effuselabs/lumina/issues/247)): no email was
+sent, joining failed for everyone on a missing first name hidden by an
+`as any`, and any staff member could read a pending invitation's token.
+`e2e/staff-invitation.spec.ts` now proves it from the invitation to the
+stylist's first sign-in.
 
 ## Phases
 
@@ -620,8 +625,10 @@ is invited, each item its own issue under it:
   sending domain ([#120](https://github.com/effuselabs/lumina/issues/120))
 - Password reset ([#166](https://github.com/effuselabs/lumina/issues/166))
 - Stylists' invitations emailed
-  ([#247](https://github.com/effuselabs/lumina/issues/247)), and client emails
-  that say only what the salon set
+  ([#247](https://github.com/effuselabs/lumina/issues/247): built, and the
+  owner is given the link to pass on until
+  [#120](https://github.com/effuselabs/lumina/issues/120) turns email on), and
+  client emails that say only what the salon set
   ([#249](https://github.com/effuselabs/lumina/issues/249))
 - Error reporting live, caught 500s included
   ([#100](https://github.com/effuselabs/lumina/issues/100): the code is done

@@ -37,7 +37,7 @@ export default async function StaffPage(props: {
 
   const managing = role === 'OWNER' || role === 'MANAGER';
   const private_ = managing && !device.shared;
-  const roster = await staffRoster(business.id, place.currency);
+  const roster = await staffRoster(business.id, place);
   const today = new Date()
     .toLocaleDateString('en-US', { timeZone: place.timezone, weekday: 'short' })
     .slice(0, 3);

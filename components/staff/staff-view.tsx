@@ -4,6 +4,8 @@ import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
 import { MirrorDrawing } from '@/components/illustrations/hairline';
 import { DAY_LABELS, WEEK_ORDER } from '@/components/schedule/week-rows';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/toast';
+import type { InvitationSent } from '@/lib/services/staff-invitations';
 import type { RosterInvitation } from '@/lib/services/staff-roster';
 import type { PayTerms } from '@/lib/staff/pay-terms';
 import type { EditableDay } from '@/lib/staff/week-summary';
@@ -11,6 +13,8 @@ import { cn } from '@/lib/utils';
 import { ChevronRight, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { InvitationLinkDialog } from './invitation-link-dialog';
+import { PendingInvitations } from './pending-invitations';
 
 /** Loaded when first wanted: the sheet, and the older forms it still uses. */
 const StylistSheet = lazy(() => import('./stylist-sheet'));
@@ -99,8 +103,19 @@ export function StaffView({
   const [openId, setOpenId] = useState<string | null>(null);
   const [sheetWanted, setSheetWanted] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [unsent, setUnsent] = useState<InvitationSent | null>(null);
   const [editing, setEditing] = useState<StaffRow | null>(null);
   const open = stylists.find(stylist => stylist.id === openId) ?? null;
+
+  /** Say what happened to an invitation, and hand over the link if it's theirs to send. */
+  const invited = (sent: InvitationSent) => {
+    if (sent.delivery === 'emailed') {
+      toast.success(`Invitation sent to ${sent.email}`);
+    } else {
+      setUnsent(sent);
+    }
+    router.refresh();
+  };
 
   const openStylist = (id: string) => {
     setSheetWanted(true);
@@ -142,7 +157,7 @@ export function StaffView({
             </p>
             <p className="text-ink-soft mt-1 max-w-sm text-sm">
               {managing
-                ? 'Invite your first stylist. They’ll get an email to set up their account, then you can set their hours.'
+                ? 'Invite your first stylist. They set up their own account from the invitation, then you can set their hours.'
                 : 'Stylists appear here once the owner invites them.'}
             </p>
           </div>
@@ -238,35 +253,11 @@ export function StaffView({
           </section>
         )}
 
-        {invitations.length > 0 && (
-          <section aria-labelledby="invited" className="mt-12">
-            <h2
-              id="invited"
-              className="text-ink-strong mb-3 text-lg font-semibold"
-            >
-              Invited
-            </h2>
-            <ul className="border-line divide-line divide-y border-y">
-              {invitations.map(invitation => (
-                <li
-                  key={invitation.id}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"
-                >
-                  <span className="text-ink-strong break-all">
-                    {invitation.email}
-                  </span>
-                  <span className="text-ink-soft text-sm">
-                    Waiting for them to join, until{' '}
-                    {new Date(invitation.expiresAt).toLocaleDateString(
-                      'en-US',
-                      { month: 'long', day: 'numeric' }
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <PendingInvitations
+          businessId={businessId}
+          invitations={invitations}
+          onSent={invited}
+        />
       </div>
 
       {sheetWanted && (
@@ -288,12 +279,16 @@ export function StaffView({
             businessId={businessId}
             open={inviting}
             onOpenChange={setInviting}
-            onSuccess={() => {
-              setInviting(false);
-              router.refresh();
-            }}
+            onInvited={invited}
           />
         </Suspense>
+      )}
+      {unsent && (
+        <InvitationLinkDialog
+          salonName={businessName}
+          invitation={unsent}
+          onClose={() => setUnsent(null)}
+        />
       )}
       {editing?.details && (
         <Suspense fallback={null}>

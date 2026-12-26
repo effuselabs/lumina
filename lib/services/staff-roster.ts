@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import type { WeeklyHours } from '@/lib/services/business-hours';
 import { staffWeek } from '@/lib/services/staff-hours';
+import { invitationUntil } from '@/lib/staff/invitation-date';
 import { type PayTerms, payTerms } from '@/lib/staff/pay-terms';
 
 /**
@@ -32,8 +33,10 @@ interface RosterStylist {
 export interface RosterInvitation {
   id: string;
   email: string;
-  role: string;
-  expiresAt: string;
+  /** Whether its email has gone out. If not, the link is still to be sent. */
+  emailed: boolean;
+  /** The last day it works, in the salon's time: "January 2". */
+  until: string;
 }
 
 export interface StaffRoster {
@@ -46,7 +49,7 @@ const amount = (value: { toNumber(): number } | null) =>
 
 export async function staffRoster(
   businessId: string,
-  currency: string,
+  { currency, timezone }: { currency: string; timezone: string },
   now: Date = new Date()
 ): Promise<StaffRoster> {
   const [staff, members, invitations] = await Promise.all([
@@ -80,7 +83,8 @@ export async function staffRoster(
     prisma.staffInvitation.findMany({
       where: { businessId, status: 'PENDING', expiresAt: { gt: now } },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, email: true, role: true, expiresAt: true },
+      // Never the token: whoever holds it can join the salon (#247).
+      select: { id: true, email: true, emailedAt: true, expiresAt: true },
     }),
   ]);
 
@@ -120,8 +124,10 @@ export async function staffRoster(
       };
     }),
     invitations: invitations.map(invitation => ({
-      ...invitation,
-      expiresAt: invitation.expiresAt.toISOString(),
+      id: invitation.id,
+      email: invitation.email,
+      emailed: invitation.emailedAt !== null,
+      until: invitationUntil(invitation.expiresAt, timezone),
     })),
   };
 }

@@ -57,6 +57,11 @@ export const works: ProgressItem[] = [
       'Last names and sales are hidden, and a phone number shows only when tapped.',
   },
   {
+    lane: 'desk',
+    title: 'Inviting your stylists',
+    detail: 'Each joins with their own account, from a link the salon sends.',
+  },
+  {
     lane: 'owner',
     title: 'A page for today',
     detail: 'The whole salon for the owner; their own clients for a stylist.',
@@ -69,12 +74,6 @@ export const works: ProgressItem[] = [
 ];
 
 export const beforeLaunch: ProgressItem[] = [
-  {
-    lane: 'desk',
-    title: 'Inviting your stylists',
-    detail: 'The invitation is saved, but its email isn’t sent yet.',
-    issue: 247,
-  },
   {
     lane: 'clients',
     title: 'Confirmation emails',

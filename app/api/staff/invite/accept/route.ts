@@ -1,56 +1,30 @@
-import { acceptStaffInvitation } from '@/lib/auth';
+import {
+  invalidInvitation,
+  invitationFailure,
+} from '@/lib/services/invitation-response';
+import { acceptInvitation } from '@/lib/services/staff-invitations';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-const acceptInviteSchema = z.object({
-  token: z.string().min(1, 'Token is required'),
-  name: z.string().min(1, 'Name is required').max(100),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+const schema = z.object({
+  token: z.string().min(1).max(200),
+  // Left out by someone joining with the account they already have.
+  name: z.string().trim().min(1).max(100).optional(),
+  // How long a new one has to be is checked once we know it is new.
+  password: z.string().min(1).max(200),
 });
 
+/** POST /api/staff/invite/accept — join the salon that sent the invitation. */
 export async function POST(request: NextRequest) {
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return invalidInvitation('Enter your name and a password.');
+  }
+  const { token, ...person } = parsed.data;
   try {
-    const body = await request.json();
-    const validation = acceptInviteSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const { token, name, password } = validation.data;
-
-    const result = await acceptStaffInvitation(token, { name, password });
-
-    return NextResponse.json(
-      {
-        message: 'Invitation accepted successfully',
-        user: {
-          id: result.user.id,
-          name: result.user.name,
-          email: result.user.email,
-        },
-        business: result.business,
-      },
-      { status: 201 }
-    );
+    await acceptInvitation(token, person);
+    return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {
-    console.error('Error accepting invitation:', error);
-
-    const message =
-      error instanceof Error ? error.message : 'Failed to accept invitation';
-    let status = 500;
-
-    if (
-      message.includes('Invalid') ||
-      message.includes('expired') ||
-      message.includes('used')
-    ) {
-      status = 400;
-    }
-
-    return NextResponse.json({ error: message }, { status });
+    return invitationFailure(error);
   }
 }

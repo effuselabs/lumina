@@ -634,6 +634,7 @@ model StaffInvitation {
   // Status tracking
   status     InvitationStatus @default(PENDING)
   acceptedAt DateTime?
+  emailedAt  DateTime? // When its email last went out; null if it never has
 
   // Timestamps
   createdAt DateTime @default(now())

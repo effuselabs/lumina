@@ -6,6 +6,7 @@ import {
   staffAvailabilityForOpenHours,
   weeklyHoursSchema,
 } from '@/lib/services/business-hours';
+import { splitName } from '@/lib/staff/split-name';
 import { defaultOperatingHours } from '@/lib/validations/business';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -60,12 +61,6 @@ function isTimeZone(timeZone: string): boolean {
   } catch {
     return false;
   }
-}
-
-/** "Sarah Jane Doe" → Sarah / Jane Doe. A single word is a first name. */
-function splitName(name: string): { firstName: string; lastName: string } {
-  const [firstName, ...rest] = name.trim().split(/\s+/);
-  return { firstName: firstName || name, lastName: rest.join(' ') };
 }
 
 // POST /api/business - Create a new business

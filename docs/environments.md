@@ -359,6 +359,10 @@ person typed is kept on the appointment (`clientName`, `clientEmail`,
 
 The staff-invite routes must be reachable without a session: a new staff member
 has no account until they accept, so requiring one would deadlock the flow.
+Whoever holds an invitation's token can join that salon, so it is kept out of
+every log: the link carries it after a `#`, which browsers don't send, and both
+routes take it in a POST body. When no email can be sent, the owner or manager
+who invited them is shown the link to pass on.
 
 ## Platform administrators
 
