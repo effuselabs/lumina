@@ -36,7 +36,7 @@ built the same way. An issue without a milestone is parked, and carries the
 | End to end            | 19 tests, Chromium and Mobile Safari, green in CI                                                                                                         |
 | Screenshots           | Home, sign-in, sign-up, booking, dashboard, design system; both themes; desktop, tablet and phone width                                                   |
 | Staging               | `staging.uselumina.app`, auto-deploys on green `main`, healthy                                                                                            |
-| Production advisories | 0 high or critical; 3 moderate (`qs`, `glob`, `minimatch`), waiting for Phase 8                                                                           |
+| Production advisories | 0 high or critical on 2026-12-26 ([#246](https://github.com/effuselabs/lumina/issues/246)); moderate ones wait for Phase 8                                |
 | Unused code (`knip`)  | None; CI fails on any ([#152](https://github.com/effuselabs/lumina/issues/152))                                                                           |
 | Size budgets          | `/book` 152.2 of 153 KB first-load JS, dashboard 141.8 of 142, CSS 27.8 of 28 KB; CI fails over ([#152](https://github.com/effuselabs/lumina/issues/152)) |
 
@@ -474,9 +474,11 @@ docs/environments.md). The seed used to give demo stylists and clients real
 mail-provider addresses (keith.white@hotmail.com and the like), and staging
 still holds them; once email sends, a booking or a moved appointment there
 would email those strangers. The seed now uses only reserved domains, and the
-booking spec fails if any other appears. The fixed demo logins use
-`lumina-demo.com`, which is not reserved: if that domain is not ours, they
-should move too.
+booking spec fails if any other appears. Jeremy re-seeded staging on
+2026-12-26. The demo logins were on `lumina-demo.com`, which is not ours, and
+moved to `example.com`
+([#241](https://github.com/effuselabs/lumina/issues/241)); staging picks that
+up from one `npm run db:seed`, which must also happen before email goes live.
 
 None of these touches Phase 6. Decided in October 2026: Tailwind 4 moves to
 stage 1, dropping iPhones stuck on iOS 15 or older (#154), and `/book` follows

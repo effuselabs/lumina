@@ -25,7 +25,7 @@ export function projectIndex(): number {
 export async function seededBusiness() {
   const business = await client().business.findFirst({
     where: { isActive: true },
-    select: { id: true, name: true, slug: true, timezone: true },
+    select: { id: true, name: true, slug: true, timezone: true, email: true },
   });
 
   if (!business) {

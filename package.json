@@ -179,6 +179,7 @@
     "node": ">=22.0.0"
   },
   "overrides": {
+    "domutils": "^4.1.2",
     "next": {
       "postcss": "$postcss"
     }

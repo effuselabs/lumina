@@ -53,7 +53,7 @@ describe('SignInForm', () => {
     const { rerender } = render(<SignInForm />);
 
     fireEvent.change(screen.getByLabelText(/email/i), {
-      target: { value: 'owner@lumina-demo.com' },
+      target: { value: 'owner@example.com' },
     });
     fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: 'demo123' },

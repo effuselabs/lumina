@@ -16,7 +16,8 @@ import {
   projectIndex,
   seededBusiness,
 } from './support/seeded-business';
-import { DEMO_OWNER_EMAIL, signInAsOwner } from './support/sign-in';
+import { DEMO_OWNER_EMAIL } from '../prisma/demo-accounts';
+import { signInAsOwner } from './support/sign-in';
 
 /**
  * THE DEFINITION OF DONE.
@@ -139,8 +140,10 @@ test.describe('booking loop', () => {
 
     // Staging is seeded and the app emails stylists and clients, so a seeded
     // address must never be somebody's real inbox. The factory used to pick
-    // gmail.com and hotmail.com. The fixed demo accounts are the one exception.
-    const reserved = /@(example\.(com|net|org)|lumina-demo\.com)$/i;
+    // gmail.com and hotmail.com, and the demo logins were on a domain that is
+    // not ours (#241). No exceptions: the salon's own address counts too, since
+    // clients are invited to write to it.
+    const reserved = /@example\.(com|net|org)$/i;
     const [users, clients] = await Promise.all([
       prisma.user.findMany({
         where: {
@@ -156,7 +159,7 @@ test.describe('booking loop', () => {
         select: { email: true },
       }),
     ]);
-    const deliverable = [...users, ...clients]
+    const deliverable = [...users, ...clients, business]
       .map(row => row.email ?? '')
       .filter(email => !reserved.test(email))
       // Clients this suite books are on example.test, and may be mid-run.

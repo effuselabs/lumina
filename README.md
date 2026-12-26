@@ -53,11 +53,11 @@ Postgres, `npm run docker:dev` starts it (and Redis) in containers.
 
 Seeded demo accounts, password `demo123`:
 
-| Role  | Email                   |
-| ----- | ----------------------- |
-| Owner | `owner@lumina-demo.com` |
-| Staff | `mike@lumina-demo.com`  |
-| Staff | `emma@lumina-demo.com`  |
+| Role  | Email               |
+| ----- | ------------------- |
+| Owner | `owner@example.com` |
+| Staff | `mike@example.com`  |
+| Staff | `emma@example.com`  |
 
 The seed prints a public booking URL — open it to walk the flow as a client
 would.

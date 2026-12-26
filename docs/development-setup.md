@@ -126,19 +126,19 @@ After seeding the database, you can use these demo accounts to explore the appli
 
 **Business Owner:**
 
-- Email: owner@lumina-demo.com
+- Email: owner@example.com
 - Password: demo123
 - Access: Full business management capabilities
 
 **Senior Hair Stylist:**
 
-- Email: mike@lumina-demo.com
+- Email: mike@example.com
 - Password: demo123
 - Services: Hair cuts, styling, color, eyebrow shaping
 
 **Nail Technician & Colorist:**
 
-- Email: emma@lumina-demo.com
+- Email: emma@example.com
 - Password: demo123
 - Services: Manicures, pedicures, gel nails, hair color, highlights
 

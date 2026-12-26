@@ -61,9 +61,11 @@ const customJestConfig = {
   // outside a module". The seed factories depend on it, and the seed is the
   // thing this project most needs tests around.
   // ESM packages Jest must transform. @auth/core/errors is where next-auth's
-  // CredentialsSignin lives; it has no imports of its own.
+  // CredentialsSignin lives; it has no imports of its own. domutils and what it
+  // imports come with @react-email/render, at the version package.json's
+  // override asks for (#246).
   transformIgnorePatterns: [
-    '/node_modules/(?!(@faker-js/faker|@auth/core/errors))',
+    '/node_modules/(?!(@faker-js/faker|@auth/core/errors|domutils|dom-serializer|domelementtype|domhandler|entities))',
   ],
 
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
