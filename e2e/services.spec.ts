@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { type Page } from '@playwright/test';
 import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
+import { DEMO_EMMA_EMAIL, DEMO_PASSWORD } from '../prisma/demo-accounts';
 import { signInAsOwner } from './support/sign-in';
 import { seededBusiness } from './support/seeded-business';
 
@@ -93,8 +94,8 @@ test('adds a desk-only service, kept off the booking page', async ({
 test('a stylist reads the menu and changes nothing', async ({ page }) => {
   const business = await seededBusiness();
   await page.goto('/auth/signin');
-  await page.locator('#email').fill('emma@lumina-demo.com');
-  await page.locator('#password').fill('demo123');
+  await page.locator('#email').fill(DEMO_EMMA_EMAIL);
+  await page.locator('#password').fill(DEMO_PASSWORD);
   await page.getByRole('button', { name: /^sign in$/i }).click();
   await page.waitForURL(/\/dashboard\/[^/]+/, { timeout: 30_000 });
 

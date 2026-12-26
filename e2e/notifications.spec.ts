@@ -1,6 +1,11 @@
 import { type Page } from '@playwright/test';
 import { expect, newContext, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
+import {
+  DEMO_EMMA_EMAIL,
+  DEMO_MIKE_EMAIL,
+  DEMO_PASSWORD,
+} from '../prisma/demo-accounts';
 import { signInAsOwner } from './support/sign-in';
 import {
   nextOpenDate,
@@ -28,7 +33,7 @@ test.describe.configure({ timeout: 120_000 });
 async function signInAs(page: Page, email: string) {
   await page.goto('/auth/signin');
   await page.locator('#email').fill(email);
-  await page.locator('#password').fill('demo123');
+  await page.locator('#password').fill(DEMO_PASSWORD);
   await page.getByRole('button', { name: /^sign in$/i }).click();
   await page.waitForURL(/\/dashboard\/[^/]+/, { timeout: 30_000 });
 }
@@ -38,9 +43,7 @@ test('a booking with a stylist rings their bell, and opens its day', async ({
   browser,
 }) => {
   const business = await seededBusiness();
-  const email = ['emma@lumina-demo.com', 'mike@lumina-demo.com'][
-    projectIndex() % 2
-  ];
+  const email = [DEMO_EMMA_EMAIL, DEMO_MIKE_EMAIL][projectIndex() % 2];
   const stylist = await prisma.staff.findFirstOrThrow({
     where: { businessId: business.id, user: { email } },
     select: { id: true },

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { type Page } from '@playwright/test';
 import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
+import { DEMO_EMMA_EMAIL, DEMO_PASSWORD } from '../prisma/demo-accounts';
 import { signInAsOwner } from './support/sign-in';
 import { seededBusiness } from './support/seeded-business';
 
@@ -45,7 +46,7 @@ async function openToday(page: Page, slug: string) {
 async function signInAs(page: Page, email: string) {
   await page.goto('/auth/signin');
   await page.locator('#email').fill(email);
-  await page.locator('#password').fill('demo123');
+  await page.locator('#password').fill(DEMO_PASSWORD);
   await page.getByRole('button', { name: /^sign in$/i }).click();
   await page.waitForURL(/\/dashboard\/[^/]+/, { timeout: 30_000 });
 }
@@ -182,7 +183,7 @@ test('a stylist sees My day, and not the salon’s takings', async ({ page }) =>
   });
   expect(showTakingsToStaff, 'off, as every salon starts').toBe(false);
 
-  await signInAs(page, 'emma@lumina-demo.com');
+  await signInAs(page, DEMO_EMMA_EMAIL);
   await openToday(page, business.slug);
   await expect(page.getByText('My day', { exact: true })).toBeVisible();
   const strip = page.locator('[data-figures]');

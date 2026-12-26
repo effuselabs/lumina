@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { type Page } from '@playwright/test';
 import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
+import { DEMO_OWNER_EMAIL, DEMO_PASSWORD } from '../prisma/demo-accounts';
 import {
   nextOpenDate,
   projectIndex,
@@ -29,8 +30,8 @@ test.describe.configure({ timeout: 120_000 });
 
 async function signInShared(page: Page) {
   await page.goto('/auth/signin');
-  await page.locator('#email').fill('owner@lumina-demo.com');
-  await page.locator('#password').fill('demo123');
+  await page.locator('#email').fill(DEMO_OWNER_EMAIL);
+  await page.locator('#password').fill(DEMO_PASSWORD);
   const box = page.getByRole('checkbox', { name: 'This is a shared device' });
   // Before hydration the box doesn't take a click: again until it does.
   await expect(async () => {

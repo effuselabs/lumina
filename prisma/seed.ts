@@ -4,6 +4,15 @@ import { hash } from 'bcryptjs';
 import { DateTime } from 'luxon';
 import { type BookingPresetId, brand } from '../lib/design/tokens';
 import {
+  DEMO_EMMA_EMAIL,
+  DEMO_MIKE_EMAIL,
+  DEMO_OWNER_EMAIL,
+  DEMO_PASSWORD,
+  DEMO_SALON_EMAIL,
+  DEMO_SALON_WEBSITE,
+  moveDemoAccounts,
+} from './demo-accounts';
+import {
   initializeSeedSystem,
   loadSeedConfig,
   verifyDataIntegrity,
@@ -51,7 +60,7 @@ async function linkDemoStylists(
         businessId,
         isActive: true,
         staffAvailability: { some: {} },
-        user: { email: { not: { endsWith: '@lumina-demo.com' } } },
+        userId: { notIn: users.map(({ id }) => id) },
       },
       // By name, which the seeded faker makes the same every run: ids are
       // random, and Emma and Mike landing on different stylists each seed
@@ -82,38 +91,45 @@ async function main() {
   console.log(`  - Service categories: ${config.services.categories.length}`);
   console.log(`  - Service packages: ${config.services.packages.length}`);
 
+  // Before the upserts below, which find the logins by email: a database seeded
+  // before #241 would otherwise get a second set beside the old one.
+  const moved = await moveDemoAccounts(prisma, 'lumina-demo-salon');
+  if (moved.length > 0) {
+    console.log(`✅ Demo logins moved: now ${moved.join(', ')}`);
+  }
+
   // Create demo users
   const ownerUser = await prisma.user.upsert({
-    where: { email: 'owner@lumina-demo.com' },
+    where: { email: DEMO_OWNER_EMAIL },
     update: {},
     create: {
-      email: 'owner@lumina-demo.com',
+      email: DEMO_OWNER_EMAIL,
       name: 'Sarah Johnson',
-      password: await hash('demo123', 12),
+      password: await hash(DEMO_PASSWORD, 12),
       role: 'OWNER',
       emailVerified: new Date(),
     },
   });
 
   const staffUser1 = await prisma.user.upsert({
-    where: { email: 'mike@lumina-demo.com' },
+    where: { email: DEMO_MIKE_EMAIL },
     update: {},
     create: {
-      email: 'mike@lumina-demo.com',
+      email: DEMO_MIKE_EMAIL,
       name: 'Mike Rodriguez',
-      password: await hash('demo123', 12),
+      password: await hash(DEMO_PASSWORD, 12),
       role: 'STAFF',
       emailVerified: new Date(),
     },
   });
 
   const staffUser2 = await prisma.user.upsert({
-    where: { email: 'emma@lumina-demo.com' },
+    where: { email: DEMO_EMMA_EMAIL },
     update: {},
     create: {
-      email: 'emma@lumina-demo.com',
+      email: DEMO_EMMA_EMAIL,
       name: 'Emma Chen',
-      password: await hash('demo123', 12),
+      password: await hash(DEMO_PASSWORD, 12),
       role: 'STAFF',
       emailVerified: new Date(),
     },
@@ -133,9 +149,9 @@ async function main() {
       slug: 'lumina-demo-salon',
       description:
         'A modern full-service salon offering cutting-edge hair, nail, and beauty services.',
-      email: 'hello@lumina-demo.com',
+      email: DEMO_SALON_EMAIL,
       phone: '(555) 123-4567',
-      website: 'https://lumina-demo.com',
+      website: DEMO_SALON_WEBSITE,
       address: '123 Beauty Street',
       city: 'San Francisco',
       state: 'CA',
@@ -715,9 +731,9 @@ async function main() {
     `\n🎉 Enhanced database seed completed successfully in ${duration}ms!`
   );
   console.log('\n📋 Demo Accounts:');
-  console.log('Owner: owner@lumina-demo.com / demo123');
-  console.log('Staff 1: mike@lumina-demo.com / demo123');
-  console.log('Staff 2: emma@lumina-demo.com / demo123');
+  console.log(`Owner: ${DEMO_OWNER_EMAIL} / ${DEMO_PASSWORD}`);
+  console.log(`Staff 1: ${DEMO_MIKE_EMAIL} / ${DEMO_PASSWORD}`);
+  console.log(`Staff 2: ${DEMO_EMMA_EMAIL} / ${DEMO_PASSWORD}`);
 
   // The public booking page is keyed by the business's cuid, not its slug, and
   // nothing in the app links to it — so without this the only way to find the
