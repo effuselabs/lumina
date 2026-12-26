@@ -118,6 +118,7 @@ describe('emailService.sendSalonBookingAlert', () => {
         appointmentDate: 'Tuesday, October 20, 2026',
         appointmentTime: '10:00 AM PDT',
         price: 65,
+        currency: 'GBP',
         viewLink:
           'https://app.test/dashboard/studio-nine/appointments/calendar',
       }
@@ -141,7 +142,7 @@ describe('emailService.sendSalonBookingAlert', () => {
       expect(email.text).toContain('Cut & Style with Mike');
       expect(email.text).toContain('Tuesday, October 20, 2026');
       expect(email.text).toContain('10:00 AM PDT');
-      expect(email.text).toContain('$65.00');
+      expect(email.text).toContain('Price: £65');
     }
     expect(emails.find(e => e.to === 'owner@salon.test')?.text).toContain(
       'Hi Sarah'

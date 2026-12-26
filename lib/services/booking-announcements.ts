@@ -49,6 +49,8 @@ export async function announceBooking(
         appointmentTime: time,
         duration: visit.totalDuration,
         price: visit.totalPrice,
+        currency: business.currency,
+        policies: business.policies,
         businessAddress: business.address,
         businessPhone: business.phone,
         businessEmail: business.email,
@@ -106,6 +108,7 @@ export async function announceBooking(
         appointmentDate: date,
         appointmentTime: time,
         price: visit.totalPrice,
+        currency: business.currency,
         notes: options.notes,
         viewLink: `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/dashboard/${business.slug}/appointments/calendar`,
       });

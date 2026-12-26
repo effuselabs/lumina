@@ -12,259 +12,82 @@ import {
   Text,
 } from '@react-email/components';
 import { base, brand, email } from '@/lib/design/tokens';
+import {
+  type AppointmentEmailData,
+  type AppointmentNotice,
+  appointmentWords,
+} from './appointment-words';
 
-/**
- * Why the client is hearing from us. A confirmation by default; a move carries
- * where the appointment was, so the client can see what changed.
- */
-export type AppointmentNotice =
-  | { kind: 'confirmed' }
-  | {
-      kind: 'moved';
-      previous: { appointmentDate: string; appointmentTime: string };
-    }
-  | { kind: 'cancelled' };
-
-const COPY = {
-  confirmed: {
-    preview: (business: string) =>
-      `Your appointment at ${business} is confirmed`,
-    heading: 'Appointment Confirmed!',
-    subtitle: (business: string) =>
-      `Your booking at ${business} has been successfully scheduled.`,
-    footer: 'This is an automated confirmation email.',
-  },
-  moved: {
-    preview: (business: string) => `Your appointment at ${business} has moved`,
-    heading: 'Appointment Moved',
-    subtitle: (business: string) =>
-      `${business} has moved your appointment to a new time.`,
-    footer: 'This is an automated email about a change to your booking.',
-  },
-  cancelled: {
-    preview: (business: string) =>
-      `Your appointment at ${business} is cancelled`,
-    heading: 'Appointment Cancelled',
-    subtitle: (business: string) =>
-      `Your appointment at ${business} has been cancelled.`,
-    footer: 'This is an automated email about a change to your booking.',
-  },
-} as const;
-
-interface BookingConfirmationEmailProps {
-  customerName: string;
-  businessName: string;
-  serviceName: string;
-  staffName: string;
-  appointmentDate: string;
-  appointmentTime: string;
-  duration: number;
-  price: number;
-  businessAddress?: string;
-  businessPhone?: string;
-  businessEmail?: string;
-  appointmentId: string;
-  notes?: string;
-  notice?: AppointmentNotice;
-}
-
+/** The client's email about one appointment. Its words: appointment-words.ts. */
 export default function BookingConfirmationEmail({
-  customerName,
-  businessName,
-  serviceName,
-  staffName,
-  appointmentDate,
-  appointmentTime,
-  duration,
-  price,
-  businessAddress,
-  businessPhone,
-  businessEmail,
-  appointmentId,
-  notes,
   notice = { kind: 'confirmed' },
-}: BookingConfirmationEmailProps) {
-  const copy = COPY[notice.kind];
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(price);
-  };
-
-  const formatDuration = (minutes: number) => {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-
-    if (hours > 0 && mins > 0) {
-      return `${hours}h ${mins}m`;
-    } else if (hours > 0) {
-      return `${hours}h`;
-    } else {
-      return `${mins}m`;
-    }
-  };
+  ...data
+}: AppointmentEmailData & { notice?: AppointmentNotice }) {
+  const words = appointmentWords(data, notice);
+  const { businessName, businessAddress, businessPhone, businessEmail } = data;
 
   return (
-    <Html>
+    <Html lang="en">
       <Head />
-      <Preview>{copy.preview(businessName)}</Preview>
+      <Preview>{words.preview}</Preview>
       <Body style={main}>
         <Container style={container}>
-          {/* Header */}
           <Section style={header}>
-            <Heading style={h1}>{copy.heading}</Heading>
-            <Text style={subtitle}>{copy.subtitle(businessName)}</Text>
+            <Heading style={h1}>{words.heading}</Heading>
+            <Text style={subtitle}>{words.subtitle}</Text>
           </Section>
 
-          {/* Appointment Details */}
           <Section style={appointmentSection}>
-            <Heading style={h2}>Appointment Details</Heading>
-
-            <Row style={detailRow}>
-              <Column style={labelColumn}>
-                <Text style={label}>Confirmation ID:</Text>
-              </Column>
-              <Column style={valueColumn}>
-                <Text style={value}>{appointmentId}</Text>
-              </Column>
-            </Row>
-
-            <Row style={detailRow}>
-              <Column style={labelColumn}>
-                <Text style={label}>Service:</Text>
-              </Column>
-              <Column style={valueColumn}>
-                <Text style={value}>{serviceName}</Text>
-              </Column>
-            </Row>
-
-            <Row style={detailRow}>
-              <Column style={labelColumn}>
-                <Text style={label}>Staff Member:</Text>
-              </Column>
-              <Column style={valueColumn}>
-                <Text style={value}>{staffName}</Text>
-              </Column>
-            </Row>
-
-            {notice.kind === 'moved' && (
-              <Row style={detailRow}>
+            {words.details.map(({ label, value, struck }) => (
+              <Row key={label} style={detailRow}>
                 <Column style={labelColumn}>
-                  <Text style={label}>Was:</Text>
+                  <Text style={labelStyle}>{label}</Text>
                 </Column>
                 <Column style={valueColumn}>
-                  <Text style={previousValue}>
-                    {notice.previous.appointmentDate},{' '}
-                    {notice.previous.appointmentTime}
+                  <Text style={struck ? previousValue : valueStyle}>
+                    {value}
                   </Text>
                 </Column>
               </Row>
-            )}
-
-            <Row style={detailRow}>
-              <Column style={labelColumn}>
-                <Text style={label}>Date:</Text>
-              </Column>
-              <Column style={valueColumn}>
-                <Text style={value}>{appointmentDate}</Text>
-              </Column>
-            </Row>
-
-            <Row style={detailRow}>
-              <Column style={labelColumn}>
-                <Text style={label}>Time:</Text>
-              </Column>
-              <Column style={valueColumn}>
-                <Text style={value}>{appointmentTime}</Text>
-              </Column>
-            </Row>
-
-            <Row style={detailRow}>
-              <Column style={labelColumn}>
-                <Text style={label}>Duration:</Text>
-              </Column>
-              <Column style={valueColumn}>
-                <Text style={value}>{formatDuration(duration)}</Text>
-              </Column>
-            </Row>
-
-            <Row style={detailRow}>
-              <Column style={labelColumn}>
-                <Text style={label}>Price:</Text>
-              </Column>
-              <Column style={valueColumn}>
-                <Text style={value}>{formatPrice(price)}</Text>
-              </Column>
-            </Row>
-
-            {notes && (
-              <Row style={detailRow}>
-                <Column style={labelColumn}>
-                  <Text style={label}>Notes:</Text>
-                </Column>
-                <Column style={valueColumn}>
-                  <Text style={value}>{notes}</Text>
-                </Column>
-              </Row>
-            )}
+            ))}
           </Section>
 
-          {/* Business Information */}
           <Section style={businessSection}>
-            <Heading style={h2}>Business Information</Heading>
-
-            <Text style={businessNameStyle}>{businessName}</Text>
-
+            <Heading as="h2" style={h2}>
+              {businessName}
+            </Heading>
             {businessAddress && (
               <Text style={businessDetail}>{businessAddress}</Text>
             )}
-
             {businessPhone && (
               <Text style={businessDetail}>
-                Phone:{' '}
                 <Link href={`tel:${businessPhone}`}>{businessPhone}</Link>
               </Text>
             )}
-
             {businessEmail && (
               <Text style={businessDetail}>
-                Email:{' '}
                 <Link href={`mailto:${businessEmail}`}>{businessEmail}</Link>
               </Text>
             )}
           </Section>
 
-          {/* Important Information */}
-          {notice.kind !== 'cancelled' && (
-            <Section style={importantSection}>
-              <Heading style={h2}>Important Information</Heading>
-
-              <Text style={importantText}>
-                • Please arrive 5-10 minutes early for your appointment
-              </Text>
-              <Text style={importantText}>
-                • If you need to reschedule or cancel, please contact us as soon
-                as possible
-              </Text>
-              <Text style={importantText}>
-                • Bring a valid ID and any relevant medical information if
-                applicable
-              </Text>
+          {words.policies.length > 0 && (
+            <Section style={policiesSection}>
+              <Heading as="h2" style={h2}>
+                Good to know
+              </Heading>
+              {words.policies.map(({ title, text }) => (
+                <Section key={title}>
+                  <Text style={policyTitle}>{title}</Text>
+                  <Text style={policyText}>{text}</Text>
+                </Section>
+              ))}
             </Section>
           )}
 
-          {/* Footer */}
           <Section style={footer}>
-            <Text style={footerText}>
-              {notice.kind === 'cancelled'
-                ? `To book again, contact ${businessName} or visit their booking page.`
-                : `Thank you for choosing ${businessName}! We look forward to seeing you.`}
-            </Text>
-            <Text style={footerText}>
-              {copy.footer} Please do not reply to this email.
-            </Text>
+            <Text style={nextText}>{words.next}</Text>
+            <Text style={footerText}>{words.footer}</Text>
           </Section>
         </Container>
       </Body>
@@ -316,7 +139,7 @@ const businessSection = {
   borderBottom: `1px solid ${email.divider}`,
 };
 
-const importantSection = {
+const policiesSection = {
   padding: '24px',
   borderBottom: `1px solid ${email.divider}`,
 };
@@ -347,14 +170,14 @@ const valueColumn = {
   verticalAlign: 'top' as const,
 };
 
-const label = {
+const labelStyle = {
   color: email.textMuted,
   fontSize: '14px',
   fontWeight: '500',
   margin: '0',
 };
 
-const value = {
+const valueStyle = {
   color: email.text,
   fontSize: '14px',
   fontWeight: '600',
@@ -362,17 +185,10 @@ const value = {
 };
 
 const previousValue = {
-  ...value,
+  ...valueStyle,
   color: email.textMuted,
   fontWeight: '500',
   textDecoration: 'line-through',
-};
-
-const businessNameStyle = {
-  color: email.text,
-  fontSize: '18px',
-  fontWeight: 'bold',
-  margin: '0 0 8px',
 };
 
 const businessDetail = {
@@ -381,10 +197,25 @@ const businessDetail = {
   margin: '0 0 4px',
 };
 
-const importantText = {
+const policyTitle = {
   color: email.text,
   fontSize: '14px',
-  margin: '0 0 8px',
+  fontWeight: '600',
+  margin: '0 0 4px',
+};
+
+const policyText = {
+  color: email.text,
+  fontSize: '14px',
+  margin: '0 0 12px',
+  // An owner's line breaks are part of what they wrote.
+  whiteSpace: 'pre-line' as const,
+};
+
+const nextText = {
+  color: email.text,
+  fontSize: '14px',
+  margin: '0 0 12px',
 };
 
 const footerText = {

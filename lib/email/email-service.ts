@@ -1,9 +1,14 @@
 import { randomUUID } from 'crypto';
 import { render } from '@react-email/render';
+import { formatMoney } from '@/lib/booking/booking-format';
 import { createEmailProvider } from './provider';
-import BookingConfirmationEmail, {
+import {
+  type AppointmentEmailData,
   type AppointmentNotice,
-} from './templates/booking-confirmation-email';
+  appointmentText,
+  appointmentWords,
+} from './templates/appointment-words';
+import BookingConfirmationEmail from './templates/booking-confirmation-email';
 import type { SalonRecipient } from './salon-recipients';
 import { templateEngine } from './template-engine';
 import type { EmailMessage, EmailProvider, EmailTemplateType } from './types';
@@ -32,33 +37,15 @@ interface PreviousTime {
   appointmentTime: string;
 }
 
-const SUBJECT: Record<AppointmentNotice['kind'], string> = {
-  confirmed: 'Appointment Confirmed',
-  moved: 'Appointment Moved',
-  cancelled: 'Appointment Cancelled',
-};
-
 const TEMPLATE: Record<AppointmentNotice['kind'], EmailTemplateType> = {
   confirmed: 'booking_confirmation',
   moved: 'modification_notification',
   cancelled: 'cancellation_notification',
 };
 
-interface BookingEmailData {
+interface BookingEmailData extends AppointmentEmailData {
   customerName: string;
   customerEmail: string;
-  businessName: string;
-  serviceName: string;
-  staffName: string;
-  appointmentDate: string;
-  appointmentTime: string;
-  duration: number;
-  price: number;
-  businessAddress?: string;
-  businessPhone?: string;
-  businessEmail?: string;
-  appointmentId: string;
-  notes?: string;
   /** Optional, for provider-side attribution. */
   businessId?: string;
 }
@@ -78,6 +65,8 @@ interface SalonBookingAlertData {
   appointmentDate: string;
   appointmentTime: string;
   price: number;
+  /** The salon's currency, an ISO 4217 code. */
+  currency: string;
   notes?: string;
   /** Where the salon sees the booking. */
   viewLink: string;
@@ -134,7 +123,7 @@ class EmailService {
           clientEmail: data.clientEmail,
           clientPhone: data.clientPhone,
           serviceName: `${data.serviceName} with ${data.staffName}`,
-          servicePrice: this.formatPrice(data.price),
+          servicePrice: formatMoney(data.price, data.currency),
           appointmentDate: data.appointmentDate,
           appointmentTime: data.appointmentTime,
           specialRequests: data.notes,
@@ -201,14 +190,14 @@ class EmailService {
   ): Promise<SendBookingConfirmationResult> {
     try {
       const html = await render(BookingConfirmationEmail({ ...data, notice }));
-      const text = this.renderPlainText(data, notice);
+      const text = appointmentText(data, notice);
 
       const message: EmailMessage = {
         id: randomUUID(),
         businessId: data.businessId ?? '',
         to: data.customerEmail,
         from: process.env.EMAIL_FROM || 'noreply@mail.uselumina.app',
-        subject: `${SUBJECT[notice.kind]} - ${data.businessName}`,
+        subject: appointmentWords(data, notice).subject,
         html,
         text,
         templateType: TEMPLATE[notice.kind],
@@ -239,71 +228,6 @@ class EmailService {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error',
       };
-    }
-  }
-
-  private renderPlainText(
-    data: BookingEmailData,
-    notice: AppointmentNotice
-  ): string {
-    const opening = {
-      confirmed: `Appointment Confirmed!\n\nYour booking at ${data.businessName} has been successfully scheduled.`,
-      moved: `Appointment Moved\n\n${data.businessName} has moved your appointment to a new time.`,
-      cancelled: `Appointment Cancelled\n\nYour appointment at ${data.businessName} has been cancelled.`,
-    }[notice.kind];
-    const was =
-      notice.kind === 'moved'
-        ? `- Was: ${notice.previous.appointmentDate}, ${notice.previous.appointmentTime}\n`
-        : '';
-    const closing =
-      notice.kind === 'cancelled'
-        ? `To book again, contact ${data.businessName} or visit their booking page.`
-        : `Important Information:
-• Please arrive 5-10 minutes early for your appointment
-• If you need to reschedule or cancel, please contact us as soon as possible
-• Bring a valid ID and any relevant medical information if applicable
-
-Thank you for choosing ${data.businessName}! We look forward to seeing you.`;
-    return `
-${opening}
-
-Appointment Details:
-- Confirmation ID: ${data.appointmentId}
-- Service: ${data.serviceName}
-- Staff Member: ${data.staffName}
-${was}- Date: ${data.appointmentDate}
-- Time: ${data.appointmentTime}
-- Duration: ${this.formatDuration(data.duration)}
-- Price: ${this.formatPrice(data.price)}
-${data.notes ? `- Notes: ${data.notes}` : ''}
-
-Business Information:
-${data.businessName}
-${data.businessAddress || ''}
-${data.businessPhone ? `Phone: ${data.businessPhone}` : ''}
-${data.businessEmail ? `Email: ${data.businessEmail}` : ''}
-
-${closing}
-      `.trim();
-  }
-
-  private formatPrice(price: number): string {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(price);
-  }
-
-  private formatDuration(minutes: number): string {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-
-    if (hours > 0 && mins > 0) {
-      return `${hours}h ${mins}m`;
-    } else if (hours > 0) {
-      return `${hours}h`;
-    } else {
-      return `${mins}m`;
     }
   }
 

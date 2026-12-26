@@ -43,6 +43,10 @@ const CLIENT_EMAIL_INCLUDE = {
       phone: true,
       address: true,
       timezone: true,
+      currency: true,
+      cancellationPolicy: true,
+      noShowPolicy: true,
+      preparationInstructions: true,
     },
   },
 } satisfies Prisma.AppointmentInclude;
@@ -70,6 +74,8 @@ function clientEmail(appointment: AppointmentForEmail) {
       (total, service) => total + Number(service.price),
       0
     ),
+    currency: business.currency,
+    policies: business,
     businessAddress: business.address || undefined,
     businessPhone: business.phone || undefined,
     businessEmail: business.email || undefined,

@@ -486,7 +486,7 @@ export function OnboardingFlow({ salonName }: { salonName: string }) {
                 <Field
                   id="salon-cancellationPolicy"
                   label="Cancellation policy"
-                  hint="Shown on your booking page. Optional."
+                  hint="On your booking page and in clients’ emails. Optional."
                   error={errors.cancellationPolicy}
                 >
                   <Textarea

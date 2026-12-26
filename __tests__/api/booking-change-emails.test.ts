@@ -72,6 +72,10 @@ const row = (times: { startTime: Date; endTime: Date }, status: string) => ({
     phone: null,
     address: null,
     timezone: 'America/Los_Angeles',
+    currency: 'CAD',
+    cancellationPolicy: 'A day, please.',
+    noShowPolicy: null,
+    preparationInstructions: null,
   },
 });
 
@@ -117,6 +121,10 @@ describe('/api/booking/[id] change emails', () => {
     expect(emailService.sendAppointmentMoved).toHaveBeenCalledWith(
       expect.objectContaining({
         customerEmail: 'ada@example.com',
+        currency: 'CAD',
+        policies: expect.objectContaining({
+          cancellationPolicy: 'A day, please.',
+        }),
         appointmentDate: 'Wednesday, October 21, 2026',
         appointmentTime: '2:00 PM – 3:00 PM PDT',
       }),

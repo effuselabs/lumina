@@ -3,7 +3,9 @@
  * Sent 24 hours and 2 hours before appointments
  */
 
+import type { SalonPolicies } from '@/lib/booking/salon-policies';
 import { base, brand, email } from '@/lib/design/tokens';
+import { policiesHtml, policiesText } from './policies';
 
 export interface AppointmentReminderData {
   clientName: string;
@@ -16,6 +18,7 @@ export interface AppointmentReminderData {
   businessPhone?: string;
   rescheduleLink: string;
   cancellationLink: string;
+  policies?: SalonPolicies;
   reminderType: '24h' | '2h';
   businessLogoUrl?: string;
   primaryColor?: string;
@@ -24,8 +27,7 @@ export interface AppointmentReminderData {
 export const appointmentReminderHtml = (
   data: AppointmentReminderData
 ): string => {
-  const timeframe = data.reminderType === '24h' ? '24 hours' : '2 hours';
-  const urgency = data.reminderType === '2h' ? 'soon' : 'tomorrow';
+  const when = data.reminderType === '24h' ? 'tomorrow' : 'in 2 hours';
 
   return `
 <!DOCTYPE html>
@@ -33,7 +35,7 @@ export const appointmentReminderHtml = (
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Appointment Reminder</title>
+  <title>Your appointment is ${when}</title>
   <style>
     body {
       margin: 0;
@@ -62,15 +64,6 @@ export const appointmentReminderHtml = (
       font-size: 28px;
       font-weight: 600;
       margin: 0;
-    }
-    .reminder-badge {
-      display: inline-block;
-      background-color: rgba(255, 255, 255, 0.2);
-      color: ${base.white};
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 14px;
-      margin-top: 10px;
     }
     .content {
       padding: 40px 30px;
@@ -166,18 +159,17 @@ export const appointmentReminderHtml = (
   <div class="container">
     <div class="header">
       ${data.businessLogoUrl ? `<img src="${data.businessLogoUrl}" alt="${data.businessName}" class="logo">` : ''}
-      <h1 class="header-title">Appointment Reminder</h1>
-      <div class="reminder-badge">Coming up ${urgency}!</div>
+      <h1 class="header-title">Your appointment is ${when}</h1>
     </div>
     
     <div class="content">
       <p class="greeting">Hi ${data.clientName},</p>
       
-      <p>This is a friendly reminder about your upcoming appointment.</p>
+      <p>Here's your appointment at ${data.businessName}.</p>
       
       <div class="reminder-box">
-        <div class="reminder-time">In ${timeframe}</div>
-        <p style="margin: 0; color: ${email.html.bodyMuted};">Don't forget your appointment!</p>
+        <div class="reminder-time">${data.appointmentTime}</div>
+        <p style="margin: 0; color: ${email.html.bodyMuted};">${data.appointmentDate}</p>
       </div>
       
       <div style="margin: 30px 0;">
@@ -194,7 +186,7 @@ export const appointmentReminderHtml = (
           <span class="detail-value">${data.appointmentTime}</span>
         </div>
         <div class="detail-row">
-          <span class="detail-label">Staff Member</span>
+          <span class="detail-label">With</span>
           <span class="detail-value">${data.staffName}</span>
         </div>
       </div>
@@ -209,9 +201,7 @@ export const appointmentReminderHtml = (
         <a href="${data.cancellationLink}" class="button button-secondary">Cancel</a>
       </div>
       
-      <p style="margin-top: 30px; color: ${email.html.bodyMuted}; font-size: 14px;">
-        Please arrive 5-10 minutes early. If you need to cancel, please do so as soon as possible.
-      </p>
+      ${policiesHtml(data.policies)}
     </div>
     
     <div class="footer">
@@ -232,22 +222,21 @@ export const appointmentReminderHtml = (
 export const appointmentReminderText = (
   data: AppointmentReminderData
 ): string => {
-  const timeframe = data.reminderType === '24h' ? '24 hours' : '2 hours';
-  const urgency = data.reminderType === '2h' ? 'soon' : 'tomorrow';
+  const when = data.reminderType === '24h' ? 'tomorrow' : 'in 2 hours';
 
   return `
-Appointment Reminder - Coming up ${urgency}!
+Your appointment is ${when}
 
 Hi ${data.clientName},
 
-This is a friendly reminder about your upcoming appointment in ${timeframe}.
+Here's your appointment at ${data.businessName}.
 
 APPOINTMENT DETAILS
 -------------------
 Service: ${data.serviceName}
 Date: ${data.appointmentDate}
 Time: ${data.appointmentTime}
-Staff Member: ${data.staffName}
+With: ${data.staffName}
 
 LOCATION
 --------
@@ -255,12 +244,12 @@ ${data.businessName}
 ${data.businessAddress}
 ${data.businessPhone ? `Phone: ${data.businessPhone}` : ''}
 
-NEED TO MAKE CHANGES?
----------------------
+CHANGE OR CANCEL
+----------------
 Reschedule: ${data.rescheduleLink}
 Cancel: ${data.cancellationLink}
 
-Please arrive 5-10 minutes early. If you need to cancel, please do so as soon as possible.
+${policiesText(data.policies)}
 
 ---
 This email was sent by ${data.businessName}

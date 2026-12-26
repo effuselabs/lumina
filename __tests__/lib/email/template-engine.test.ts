@@ -61,7 +61,7 @@ describe('TemplateEngine', () => {
       expect(result.html).toContain('Jane Smith');
       expect(result.text).toContain('Test Salon');
       expect(result.text).toContain('John Doe');
-      expect(result.subject).toContain('Booking Confirmed');
+      expect(result.subject).toContain("You're booked");
       expect(result.subject).toContain('Test Salon');
     });
 
@@ -80,9 +80,9 @@ describe('TemplateEngine', () => {
       expect(result).toBeDefined();
       expect(result.html).toContain('Test Salon');
       expect(result.html).toContain('John Doe');
-      expect(result.text).toContain('reminder');
-      expect(result.subject).toContain('Reminder');
-      expect(result.subject).toContain('Tomorrow');
+      expect(result.text).toContain('Your appointment is tomorrow');
+      expect(result.subject).toContain('Your appointment');
+      expect(result.subject).toContain('tomorrow');
     });
 
     it('should render 2h reminder with correct subject', async () => {
@@ -98,7 +98,7 @@ describe('TemplateEngine', () => {
       );
 
       expect(result).toBeDefined();
-      expect(result.subject).toContain('in 2 Hours');
+      expect(result.subject).toContain('in 2 hours');
     });
 
     it('should render cancellation notification template successfully', async () => {
@@ -117,7 +117,7 @@ describe('TemplateEngine', () => {
       expect(result.html).toContain('Test Salon');
       expect(result.html).toContain('cancelled');
       expect(result.text).toContain('cancelled');
-      expect(result.subject).toContain('Cancelled');
+      expect(result.subject).toContain('cancelled');
     });
 
     it('should throw error for unknown template type', async () => {
@@ -510,7 +510,7 @@ describe('TemplateEngine', () => {
       expect(result).toBeDefined();
       expect(result.html).toContain('Jane Smith');
       expect(result.html).toContain('John Doe');
-      expect(result.subject).toContain('New Booking Alert');
+      expect(result.subject).toContain('New booking');
     });
 
     it('should render staff cancellation alert template', async () => {
@@ -570,7 +570,7 @@ describe('TemplateEngine', () => {
       expect(result.html).toContain('Jane Smith');
       expect(result.html).toContain('5');
       expect(result.html).toContain('350.00');
-      expect(result.subject).toContain('Daily Booking Summary');
+      expect(result.subject).toContain('bookings for');
     });
   });
 });

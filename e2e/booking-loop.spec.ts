@@ -880,9 +880,7 @@ test.describe('booking loop', () => {
       'the email carries the number the client was shown'
     ).toBeVisible();
     expect(confirmation.subject).toContain(business.name);
-    expect(confirmation.text).toContain(
-      `Confirmation ID: ${confirmationNumber}`
-    );
+    expect(confirmation.text).toContain(`Confirmation: ${confirmationNumber}`);
     expect(confirmation.text, 'the client is told salon time').toContain(
       `Time: ${salonClock}`
     );
