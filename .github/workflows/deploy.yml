@@ -38,8 +38,11 @@ jobs:
     name: Deploy to staging
     runs-on: ubuntu-latest
     if: inputs.environment == 'staging'
+    # The name Railway's own deploys report under ("<project> / <environment>"),
+    # so a hand deploy lands in the same list on GitHub rather than a second
+    # environment beside it (#213).
     environment:
-      name: staging
+      name: lumina-staging / staging
       url: https://staging.uselumina.app
 
     steps:
