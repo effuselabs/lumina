@@ -36,7 +36,7 @@ built the same way. An issue without a milestone is parked, and carries the
 | End to end            | 19 tests, Chromium and Mobile Safari, green in CI                                                                                                         |
 | Screenshots           | Home, sign-in, sign-up, booking, dashboard, design system; both themes; desktop, tablet and phone width                                                   |
 | Staging               | `staging.uselumina.app`, auto-deploys on green `main`, healthy                                                                                            |
-| Production advisories | 0 high or critical; 3 moderate (`qs`, `glob`, `minimatch`), waiting for Phase 8                                                                           |
+| Production advisories | 0 high or critical on 2026-12-26 ([#246](https://github.com/effuselabs/lumina/issues/246)); moderate ones wait for Phase 8                                |
 | Unused code (`knip`)  | None; CI fails on any ([#152](https://github.com/effuselabs/lumina/issues/152))                                                                           |
 | Size budgets          | `/book` 152.2 of 153 KB first-load JS, dashboard 141.8 of 142, CSS 27.8 of 28 KB; CI fails over ([#152](https://github.com/effuselabs/lumina/issues/152)) |
 
