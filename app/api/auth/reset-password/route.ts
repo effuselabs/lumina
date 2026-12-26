@@ -46,12 +46,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // TODO: Send email with reset link
-    // For now, we'll just log it (in production, integrate with email service)
-    console.log(`Password reset token for ${email}: ${resetToken}`);
-    console.log(
-      `Reset link: ${process.env.NEXTAUTH_URL}/auth/reset-password?token=${resetToken}`
-    );
+    // Sent to nobody until the reset email exists (#166), and never logged:
+    // whoever reads the token can set this person's password.
 
     return NextResponse.json({
       success: true,
