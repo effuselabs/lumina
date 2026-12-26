@@ -5,7 +5,8 @@ app, in emails, in release notes. How it looks is
 [`visual-language.md`](visual-language.md).
 
 It is written from what already sounds right in the product, from Effuse Labs'
-own site, and from a review by four outside readers of the home page. The
+own site, and from four separate AI reviews of the home page. No salon owner
+has read it yet; the first who does should be asked what sounds wrong. The
 discussion is in [#127](https://github.com/effuselabs/lumina/issues/127).
 `__tests__/copy/voice.test.ts` holds the parts a test can hold.
 

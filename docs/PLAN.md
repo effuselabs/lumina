@@ -115,8 +115,8 @@ were done. The main action is Effuse Labs' contact form ("Ask about early
 access") while sign-up is closed, and Get started once `ALLOW_PUBLIC_SIGNUP`
 opens it. Only `uselumina.app` is indexed.
 
-Jeremy asked for it to be reviewed before it goes live. Four independent
-reviews (UI design, marketing, brand and communications, accessibility and
+Jeremy asked for it to be reviewed before it goes live. Four separate
+AI reviews (UI design, marketing, brand and communications, accessibility and
 front-end) led to a larger calendar picture, a shorter status sheet on phones,
 the questions an owner would ask answered on the page, plainer wording, and a
 page that fits 320px. What they found beyond the page:
