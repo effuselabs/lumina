@@ -4,6 +4,7 @@ import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import sharp from 'sharp';
 import { seededBusiness } from './support/seeded-business';
+import { DEMO_EMMA_EMAIL, DEMO_PASSWORD } from '../prisma/demo-accounts';
 import { signInAsOwner } from './support/sign-in';
 
 /**
@@ -186,8 +187,8 @@ test('the owner shares the takings with stylists, and takes them back', async ({
 
     const stylist = await browser.newPage();
     await stylist.goto('/auth/signin');
-    await stylist.locator('#email').fill('emma@lumina-demo.com');
-    await stylist.locator('#password').fill('demo123');
+    await stylist.locator('#email').fill(DEMO_EMMA_EMAIL);
+    await stylist.locator('#password').fill(DEMO_PASSWORD);
     await stylist.getByRole('button', { name: /^sign in$/i }).click();
     await stylist.waitForURL(/\/dashboard\/[^/]+/, { timeout: 30_000 });
     await expect(

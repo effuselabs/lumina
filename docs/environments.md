@@ -100,11 +100,22 @@ staging from a laptop it will say `localhost`; keep the id and put it after
 
 Demo logins, all with password `demo123`:
 
-| Account                 | Role  |
-| ----------------------- | ----- |
-| `owner@lumina-demo.com` | Owner |
-| `mike@lumina-demo.com`  | Staff |
-| `emma@lumina-demo.com`  | Staff |
+| Account             | Role  |
+| ------------------- | ----- |
+| `owner@example.com` | Owner |
+| `mike@example.com`  | Staff |
+| `emma@example.com`  | Staff |
+
+They are on `example.com` because it is reserved: nothing sent there reaches
+anyone, and Resend refuses it with a 422, so a demo booking logs a failed email
+rather than delivering one. To see real delivery, sign up a salon of your own
+with an address you can read.
+
+A database seeded before
+[#241](https://github.com/effuselabs/lumina/issues/241) has them on
+`lumina-demo.com`. Plain `npm run db:seed` moves them, along with the salon's
+own contact address. It keeps the salon, its bookings and its booking link, and
+is safe to run again.
 
 ### Health contract
 

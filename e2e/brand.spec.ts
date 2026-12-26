@@ -1,4 +1,5 @@
 import { expect, test } from './support/test';
+import { DEMO_OWNER_EMAIL } from '../prisma/demo-accounts';
 import { seededBusiness } from './support/seeded-business';
 
 /*
@@ -113,7 +114,7 @@ test.describe('the sign-in sunrise', () => {
   test('never holds the form back', async ({ page }) => {
     await page.goto('/auth/signin');
     // Typing straight away works: the fade is opacity alone.
-    await page.locator('#email').fill('owner@lumina-demo.com');
-    await expect(page.locator('#email')).toHaveValue('owner@lumina-demo.com');
+    await page.locator('#email').fill(DEMO_OWNER_EMAIL);
+    await expect(page.locator('#email')).toHaveValue(DEMO_OWNER_EMAIL);
   });
 });

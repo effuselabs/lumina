@@ -27,7 +27,7 @@ npm run dev
 
 `npm run docker:dev` starts Postgres and Redis in containers if you would
 rather not install them. The seed prints a public booking URL and creates demo
-accounts — `owner@lumina-demo.com` and two staff logins, all with the password
+accounts — `owner@example.com` and two staff logins, all with the password
 `demo123`.
 
 More detail: [docs/development-setup.md](docs/development-setup.md).
