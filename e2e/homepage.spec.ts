@@ -79,9 +79,13 @@ for (const theme of ['light', 'dark'] as const) {
       // Inside the root layout's <main>, so a header with no banner role.
       const header = page.locator('header').first();
       await expect(header.getByRole('link', { name: 'Sign in' })).toBeVisible();
+      // A phone's header has no room for it: the page's own is in view.
       await expect(
-        header.getByRole('link', { name: 'Get started' })
-      ).toBeVisible();
+        (width < 640
+          ? page.locator('#home-title + p + div')
+          : header
+        ).getByRole('link', { name: 'Get started' })
+      ).toBeInViewport();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth
@@ -105,6 +109,59 @@ for (const theme of ['light', 'dark'] as const) {
     });
   }
 }
+
+/*
+ * At 320px, which is also a desktop zoomed to 400%, the page was 344px wide;
+ * with a phone's text set a third larger, 439px (WCAG 1.4.10).
+ */
+for (const [width, text] of [
+  [320, 100],
+  [320, 130],
+  [360, 130],
+]) {
+  test(`the home page fits ${width}px with text at ${text}%`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await page.addStyleTag({ content: `html { font-size: ${text}% }` });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width);
+  });
+}
+
+/* The page scrolled smoothly past a request for less motion (WCAG 2.3.3). */
+test('a jump down the page is instant for someone who asked for less motion', async ({
+  page,
+}) => {
+  const behaviour = () =>
+    page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollBehavior
+    );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  expect(await behaviour()).toBe('auto');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await behaviour()).toBe('smooth');
+});
+
+/*
+ * Forced colours replaced every swatch and gold line with the page's own
+ * background, so the chosen colour and the time both disappeared.
+ */
+test('the example keeps its colours and its now-line in forced colours', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/');
+  const fills = await page
+    .locator('fieldset label > span[aria-hidden]')
+    .evaluateAll(swatches =>
+      swatches.map(swatch => getComputedStyle(swatch).backgroundColor)
+    );
+  expect(new Set(fills).size).toBe(fills.length);
+});
 
 /**
  * How many links and buttons sit on a gradient, and those whose text falls

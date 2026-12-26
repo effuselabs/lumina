@@ -83,17 +83,17 @@ than one stylist still depends on invitations, whose email is not sent yet.
 
 ## Phases
 
-| Phase                                    | State                                      | Milestone                                                        |
-| ---------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| 0 — Ground truth                         | Done                                       |                                                                  |
-| 1 — Unblock and demolish                 | Done                                       |                                                                  |
-| 2 — Foundation (`CLAUDE.md`, auth, lint) | Done                                       |                                                                  |
-| 3 — Environments and pipeline            | Done                                       |                                                                  |
-| 4 — Make the booking loop work           | Done, as tested (see the correction above) |                                                                  |
-| 5 — Design system collapse               | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
-| **6 — UI/UX rebuild**                    | **In progress: stage 5g**                  | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
-| 7 — Brand, releases, production launch   | Not started; checklist proposed            | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
-| 8 — Ratchet and expand                   | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
+| Phase                                      | State                                      | Milestone                                                        |
+| ------------------------------------------ | ------------------------------------------ | ---------------------------------------------------------------- |
+| 0 — Ground truth                           | Done                                       |                                                                  |
+| 1 — Unblock and demolish                   | Done                                       |                                                                  |
+| 2 — Foundation (`CLAUDE.md`, auth, lint)   | Done                                       |                                                                  |
+| 3 — Environments and pipeline              | Done                                       |                                                                  |
+| 4 — Make the booking loop work             | Done, as tested (see the correction above) |                                                                  |
+| 5 — Design system collapse                 | Done; milestone closed 2026-10-27          | [1](https://github.com/effuselabs/lumina/milestone/1)            |
+| 6 — UI/UX rebuild                          | Rebuilt; open issues left on the milestone | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126 |
+| **7 — Brand, releases, production launch** | **In progress; checklist proposed**        | [2](https://github.com/effuselabs/lumina/milestone/2), #167      |
+| 8 — Ratchet and expand                     | Not started                                | [3](https://github.com/effuselabs/lumina/milestone/3)            |
 
 Phase 5 closed with six issues that were not design work; each moved to where
 its work now lives (#104, #105, #118, #123 and #124 into Phase 6, #120 into the
@@ -101,7 +101,36 @@ launch).
 
 ## Now, next, and waiting
 
-**Now — stage 5g, everything else** ([#164](https://github.com/effuselabs/lumina/issues/164)):
+**Now — Phase 7, starting with the public home page**
+([#243](https://github.com/effuselabs/lumina/issues/243)), asked for by Jeremy
+on 2026-12-26 so it is ready when `uselumina.app`'s DNS moves. The page's
+status is drawn as Lumina's own day on its calendar
+(`components/home/progress-sheet.tsx`): what works above the gold now-line,
+what is left before launch below it, then what is planned, each unfinished
+line linked to its issue. The list is `lib/site/progress.ts`; when a pull
+request finishes something on it, that pull request moves the line. A daily
+workflow (`npm run check:progress`) fails when a listed issue has closed,
+because the old list went on saying settings were being rebuilt after they
+were done. The main action is Effuse Labs' contact form ("Ask about early
+access") while sign-up is closed, and Get started once `ALLOW_PUBLIC_SIGNUP`
+opens it. Only `uselumina.app` is indexed.
+
+Jeremy asked for it to be reviewed before it goes live. Four separate
+AI reviews (UI design, marketing, brand and communications, accessibility and
+front-end) led to a larger calendar picture, a shorter status sheet on phones,
+the questions an owner would ask answered on the page, plainer wording, and a
+page that fits 320px. What they found beyond the page:
+
+| Finding                                                                                   | Where it goes                                                                                                           |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Inviting a stylist says "sent" when no email goes out, and the token is in the server log | [#247](https://github.com/effuselabs/lumina/issues/247)                                                                 |
+| Booking emails ask clients for ID and medical details, and price in US dollars            | [#249](https://github.com/effuselabs/lumina/issues/249), before [#120](https://github.com/effuselabs/lumina/issues/120) |
+| The skip link skips nothing, and a mistyped address asks for a password                   | [#251](https://github.com/effuselabs/lumina/issues/251)                                                                 |
+| Small touch targets, faint lines, high-contrast themes, printing, one appointment block   | [#252](https://github.com/effuselabs/lumina/issues/252)                                                                 |
+| Older screens and emails don't sound like Lumina                                          | [#250](https://github.com/effuselabs/lumina/issues/250), a shrink-only list in `__tests__/copy/voice.test.ts`           |
+| No way to bring a client list from another system                                         | [#248](https://github.com/effuselabs/lumina/issues/248), Phase 8                                                        |
+
+**Before it, stage 5g, everything else** ([#164](https://github.com/effuselabs/lumina/issues/164)):
 clients, staff, services, onboarding and sign-in in the new look, one screen
 per pull request. Staff comes first: a rota rather than a card grid, one row
 per stylist with the week as seven marks, today's column picked out, and the
@@ -590,6 +619,10 @@ is invited, each item its own issue under it:
   ([#165](https://github.com/effuselabs/lumina/issues/165)), on a verified
   sending domain ([#120](https://github.com/effuselabs/lumina/issues/120))
 - Password reset ([#166](https://github.com/effuselabs/lumina/issues/166))
+- Stylists' invitations emailed
+  ([#247](https://github.com/effuselabs/lumina/issues/247)), and client emails
+  that say only what the salon set
+  ([#249](https://github.com/effuselabs/lumina/issues/249))
 - Error reporting live, caught 500s included
   ([#100](https://github.com/effuselabs/lumina/issues/100): the code is done
   and inert without a DSN; 56 route handlers still swallow their own errors)
@@ -607,10 +640,10 @@ is invited, each item its own issue under it:
   restore rehearsed
 
 Alongside: **a brand voice and writing style**
-([#127](https://github.com/effuselabs/lumina/issues/127)) — how Lumina speaks,
-and whether the guide is shared with Effuse Labs. The home page is its first
-test: it still promises a 14-day free trial, "AI-powered" insights, priority
-support and launch pricing, none of which exist. Also the `effuselabs`
+([#127](https://github.com/effuselabs/lumina/issues/127)) — how Lumina speaks
+is [`voice.md`](voice.md), waiting on Jeremy's yes to its positioning and to
+Lumina having its own guide beside Effuse Labs'. The home page is its first
+test. Also the `effuselabs`
 organisation profile ([#79](https://github.com/effuselabs/lumina/issues/79)),
 scoping the performance report to one business
 ([#73](https://github.com/effuselabs/lumina/issues/73)), and one name for staging
@@ -652,6 +685,9 @@ release, so that release goes out through the pipeline and not by hand.
   41 of 60 route handlers still import Prisma directly
   ([#81](https://github.com/effuselabs/lumina/issues/81)); a marker or test for
   database models nothing uses ([#82](https://github.com/effuselabs/lumina/issues/82)).
+- **Bringing a client list** from another system
+  ([#248](https://github.com/effuselabs/lumina/issues/248)): the import API
+  exists and no screen calls it.
 - **Parked features return**, one at a time, each with its own end-to-end spec.
 
 ## Parked, not forgotten

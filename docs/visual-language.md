@@ -78,9 +78,9 @@ themes, and this system sheet was built from these values for review.
 - **Inter** for UI and data, `opsz` on, `cv05 cv08`. Stats in Inter 600,
   tabular figures, never serif (serif metrics are GlossGenius's mark).
 - **⚖ Fraunces** (SIL OFL, one static weight-400 instance, Latin, ≤ 20 KB,
-  `font-display: optional`, never preloaded on `/book`) for dashboard h1s
-  and the confirmation date only. Accessibility preferred Inter for the
-  date; the date is the one moment clients screenshot, and `optional` plus a
+  `font-display: optional`, never preloaded on `/book`) for dashboard h1s,
+  the home page's titles (#243) and the confirmation date only.
+  Accessibility preferred Inter for the date; the date is the one moment clients screenshot, and `optional` plus a
   prefetch once a time is picked means it costs neither LCP nor a layout
   shift. Never in tables, buttons, labels, stats, the calendar or the
   salon's name.

@@ -40,7 +40,11 @@ export function ThemeProvider({
   forcedTheme,
 }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<Theme>(defaultTheme);
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(
+    // What the page opens in, so a control drawn on the server names the
+    // right theme before its script runs.
+    defaultTheme === 'dark' ? 'dark' : 'light'
+  );
   const [mounted, setMounted] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
@@ -124,45 +128,25 @@ export function ThemeProvider({
     const resolved = resolveTheme(newTheme);
     setResolvedTheme(resolved);
     applyTheme(resolved, true);
-
-    // Dispatch custom event for theme change
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent('themeChange', {
-          detail: { theme: newTheme, resolvedTheme: resolved },
-        })
-      );
-    }
   };
 
-  // Initialize theme on mount with improved error handling
+  // The person's own pick, once the page has loaded.
   useEffect(() => {
-    // Prevent flash of unstyled content by setting initial theme immediately
-    const initializeTheme = () => {
-      try {
-        // Try to get saved theme from localStorage
-        const savedTheme = localStorage.getItem(storageKey) as Theme | null;
-
-        // Validate saved theme
-        const isValidSavedTheme =
-          savedTheme && ['light', 'dark', 'system'].includes(savedTheme);
-        const initialTheme = isValidSavedTheme ? savedTheme : defaultTheme;
-
-        setThemeState(initialTheme);
-        const resolved = resolveTheme(initialTheme);
-        setResolvedTheme(resolved);
-
-        // Apply theme without transition on initial load
-        applyTheme(resolved, false);
-      } catch {
-        // Fallback to default theme
-        const resolved = resolveTheme(defaultTheme);
-        setResolvedTheme(resolved);
-        applyTheme(resolved, false);
-      }
-    };
-
-    initializeTheme();
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(storageKey);
+    } catch {
+      // No storage here: the default stands.
+    }
+    const initial =
+      saved === 'light' || saved === 'dark' || saved === 'system'
+        ? saved
+        : defaultTheme;
+    const resolved = resolveTheme(initial);
+    setThemeState(initial);
+    setResolvedTheme(resolved);
+    // No transition on the first load.
+    applyTheme(resolved, false);
     setMounted(true);
   }, [defaultTheme, storageKey, applyTheme, resolveTheme]);
 

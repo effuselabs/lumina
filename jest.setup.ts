@@ -45,7 +45,7 @@ jest.mock('next/image', () => ({
 jest.mock('next/link', () => ({
   __esModule: true,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  default: ({ children, ...props }: any) => {
+  default: ({ children, prefetch: _prefetch, ...props }: any) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const React = require('react');
     return React.createElement('a', props, children);

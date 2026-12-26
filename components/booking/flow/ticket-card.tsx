@@ -48,8 +48,11 @@ export function TicketCard({
   booked: TicketBooking;
   salon: TicketSalon;
   headingId: string;
+  /** Where focus lands once booked. Without it the ticket is an example. */
   headingRef?: Ref<HTMLHeadingElement>;
 }) {
+  // Nobody has booked on an example, so it adds no heading to its page.
+  const Heading = headingRef ? 'h2' : 'p';
   const day = formatDay(booked.start, salon.timezone);
   const [weekday, date] = day.split(', ');
   const when = formatTimeRange(booked.start, booked.end, salon.timezone);
@@ -81,10 +84,10 @@ export function TicketCard({
       )}
 
       <div className="px-6 pt-5 pb-6">
-        <h2
+        <Heading
           id={headingId}
           ref={headingRef}
-          tabIndex={-1}
+          tabIndex={headingRef ? -1 : undefined}
           className="text-ink-strong flex items-center gap-2 text-sm font-semibold outline-none"
         >
           <svg
@@ -113,7 +116,7 @@ export function TicketCard({
             />
           </svg>
           You&rsquo;re booked
-        </h2>
+        </Heading>
 
         <p className="font-display text-ink-strong mt-4 text-[2.5rem] leading-[2.75rem]">
           {weekday},
@@ -153,7 +156,7 @@ export function TicketCard({
         <span className="border-line-strong bg-canvas absolute -top-3 -right-3 size-6 rounded-full border" />
       </div>
 
-      <div className="flex items-end justify-between gap-6 px-6 pt-5 pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 px-6 pt-5 pb-6">
         <div>
           <p className="text-ink-muted text-xs">Confirmation</p>
           <p className="text-ink-strong mt-0.5 font-semibold tracking-wide tabular-nums">

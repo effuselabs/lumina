@@ -22,6 +22,9 @@ is added back until it describes something verified.
 - [History](history.md) — how the project stalled, what the audit found, why
   the conventions look the way they do, and the rebuild log: finished work and
   the lessons in it
+- [Voice and brand](voice.md) — what Lumina says about itself and how it
+  sounds, from the home page to an error message; its rules are held by
+  `__tests__/copy/voice.test.ts`
 - [Visual language](visual-language.md) — the spec for Phase 6's materials,
   light, type and motion. Once `tokens.ts` carries it, the generated design
   system page replaces it
