@@ -54,7 +54,7 @@ export interface AppointmentWords {
 }
 
 /** "call 204-555-0100 or email hello@…", with what the salon has given. */
-export function reachSalon(salon: {
+function reachSalon(salon: {
   businessName: string;
   businessPhone?: string;
   businessEmail?: string;
