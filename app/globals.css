@@ -323,6 +323,23 @@
   }
 }
 
+/*
+ * Where a toast sits (components/ui/toaster.tsx): clear of the home indicator,
+ * and above the phone's tab bar. It covered the bar, so for as long as "Saved"
+ * was up there was no way to go anywhere else.
+ */
+@layer base {
+  :root {
+    --toast-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  @media (width < 64rem) {
+    :root:has([data-tab-bar]) {
+      --toast-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+  }
+}
+
 /* ===== PERFORMANCE OPTIMIZATIONS ===== */
 @layer utilities {
   @keyframes float {

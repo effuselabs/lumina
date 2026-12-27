@@ -30,6 +30,9 @@ function useCatchUp() {
   }, []);
 }
 
+/** Above the phone's tab bar, where there is one (app/globals.css). */
+const offset = { bottom: 'var(--toast-bottom)' };
+
 /**
  * Where toasts appear. Sonner places, stacks and swipes them; the look is
  * ours, Lit like the menus and dialogs, with a status colour on the icon only.
@@ -40,6 +43,8 @@ function Toaster(props: React.ComponentProps<typeof Sonner>) {
     <Sonner
       position="bottom-center"
       gap={8}
+      offset={offset}
+      mobileOffset={offset}
       toastOptions={{
         unstyled: true,
         classNames: {

@@ -70,6 +70,7 @@ export function TabBar({ items, overviewHref, pathname }: TabBarProps) {
   return (
     <nav
       aria-label="Main"
+      data-tab-bar
       className="material-glass fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-4">

@@ -70,8 +70,8 @@ limits, and `/api/health` on staging the deployed commit.
 ## Phase 7 — from staging to launch
 
 Agreed by Jeremy on 2026-12-27. Each stage is finished before the next one
-starts, and is a milestone; stage 2 began while the last of stage 1 waited on
-Jeremy. The launch as a whole is
+starts, and is a milestone; stage 2 was built while the last of stage 1 waited
+on Jeremy. The launch as a whole is
 [#167](https://github.com/effuselabs/lumina/issues/167).
 
 | Stage               | Done when                                                                                                                            |
@@ -101,22 +101,24 @@ the scripts Lumina sent it
 
 ### Stage 2: run a whole day
 
-Three of these changed how data is stored, and went first because that is
-cheap only while there is no real data: sales, stylists apart from sign-ins
-(#276), and a visit in parts (#277). Whether a stylist is free is read from a
-visit's parts, `lib/services/visit-parts.ts`, never from its own times.
+Done. `e2e/whole-day.spec.ts` signs up a new salon and runs its first day by
+what is on screen alone: booked online, by phone and at the door, one visit
+moved and then a no-show, one finished and paid two ways, and the till closed
+to the cent ([#280](https://github.com/effuselabs/lumina/issues/280)).
 
-| Work                      | Issue                                                   | Size |
-| ------------------------- | ------------------------------------------------------- | ---- |
-| **The whole day, proven** | [#280](https://github.com/effuselabs/lumina/issues/280) | M    |
+What the stages after it build on:
 
-A sale is stored with its lines, taxes, payments and tips, is never edited, and
-is what every revenue figure reads. Refunds are positive amounts whose type says
-which way the money went ([#118](https://github.com/effuselabs/lumina/issues/118)).
-
-Cards stay on the salon's own terminal. Lumina records what was paid and does
-not take it. The old card code is gone: it paid every salon into one account, and
-each salon needs its own.
+- Whether a stylist is free is read from a visit's parts,
+  `lib/services/visit-parts.ts`, never from its own times.
+- When the salon is open and who works is answered in one place,
+  `lib/services/working-day.ts`.
+- A sale is stored with its lines, taxes, payments and tips, is never edited,
+  and is what every revenue figure reads. Refunds are positive amounts whose
+  type says which way the money went
+  ([#118](https://github.com/effuselabs/lumina/issues/118)).
+- Cards stay on the salon's own terminal. Lumina records what was paid and does
+  not take it. The old card code is gone: it paid every salon into one account,
+  and each salon needs its own.
 
 ### Stage 3: bring a salon in
 
