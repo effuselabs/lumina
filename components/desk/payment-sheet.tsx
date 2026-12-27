@@ -115,6 +115,7 @@ export default function PaymentSheet({
             sale={sale}
             currency={money.currency}
             timezone={money.timezone}
+            receipt={money.receipt}
             onChanged={changed}
           />
         ) : (

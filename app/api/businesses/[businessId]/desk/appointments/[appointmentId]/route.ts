@@ -1,5 +1,6 @@
 import { authorizeBusinessAccess } from '@/lib/auth/business-access';
 import { canBookAnyTime } from '@/lib/booking/booking-rules';
+import { oweClientNotice, withdrawNotice } from '@/lib/services/client-notices';
 import {
   VisitError,
   cancelVisit,
@@ -21,6 +22,12 @@ const quarterHour = z
 /** Seen that someone is booked then, and wants both (#274). */
 const over = z.boolean().default(false);
 
+/**
+ * Whether to email the client about it (#226). Off when the desk has told
+ * them already, and an Undo says what the change it undoes said.
+ */
+const tell = z.boolean().default(true);
+
 const action = z.discriminatedUnion('action', [
   z.object({ action: z.literal('check-in') }),
   z.object({ action: z.literal('undo-check-in') }),
@@ -35,6 +42,7 @@ const action = z.discriminatedUnion('action', [
     /** Asked to move outside the stylist's hours. Owners and managers only. */
     anyTime: z.boolean().default(false),
     over,
+    tell,
   }),
   z.object({
     action: z.literal('change'),
@@ -68,12 +76,15 @@ const action = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('cancel'),
     reason: z.string().trim().max(200).optional(),
+    tell,
   }),
   z.object({
     action: z.literal('reinstate'),
     status: z.enum(['SCHEDULED', 'CONFIRMED']).default('SCHEDULED'),
     over,
+    tell,
   }),
+  z.object({ action: z.literal('no-email') }),
 ]);
 
 type Params = {
@@ -86,8 +97,9 @@ const refuse = (status: number, userMessage: string, type: string) =>
 /**
  * PATCH /api/businesses/[businessId]/desk/appointments/[appointmentId] — what
  * staff do to a visit from the calendar (#160): check in, move, change what
- * it is for (#271), cancel, mark done or a no-show (#266), and undo each. One action per request. Anyone on
- * the team may, as with checking in: whoever is at the desk.
+ * it is for (#271), cancel, mark done or a no-show (#266), and undo each; and
+ * whether its client is emailed about it (#226). One action per request.
+ * Anyone on the team may, as with checking in: whoever is at the desk.
  */
 export async function PATCH(request: NextRequest, props: Params) {
   const { businessId, appointmentId } = await props.params;
@@ -170,6 +182,7 @@ export async function PATCH(request: NextRequest, props: Params) {
           anyTime: body.anyTime,
           over: body.over,
         });
+        await oweClientNotice(appointmentId, from, body.tell);
         return NextResponse.json({
           from: { ...from, startTime: from.startTime.toISOString() },
           to: {
@@ -180,12 +193,13 @@ export async function PATCH(request: NextRequest, props: Params) {
         });
       }
       case 'cancel': {
-        const { previousStatus } = await cancelVisit(
+        const { previousStatus, from } = await cancelVisit(
           access.businessId,
           appointmentId,
           access.userId,
           body.reason
         );
+        await oweClientNotice(appointmentId, from, body.tell);
         return NextResponse.json({ previousStatus });
       }
       case 'reinstate':
@@ -196,7 +210,12 @@ export async function PATCH(request: NextRequest, props: Params) {
           body.status,
           body.over
         );
+        // Last told it was cancelled, unless that email never went.
+        await oweClientNotice(appointmentId, null, body.tell);
         return NextResponse.json({ status: body.status });
+      case 'no-email':
+        await withdrawNotice(access.businessId, appointmentId);
+        return NextResponse.json({ emailing: false });
     }
   } catch (error) {
     if (error instanceof VisitError) {

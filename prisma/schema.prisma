@@ -501,6 +501,7 @@ model Appointment {
   reviews               ClientReview[]
   communicationHistory  CommunicationHistory[]
   statusHistory         AppointmentStatusHistory[]
+  clientNotice          ClientNotice?
   PublicBookingAuditLog PublicBookingAuditLog[]
   EmailQueue            EmailQueue[]
 
@@ -511,6 +512,27 @@ model Appointment {
   @@index([businessId, status])
   @@index([clientId, startTime])
   @@map("appointments")
+}
+
+/// An email a client is owed because the desk moved or cancelled their visit
+/// (#226). It holds what they were last told rather than what to say: when it
+/// is due, the two are compared, so a change that was undone sends nothing.
+/// The row goes once they know.
+model ClientNotice {
+  appointmentId String @id
+
+  /// When they think it is, and who with. Null when they were told it is
+  /// cancelled.
+  startTime DateTime?
+  staffId   String?
+
+  dueAt DateTime
+  tries Int      @default(0)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([dueAt])
+  @@map("client_notices")
 }
 
 /// The stretches of a visit that hold a stylist's time (#277). Most visits

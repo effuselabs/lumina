@@ -3,6 +3,7 @@ import { requireBusinessAccess } from '@/lib/auth';
 import { salonToday } from '@/lib/booking/booking-days';
 import { prisma } from '@/lib/prisma';
 import { calendarDay } from '@/lib/services/calendar-day';
+import { canSendEmail } from '@/lib/email/provider';
 import { requestDevice } from '@/lib/device/device-cookies';
 import { privateDay } from '@/lib/device/private-view';
 import {
@@ -50,6 +51,7 @@ export default async function CalendarPage(props: {
       businessSlug={businessSlug}
       businessName={business.name}
       currency={currency}
+      canEmail={canSendEmail()}
       role={role}
       userName={user.name || user.email || 'User'}
       initial={initial}

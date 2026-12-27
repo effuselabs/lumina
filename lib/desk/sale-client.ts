@@ -58,3 +58,19 @@ export async function correctSale(
     NOT_SAVED
   );
 }
+
+/** To the address given when they booked, or another one they ask for. */
+export async function emailReceipt(
+  businessId: string,
+  saleId: string,
+  to: string | undefined
+): Promise<void> {
+  await read(
+    await fetch(`/api/businesses/${businessId}/sales/${saleId}/receipt`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to }),
+    }),
+    'The receipt didn’t send. Try again.'
+  );
+}

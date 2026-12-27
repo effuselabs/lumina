@@ -449,13 +449,19 @@ export async function cancelVisit(
   appointmentId: string,
   changedBy: string,
   reason = 'Cancelled from the calendar'
-): Promise<{ previousStatus: AppointmentStatus }> {
+): Promise<{
+  previousStatus: AppointmentStatus;
+  from: { staffId: string; startTime: Date };
+}> {
   const visit = await findVisit(businessId, appointmentId);
   assertOpen(visit.status);
   await prisma.$transaction(tx =>
     changeStatus(tx, businessId, visit, 'CANCELLED', changedBy, reason)
   );
-  return { previousStatus: visit.status };
+  return {
+    previousStatus: visit.status,
+    from: { staffId: visit.staffId, startTime: visit.startTime },
+  };
 }
 
 /**

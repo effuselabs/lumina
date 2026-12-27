@@ -4,6 +4,7 @@ import { createEmailProvider } from './provider';
 import {
   type AppointmentEmailData,
   type AppointmentNotice,
+  type PreviousVisit,
   appointmentText,
   appointmentWords,
 } from './templates/appointment-words';
@@ -32,16 +33,11 @@ import type { EmailMessage, EmailProvider, EmailTemplateType } from './types';
  * undefined: it existed only for nodemailer's Ethereal test inbox.
  */
 
-/** When the appointment was, before a move — already in salon time. */
-interface PreviousTime {
-  appointmentDate: string;
-  appointmentTime: string;
-}
-
 const TEMPLATE: Record<AppointmentNotice['kind'], EmailTemplateType> = {
   confirmed: 'booking_confirmation',
   moved: 'modification_notification',
   cancelled: 'cancellation_notification',
+  restored: 'modification_notification',
   reminder: 'appointment_reminder',
 };
 
@@ -158,7 +154,7 @@ class EmailService {
   /** The appointment moved. `previous` is where it was, in salon time. */
   sendAppointmentMoved(
     data: BookingEmailData,
-    previous: PreviousTime
+    previous: PreviousVisit
   ): Promise<SendBookingConfirmationResult> {
     return this.send(data, { kind: 'moved', previous });
   }
@@ -167,6 +163,13 @@ class EmailService {
     data: BookingEmailData
   ): Promise<SendBookingConfirmationResult> {
     return this.send(data, { kind: 'cancelled' });
+  }
+
+  /** Cancelled, said to be cancelled, and on after all. */
+  sendAppointmentRestored(
+    data: BookingEmailData
+  ): Promise<SendBookingConfirmationResult> {
+    return this.send(data, { kind: 'restored' });
   }
 
   /**

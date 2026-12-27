@@ -52,6 +52,15 @@ export const visitChangeLimits = (appointmentId: string): Limit[] => [
   { key: `visit-change:${appointmentId}`, most: 10, minutes: 60 },
 ];
 
+/**
+ * Receipts go to any address the desk types (#284), so one sale can't fill an
+ * inbox and one salon can't be used to email strangers all day.
+ */
+export const receiptLimits = (businessId: string, saleId: string): Limit[] => [
+  { key: `receipt:${saleId}`, most: 5, minutes: 60 },
+  { key: `receipts-from:${businessId}`, most: 300, minutes: 24 * 60 },
+];
+
 /** Someone's own email choices, which a page saves as they are ticked (#282). */
 export const emailChoiceLimits = (clientId: string): Limit[] => [
   { key: `email-choice:${clientId}`, most: 30, minutes: 15 },

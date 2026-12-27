@@ -291,6 +291,13 @@ async function announce(
     return success;
   };
 
+  // Whatever the desk had still to tell them, this has said instead.
+  const forgetNotice = async () => {
+    await prisma.clientNotice.deleteMany({
+      where: { appointmentId: visit.id },
+    });
+  };
+
   const tellStylist = async () => {
     const { full } = visitName(visit);
     const { appointmentDate, appointmentTime } = appointmentWhen(
@@ -331,6 +338,7 @@ async function announce(
 
   const [client, ...salon] = await Promise.allSettled([
     tellClient(),
+    forgetNotice(),
     tellStylist(),
     tellSalon(),
   ]);

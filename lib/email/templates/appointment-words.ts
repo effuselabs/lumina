@@ -6,17 +6,24 @@ import {
 } from '@/lib/booking/salon-policies';
 import { type Detail, detailsText } from './frame';
 
+/** Where an appointment was before a move, in salon time. */
+export interface PreviousVisit {
+  appointmentDate: string;
+  appointmentTime: string;
+  /** When it was with someone else. */
+  staffName?: string;
+}
+
 /**
  * Why the client is hearing from us. A confirmation by default; a move carries
  * where the appointment was, so the client can see what changed.
  */
 export type AppointmentNotice =
   | { kind: 'confirmed' }
-  | {
-      kind: 'moved';
-      previous: { appointmentDate: string; appointmentTime: string };
-    }
+  | { kind: 'moved'; previous: PreviousVisit }
   | { kind: 'cancelled' }
+  /** It was cancelled, they were told so, and it is on after all. */
+  | { kind: 'restored' }
   | { kind: 'reminder' };
 
 /** One appointment, as its client is told about it. Times in salon time. */
@@ -87,21 +94,37 @@ export function appointmentWords(
 ): AppointmentWords {
   const { businessName, appointmentDate, appointmentTime } = data;
   const when = `${appointmentDate}, ${appointmentTime}`;
+  const was = notice.kind === 'moved' ? notice.previous : undefined;
+  // Someone else at the same time isn't a move.
+  const sameTime =
+    was?.appointmentDate === appointmentDate &&
+    was.appointmentTime === appointmentTime;
   const opening = {
     confirmed: {
       subject: `You're booked at ${businessName}`,
       heading: "You're booked",
       subtitle: `Here's your appointment at ${businessName}.`,
     },
-    moved: {
-      subject: `Your appointment at ${businessName} has moved`,
-      heading: 'Your appointment has moved',
-      subtitle: `${businessName} has you down for a new time.`,
-    },
+    moved: sameTime
+      ? {
+          subject: `Your appointment at ${businessName} is with ${data.staffName}`,
+          heading: `You're with ${data.staffName}`,
+          subtitle: `Your appointment at ${businessName} is still at the same time.`,
+        }
+      : {
+          subject: `Your appointment at ${businessName} has moved`,
+          heading: 'Your appointment has moved',
+          subtitle: `${businessName} has you down for a new time.`,
+        },
     cancelled: {
       subject: `Your appointment at ${businessName} is cancelled`,
       heading: 'Your appointment is cancelled',
       subtitle: `It was at ${businessName} on ${appointmentDate}.`,
+    },
+    restored: {
+      subject: `Your appointment at ${businessName} is back on`,
+      heading: 'Your appointment is back on',
+      subtitle: `${businessName} told you it was cancelled. It's going ahead after all.`,
     },
     reminder: {
       subject: `Reminder: ${businessName}, ${appointmentDate}`,
@@ -120,12 +143,15 @@ export function appointmentWords(
         ? [{ label: 'Confirmation', value: data.appointmentId }]
         : []),
       { label: 'Service', value: data.serviceName },
+      ...(was?.staffName
+        ? [{ label: 'Was with', value: was.staffName, struck: true }]
+        : []),
       { label: 'With', value: data.staffName },
-      ...(notice.kind === 'moved'
+      ...(was && !sameTime
         ? [
             {
               label: 'Was',
-              value: `${notice.previous.appointmentDate}, ${notice.previous.appointmentTime}`,
+              value: `${was.appointmentDate}, ${was.appointmentTime}`,
               struck: true,
             },
           ]

@@ -358,7 +358,11 @@ in the database first, so running more than one server sends no doubles. Nothing
 goes until the server can send email, and never outside 8 AM to 9 PM at the
 salon.
 
-`POST /api/cron/reminders` does the same on request, for a deployment that
+News that the desk moved or cancelled a visit waits a minute, then goes
+(`lib/services/client-notices.ts`). The same timer picks up any a restart
+interrupted.
+
+`POST /api/cron/reminders` does both on request, for a deployment that
 sleeps between requests: call it every 15 minutes with
 `Authorization: Bearer $CRON_SECRET`. It is reachable without a session, so
 that secret is the only thing protecting it. Unset, every call is refused, and
