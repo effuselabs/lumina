@@ -7,8 +7,12 @@ import { claimSlot } from '@/lib/services/staff-schedule-lock';
 import {
   type MoveRequest,
   VisitError,
+  cancelVisit,
   checkIn,
+  finishVisit,
   moveVisit,
+  reinstateVisit,
+  reopenVisit,
 } from '@/lib/services/visit-actions';
 
 /**
@@ -19,7 +23,12 @@ import {
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
-    appointment: { findFirst: jest.fn(), update: jest.fn() },
+    appointment: {
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    appointmentStatusHistory: { create: jest.fn(), findFirst: jest.fn() },
     appointmentPart: { deleteMany: jest.fn(), createMany: jest.fn() },
     appointmentService: { updateMany: jest.fn() },
     business: { findUniqueOrThrow: jest.fn() },
@@ -112,6 +121,7 @@ beforeEach(() => {
   asMock(prisma.businessHoliday.count).mockResolvedValue(0);
   asMock(prisma.staff.findFirst).mockResolvedValue(stylist());
   asMock(claimSlot).mockResolvedValue(true);
+  asMock(prisma.appointment.updateMany).mockResolvedValue({ count: 1 });
   asMock(prisma.$transaction).mockImplementation(async write => write(prisma));
 });
 
@@ -229,5 +239,115 @@ describe('checking in', () => {
     });
     expect((await checkIn(SALON, VISIT, NOW)).checkedInAt).toEqual(first);
     expect(prisma.appointment.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('how a visit ended (#266)', () => {
+  const HOST = 'cluserhostaaaaaaaaaaaaaaaa';
+  const found = (change: object) =>
+    asMock(prisma.appointment.findFirst).mockResolvedValue({
+      ...visit,
+      ...change,
+    });
+  const saved = () => asMock(prisma.appointment.updateMany).mock.calls[0][0];
+  const history = () =>
+    asMock(prisma.appointmentStatusHistory.create).mock.calls[0][0].data;
+
+  it('marks it done, only from the status it was read with, and says who', async () => {
+    await finishVisit(SALON, VISIT, HOST, 'COMPLETED', NOW);
+    expect(saved()).toEqual({
+      where: { id: VISIT, businessId: SALON, status: 'SCHEDULED' },
+      data: {
+        status: 'COMPLETED',
+        completedAt: expect.any(Date),
+        cancelledAt: null,
+      },
+    });
+    expect(history()).toMatchObject({
+      oldStatus: 'SCHEDULED',
+      newStatus: 'COMPLETED',
+      changedBy: HOST,
+    });
+    // Finishing gives time back; it takes none.
+    expect(claimSlot).not.toHaveBeenCalled();
+  });
+
+  it('tells the second of two people at once, and writes no history', async () => {
+    asMock(prisma.appointment.updateMany).mockResolvedValue({ count: 0 });
+    const error = await refusal(
+      finishVisit(SALON, VISIT, HOST, 'COMPLETED', NOW)
+    );
+    expect([error.type, error.status]).toEqual(['CHANGED', 409]);
+    expect(prisma.appointmentStatusHistory.create).not.toHaveBeenCalled();
+  });
+
+  it('is done from the salon’s day it is on, and not before', async () => {
+    // 11:30 PM on the 7th in Regina.
+    const nightBefore = new Date('2026-12-08T05:30:00Z');
+    const early = finishVisit(SALON, VISIT, HOST, 'COMPLETED', nightBefore);
+    expect((await refusal(early)).type).toBe('NOT_YET');
+  });
+
+  it('is a no-show once it should have started, and never after a check-in', async () => {
+    const noShow = (now: Date) =>
+      finishVisit(SALON, VISIT, HOST, 'NO_SHOW', now);
+    expect((await refusal(noShow(NOW))).type).toBe('NOT_YET');
+
+    const late = new Date('2026-12-08T16:20:00Z');
+    await noShow(late);
+    expect(saved().data.status).toBe('NO_SHOW');
+
+    found({ checkedInAt: NOW });
+    expect((await refusal(noShow(late))).type).toBe('NOT_ALLOWED');
+  });
+
+  it('is not finished twice', async () => {
+    found({ status: 'NO_SHOW' });
+    const again = finishVisit(SALON, VISIT, HOST, 'COMPLETED', NOW);
+    expect((await refusal(again)).type).toBe('FINISHED');
+  });
+
+  it('reopens to the status it had, claiming its time again', async () => {
+    found({ status: 'COMPLETED' });
+    asMock(prisma.appointmentStatusHistory.findFirst).mockResolvedValue({
+      oldStatus: 'CONFIRMED',
+    });
+    expect(await reopenVisit(SALON, VISIT, HOST)).toEqual({
+      status: 'CONFIRMED',
+    });
+    expect(claimSlot).toHaveBeenCalledWith(prisma, {
+      businessId: SALON,
+      parts: visit.parts,
+      excludeId: VISIT,
+    });
+    expect(saved().data).toEqual({
+      status: 'CONFIRMED',
+      completedAt: null,
+      cancelledAt: null,
+    });
+  });
+
+  it('cannot come back into time booked since', async () => {
+    asMock(claimSlot).mockResolvedValue(false);
+    found({ status: 'NO_SHOW' });
+    asMock(prisma.appointmentStatusHistory.findFirst).mockResolvedValue(null);
+    const undone = await refusal(reopenVisit(SALON, VISIT, HOST));
+    expect([undone.type, undone.status]).toEqual(['SLOT_TAKEN', 409]);
+
+    found({ status: 'CANCELLED' });
+    const reinstated = await refusal(
+      reinstateVisit(SALON, VISIT, HOST, 'SCHEDULED')
+    );
+    expect(reinstated.type).toBe('SLOT_TAKEN');
+    expect(prisma.appointment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('cancels without taking a lock, and does not reopen an open visit', async () => {
+    await cancelVisit(SALON, VISIT, HOST);
+    expect(claimSlot).not.toHaveBeenCalled();
+    expect(saved().data.status).toBe('CANCELLED');
+    expect((await refusal(reopenVisit(SALON, VISIT, HOST))).type).toBe(
+      'NOT_ALLOWED'
+    );
   });
 });

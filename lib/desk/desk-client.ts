@@ -136,6 +136,9 @@ export async function fetchCalendarDay(
 export type VisitAction =
   | { action: 'check-in' }
   | { action: 'undo-check-in' }
+  | { action: 'finish' }
+  | { action: 'no-show' }
+  | { action: 'reopen' }
   | {
       action: 'move';
       staffId: string;

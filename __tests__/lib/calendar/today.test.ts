@@ -5,6 +5,7 @@ import {
   lengthLabel,
   nowAndNext,
   stylistsDay,
+  toFinish,
   todayFigures,
 } from '@/lib/calendar/today';
 import type { CalendarDay, CalendarVisit } from '@/lib/services/calendar-day';
@@ -225,4 +226,13 @@ describe('lengthLabel', () => {
     expect(lengthLabel(120)).toBe('2 h');
     expect(lengthLabel(135)).toBe('2 h 15 min');
   });
+});
+
+it('lists what is over but not marked done or a no-show (#266)', () => {
+  const over = visit('emma', h(9), h(10));
+  const arrived = visit('mike', h(9), h(10, 30), { checkedInAt: 'x' });
+  const later = visit('emma', h(10), h(12));
+  const done = visit('mike', h(8), h(9), { status: 'COMPLETED' });
+  const day = dayOf([later, arrived, over, done]);
+  expect(toFinish(day, h(10, 30))).toEqual([arrived, over]);
 });

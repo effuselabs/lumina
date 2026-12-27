@@ -37,7 +37,8 @@ export interface MoveTo {
 
 /**
  * One visit, opened from the calendar (#160): who, what, with whom, and the
- * four things the desk does to it. Check in is the one gold action; rebook
+ * things the desk does to it. The one gold action is what comes next: check
+ * in, then done (#266); rebook
  * opens the booking sheet with the same client and services; move takes a
  * stylist, a day and a time (the keyboard's way to do what a drag does);
  * cancel happens at once, with Undo in the toast rather than "Are you
@@ -46,20 +47,27 @@ export interface MoveTo {
 export function VisitPanel({
   day,
   visit,
+  now,
   currency,
   onClose,
   onCheckIn,
   onUndoCheckIn,
+  onFinish,
+  onReopen,
   onRebook,
   onMove,
   onCancel,
 }: {
   day: CalendarDay;
   visit: CalendarVisit | null;
+  /** Minutes past the salon's midnight, when the day is today. */
+  now: number | null;
   currency: string;
   onClose: () => void;
   onCheckIn: (visit: CalendarVisit) => void;
   onUndoCheckIn: (visit: CalendarVisit) => void;
+  onFinish: (visit: CalendarVisit, status: 'COMPLETED' | 'NO_SHOW') => void;
+  onReopen: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
   onMove: (visit: CalendarVisit, to: MoveTo) => void;
   onCancel: (visit: CalendarVisit) => void;
@@ -82,10 +90,13 @@ export function VisitPanel({
             key={visit.id}
             day={day}
             visit={visit}
+            now={now}
             currency={currency}
             onClose={onClose}
             onCheckIn={onCheckIn}
             onUndoCheckIn={onUndoCheckIn}
+            onFinish={onFinish}
+            onReopen={onReopen}
             onRebook={onRebook}
             onMove={onMove}
             onCancel={onCancel}
@@ -99,20 +110,26 @@ export function VisitPanel({
 function PanelBody({
   day,
   visit,
+  now,
   currency,
   onClose,
   onCheckIn,
   onUndoCheckIn,
+  onFinish,
+  onReopen,
   onRebook,
   onMove,
   onCancel,
 }: {
   day: CalendarDay;
   visit: CalendarVisit;
+  now: number | null;
   currency: string;
   onClose: () => void;
   onCheckIn: (visit: CalendarVisit) => void;
   onUndoCheckIn: (visit: CalendarVisit) => void;
+  onFinish: (visit: CalendarVisit, status: 'COMPLETED' | 'NO_SHOW') => void;
+  onReopen: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
   onMove: (visit: CalendarVisit, to: MoveTo) => void;
   onCancel: (visit: CalendarVisit) => void;
@@ -123,6 +140,11 @@ function PanelBody({
     visit.status === 'SCHEDULED' ||
     visit.status === 'CONFIRMED' ||
     visit.status === 'IN_PROGRESS';
+  const past = day.date < day.today;
+  const started =
+    past || (day.date === day.today && now !== null && now >= visit.start);
+  // Nobody checks in to yesterday: say how it went.
+  const done = visit.checkedInAt || past;
   const [moving, setMoving] = useState(false);
   const arrivedAt = visit.checkedInAt
     ? new Intl.DateTimeFormat('en-US', {
@@ -151,7 +173,7 @@ function PanelBody({
             {stylist?.displayName ?? 'a stylist'}
           </BottomSheetDescription>
           <p className="mt-2 flex items-center gap-1.5 text-sm" role="status">
-            {arrivedAt ? (
+            {arrivedAt && open ? (
               <>
                 <span
                   aria-hidden="true"
@@ -178,6 +200,15 @@ function PanelBody({
 
       {open && (
         <div className="flex flex-wrap gap-2">
+          {!done && <Button onClick={() => onCheckIn(visit)}>Check in</Button>}
+          {(done || started) && (
+            <Button
+              variant={done ? 'primary' : 'outline'}
+              onClick={() => onFinish(visit, 'COMPLETED')}
+            >
+              Done
+            </Button>
+          )}
           {visit.checkedInAt ? (
             <Button
               variant="outline"
@@ -187,7 +218,14 @@ function PanelBody({
               Undo check-in
             </Button>
           ) : (
-            <Button onClick={() => onCheckIn(visit)}>Check in</Button>
+            started && (
+              <Button
+                variant="outline"
+                onClick={() => onFinish(visit, 'NO_SHOW')}
+              >
+                No-show
+              </Button>
+            )
           )}
           <Button
             variant="outline"
@@ -206,7 +244,10 @@ function PanelBody({
         </div>
       )}
       {!open && (
-        <div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => onReopen(visit)}>
+            {visit.status === 'NO_SHOW' ? 'Undo no-show' : 'Undo done'}
+          </Button>
           <Button variant="outline" onClick={() => onRebook(visit)}>
             Rebook
           </Button>

@@ -3,9 +3,18 @@
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
 import { useDesk } from '@/components/desk/desk-context';
 import { clockLabel } from '@/lib/calendar/day-layout';
-import { lengthLabel, nowAndNext, todayFigures } from '@/lib/calendar/today';
+import {
+  lengthLabel,
+  nowAndNext,
+  toFinish,
+  todayFigures,
+} from '@/lib/calendar/today';
 import { dayLabels } from '@/lib/booking/booking-days';
-import { DeskRequestError, actOnVisit } from '@/lib/desk/desk-client';
+import {
+  DeskRequestError,
+  type VisitAction,
+  actOnVisit,
+} from '@/lib/desk/desk-client';
 import type { CalendarVisit } from '@/lib/services/calendar-day';
 import type { TodayView as View } from '@/lib/services/today';
 import { CalendarPlus } from 'lucide-react';
@@ -15,6 +24,11 @@ import { useEffect, useState } from 'react';
 
 /** How many rows each list shows before pointing at the calendar. */
 const ROWS = 6;
+
+const solid =
+  'bg-ink-strong text-surface hover:bg-ink focus-visible:outline-focus h-9 rounded-lg px-3 text-sm font-medium transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2';
+const quiet =
+  'text-ink-soft hover:text-ink-strong focus-visible:outline-focus ml-auto block min-h-6 min-w-6 py-1 text-xs underline underline-offset-4 focus-visible:outline-2';
 
 interface TodayViewProps {
   businessId: string;
@@ -46,6 +60,8 @@ export function TodayView({
   const router = useRouter();
   const [visits, setVisits] = useState(view.day.visits);
   const [problem, setProblem] = useState<{ id: string; text: string }>();
+  /** The last visit finished here: its row stays, with Undo. */
+  const [finished, setFinished] = useState<string>();
 
   useEffect(() => setVisits(view.day.visits), [view.day.visits]);
   useEffect(() => {
@@ -55,7 +71,20 @@ export function TodayView({
 
   const day = { ...view.day, visits };
   const figures = todayFigures(day, view.now);
-  const upcoming = nowAndNext(day, view.now);
+  const justFinished = (visit: CalendarVisit) =>
+    visit.id === finished &&
+    (visit.status === 'COMPLETED' || visit.status === 'NO_SHOW');
+  // As if it were still open, so it keeps its place in whichever list.
+  const shown = {
+    ...day,
+    visits: visits.map(visit =>
+      justFinished(visit) ? { ...visit, status: 'SCHEDULED' as const } : visit
+    ),
+  };
+  const asItIs = (visit: CalendarVisit) =>
+    visits.find(each => each.id === visit.id) ?? visit;
+  const upcoming = nowAndNext(shown, view.now).map(asItIs);
+  const over = toFinish(shown, view.now).map(asItIs);
   const mine = view.mode === 'stylist';
   const stylistName = (id: string) =>
     view.day.stylists.find(stylist => stylist.id === id)?.displayName ?? '';
@@ -65,22 +94,22 @@ export function TodayView({
   });
   const calendarHref = `/dashboard/${businessSlug}/appointments/calendar`;
 
-  const setArrival = (id: string, checkedInAt: string | null) =>
-    setVisits(current =>
-      current.map(visit =>
-        visit.id === id ? { ...visit, checkedInAt } : visit
-      )
-    );
-
-  const arrive = async (visit: CalendarVisit, here: boolean) => {
+  /** Show it now, save it, and put it back if the save fails. */
+  const act = async (
+    visit: CalendarVisit,
+    change: Partial<CalendarVisit>,
+    action: VisitAction
+  ) => {
+    const show = (next: CalendarVisit) =>
+      setVisits(current =>
+        current.map(each => (each.id === visit.id ? next : each))
+      );
     setProblem(undefined);
-    setArrival(visit.id, here ? new Date().toISOString() : null);
+    show({ ...visit, ...change });
     try {
-      await actOnVisit(businessId, visit.id, {
-        action: here ? 'check-in' : 'undo-check-in',
-      });
+      await actOnVisit(businessId, visit.id, action);
     } catch (error) {
-      setArrival(visit.id, visit.checkedInAt);
+      show(visit);
       setProblem({
         id: visit.id,
         text:
@@ -91,12 +120,138 @@ export function TodayView({
     }
   };
 
+  const finish = (visit: CalendarVisit, status: 'COMPLETED' | 'NO_SHOW') => {
+    setFinished(visit.id);
+    act(
+      visit,
+      { status },
+      { action: status === 'COMPLETED' ? 'finish' : 'no-show' }
+    );
+  };
+
   const arrivedAt = (iso: string) =>
     new Intl.DateTimeFormat('en-US', {
       timeZone: view.day.timezone,
       hour: 'numeric',
       minute: '2-digit',
     }).format(new Date(iso));
+
+  const name = (visit: CalendarVisit) => visit.client.name;
+  /** What the desk does next with a visit, and the undo of what it just did. */
+  const actions = (visit: CalendarVisit) => {
+    const { status, checkedInAt } = visit;
+    const undo = (label: string, onClick: () => void) => (
+      <button
+        type="button"
+        className={quiet}
+        onClick={onClick}
+        aria-label={label}
+      >
+        Undo
+      </button>
+    );
+    if (justFinished(visit)) {
+      return (
+        <p className="text-ink-soft shrink-0 text-right text-sm">
+          {status === 'COMPLETED' ? 'Done' : 'No-show'}
+          {undo(
+            `Undo ${name(visit)}’s ${status === 'COMPLETED' ? 'done' : 'no-show'}`,
+            () => act(visit, { status: 'SCHEDULED' }, { action: 'reopen' })
+          )}
+        </p>
+      );
+    }
+    const ended = visit.end <= view.now;
+    return (
+      <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+        {checkedInAt || ended ? (
+          <button
+            type="button"
+            className={solid}
+            onClick={() => finish(visit, 'COMPLETED')}
+            aria-label={`Done with ${name(visit)}`}
+          >
+            Done
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={solid}
+            onClick={() =>
+              act(
+                visit,
+                { checkedInAt: new Date().toISOString() },
+                { action: 'check-in' }
+              )
+            }
+            aria-label={`Check in ${name(visit)}`}
+          >
+            Check in
+          </button>
+        )}
+        {checkedInAt ? (
+          <p className="text-ink-success text-xs">
+            Arrived {arrivedAt(checkedInAt)}
+            {undo(`Undo ${name(visit)}’s check-in`, () =>
+              act(visit, { checkedInAt: null }, { action: 'undo-check-in' })
+            )}
+          </p>
+        ) : (
+          visit.start <= view.now && (
+            <button
+              type="button"
+              className={quiet}
+              onClick={() => finish(visit, 'NO_SHOW')}
+              aria-label={`No-show: ${name(visit)}`}
+            >
+              No-show
+            </button>
+          )
+        )}
+      </div>
+    );
+  };
+
+  const row = (visit: CalendarVisit) => {
+    const current = visit.start <= view.now && visit.end > view.now;
+    return (
+      <li
+        key={visit.id}
+        className="relative flex items-center gap-4 py-3"
+        data-next-visit={visit.client.name}
+      >
+        {current && (
+          <span
+            aria-hidden="true"
+            className="bg-gold absolute top-2 bottom-2 -left-3 w-0.5 rounded-full"
+          />
+        )}
+        <p className="text-ink-strong w-20 shrink-0 text-sm tabular-nums">
+          {current && (
+            <span className="text-ink-gold block text-xs font-semibold tracking-wide uppercase">
+              Now
+            </span>
+          )}
+          {clockLabel(visit.start)}
+        </p>
+        <div className="min-w-0 flex-1">
+          <p className="text-ink-strong truncate font-medium">
+            {visit.client.name}
+          </p>
+          <p className="text-ink-soft truncate text-sm">
+            {visit.services.map(service => service.name).join(', ')}
+            {mine ? '' : ` · ${stylistName(visit.staffId)}`}
+          </p>
+          {problem?.id === visit.id && (
+            <p role="alert" className="text-ink-error text-sm">
+              {problem.text}
+            </p>
+          )}
+        </div>
+        {actions(visit)}
+      </li>
+    );
+  };
 
   const strip: { label: string; value: string; note?: string }[] = [
     { label: mine ? 'Your visits' : 'Visits', value: String(figures.visits) },
@@ -187,73 +342,13 @@ export function TodayView({
               <p className="border-line text-ink-muted rounded-lg border border-dashed p-6 text-sm">
                 {figures.visits === 0
                   ? 'Nothing booked today.'
-                  : 'Everyone booked today has been seen.'}
+                  : over.length
+                    ? 'No one else is booked today.'
+                    : 'Everyone booked today has been seen.'}
               </p>
             ) : (
               <ol className="border-line divide-line divide-y border-y">
-                {upcoming.slice(0, ROWS).map(visit => {
-                  const current = visit.start <= view.now;
-                  return (
-                    <li
-                      key={visit.id}
-                      className="relative flex items-center gap-4 py-3"
-                      data-next-visit={visit.client.name}
-                    >
-                      {current && (
-                        <span
-                          aria-hidden="true"
-                          className="bg-gold absolute top-2 bottom-2 -left-3 w-0.5 rounded-full"
-                        />
-                      )}
-                      <p className="text-ink-strong w-20 shrink-0 text-sm tabular-nums">
-                        {current && (
-                          <span className="text-ink-gold block text-xs font-semibold tracking-wide uppercase">
-                            Now
-                          </span>
-                        )}
-                        {clockLabel(visit.start)}
-                      </p>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-ink-strong truncate font-medium">
-                          {visit.client.name}
-                        </p>
-                        <p className="text-ink-soft truncate text-sm">
-                          {visit.services
-                            .map(service => service.name)
-                            .join(', ')}
-                          {mine ? '' : ` · ${stylistName(visit.staffId)}`}
-                        </p>
-                        {problem?.id === visit.id && (
-                          <p role="alert" className="text-ink-error text-sm">
-                            {problem.text}
-                          </p>
-                        )}
-                      </div>
-                      {visit.checkedInAt ? (
-                        <p className="text-ink-success shrink-0 text-right text-sm">
-                          Arrived {arrivedAt(visit.checkedInAt)}
-                          <button
-                            type="button"
-                            className="text-ink-soft hover:text-ink-strong focus-visible:outline-focus block w-full text-right text-xs underline underline-offset-4 focus-visible:outline-2"
-                            onClick={() => arrive(visit, false)}
-                            aria-label={`Undo ${visit.client.name}’s check-in`}
-                          >
-                            Undo
-                          </button>
-                        </p>
-                      ) : (
-                        <button
-                          type="button"
-                          className="bg-ink-strong text-surface hover:bg-ink focus-visible:outline-focus h-9 shrink-0 rounded-lg px-3 text-sm font-medium transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2"
-                          onClick={() => arrive(visit, true)}
-                          aria-label={`Check in ${visit.client.name}`}
-                        >
-                          Check in
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
+                {upcoming.slice(0, ROWS).map(row)}
               </ol>
             )}
             {upcoming.length > ROWS && (
@@ -266,6 +361,31 @@ export function TodayView({
                   See the whole day
                 </Link>
               </p>
+            )}
+            {over.length > 0 && (
+              <div className="mt-8" data-to-finish>
+                <h2 className="text-ink-strong text-lg font-semibold">
+                  To finish
+                </h2>
+                <p className="text-ink-muted mb-3 text-sm">
+                  Over, but not marked done or a no-show.
+                </p>
+                <ol className="border-line divide-line divide-y border-y">
+                  {over.slice(0, ROWS).map(row)}
+                </ol>
+                {over.length > ROWS && (
+                  <p className="text-ink-soft mt-3 text-sm">
+                    {over.length - ROWS} more on the{' '}
+                    <Link
+                      href={calendarHref}
+                      className="text-ink-strong underline underline-offset-4"
+                    >
+                      calendar
+                    </Link>
+                    .
+                  </p>
+                )}
+              </div>
             )}
           </section>
 

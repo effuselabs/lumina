@@ -20,9 +20,11 @@ import {
  */
 
 const prisma = new PrismaClient();
+/** Only this worker's bookings: another may still be looking at its own. */
+const made: string[] = [];
 test.afterAll(async () => {
   await prisma.appointment.deleteMany({
-    where: { clientName: { startsWith: 'Shared' } },
+    where: { id: { in: made } },
   });
   await prisma.$disconnect();
 });
@@ -110,6 +112,7 @@ test('sends no takings or surnames, and masks a phone number until tapped', asyn
     }
   );
   expect(booked.status(), await booked.text()).toBe(201);
+  made.push((await booked.json()).appointment.id);
 
   await page.goto(
     `/dashboard/${business.slug}/appointments/calendar?date=${date}`

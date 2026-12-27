@@ -109,7 +109,6 @@ visit's parts, `lib/services/visit-parts.ts`, never from its own times.
 | Work                                              | Issue                                                   | Size |
 | ------------------------------------------------- | ------------------------------------------------------- | ---- |
 | **Sales, tax and tips:** record how a client paid | [#267](https://github.com/effuselabs/lumina/issues/267) | L    |
-| Finish a visit, or mark a no-show                 | [#266](https://github.com/effuselabs/lumina/issues/266) | M    |
 | Tax by service and product                        | [#268](https://github.com/effuselabs/lumina/issues/268) | M    |
 | The day's total, and closing the till             | [#269](https://github.com/effuselabs/lumina/issues/269) | M    |
 | Holidays, days off, sick days, breaks             | [#270](https://github.com/effuselabs/lumina/issues/270) | M    |

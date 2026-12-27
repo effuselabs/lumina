@@ -4,8 +4,10 @@ import {
   VisitError,
   cancelVisit,
   checkIn,
+  finishVisit,
   moveVisit,
   reinstateVisit,
+  reopenVisit,
   undoCheckIn,
 } from '@/lib/services/visit-actions';
 import { NextRequest, NextResponse } from 'next/server';
@@ -18,6 +20,9 @@ const quarterHour = z
 const action = z.discriminatedUnion('action', [
   z.object({ action: z.literal('check-in') }),
   z.object({ action: z.literal('undo-check-in') }),
+  z.object({ action: z.literal('finish') }),
+  z.object({ action: z.literal('no-show') }),
+  z.object({ action: z.literal('reopen') }),
   z.object({
     action: z.literal('move'),
     staffId: z.string().cuid(),
@@ -45,8 +50,9 @@ const refuse = (status: number, userMessage: string, type: string) =>
 
 /**
  * PATCH /api/businesses/[businessId]/desk/appointments/[appointmentId] — what
- * staff do to a visit from the calendar (#160): check in, move, cancel, and
- * undo each. One action per request.
+ * staff do to a visit from the calendar (#160): check in, move, cancel, mark
+ * done or a no-show (#266), and undo each. One action per request. Anyone on
+ * the team may, as with checking in: whoever is at the desk.
  */
 export async function PATCH(request: NextRequest, props: Params) {
   const { businessId, appointmentId } = await props.params;
@@ -72,6 +78,21 @@ export async function PATCH(request: NextRequest, props: Params) {
       case 'undo-check-in':
         await undoCheckIn(access.businessId, appointmentId);
         return NextResponse.json({ checkedInAt: null });
+      case 'finish':
+      case 'no-show': {
+        const outcome = body.action === 'finish' ? 'COMPLETED' : 'NO_SHOW';
+        await finishVisit(
+          access.businessId,
+          appointmentId,
+          access.userId,
+          outcome
+        );
+        return NextResponse.json({ status: outcome });
+      }
+      case 'reopen':
+        return NextResponse.json(
+          await reopenVisit(access.businessId, appointmentId, access.userId)
+        );
       case 'move': {
         if (body.anyTime && !canBookAnyTime(access.role)) {
           return refuse(

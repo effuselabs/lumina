@@ -4,6 +4,7 @@ import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import { DEMO_EMMA_EMAIL, DEMO_PASSWORD } from '../prisma/demo-accounts';
 import { signInAsOwner } from './support/sign-in';
+import { expectNoViolations } from './support/axe';
 import { seededBusiness } from './support/seeded-business';
 
 /**
@@ -15,9 +16,11 @@ import { seededBusiness } from './support/seeded-business';
  */
 
 const prisma = new PrismaClient();
+/** Only this worker's bookings: another may still be looking at its own. */
+const made: string[] = [];
 test.afterAll(async () => {
   await prisma.appointment.deleteMany({
-    where: { clientName: { startsWith: 'Today ' } },
+    where: { id: { in: made } },
   });
   await prisma.$disconnect();
 });
@@ -98,6 +101,7 @@ test('the owner sees Today, and checks a client in from Now and next', async ({
     }
   }
   expect(id, 'a stylist free this quarter hour').toBeDefined();
+  made.push(id!);
 
   await openToday(page, business.slug);
   await expect(page.getByText(`Today at ${business.name}`)).toBeVisible();
@@ -173,6 +177,37 @@ test('the owner sees Today, and checks a client in from Now and next', async ({
         ).checkedInAt
     )
     .toBeNull();
+
+  // Done (#266), then Undo, then a no-show: the row stays with its Undo, the
+  // figures follow, and the client's history says so.
+  const status = async () =>
+    (
+      await prisma.appointment.findUniqueOrThrow({
+        where: { id },
+        select: { status: true },
+      })
+    ).status;
+  await row.getByRole('button', { name: /^Check in/ }).click();
+  await row.getByRole('button', { name: /^Done with/ }).click();
+  await expect(row.getByText('Done', { exact: false })).toBeVisible();
+  await expect.poll(status).toBe('COMPLETED');
+  await expectNoViolations(page, '[data-today]');
+  await row.getByRole('button', { name: /^Undo/ }).click();
+  await expect.poll(status).toBe('SCHEDULED');
+  await row.getByRole('button', { name: /^Undo.*check-in/ }).click();
+  await row.getByRole('button', { name: /^No-show/ }).click();
+  await expect.poll(status).toBe('NO_SHOW');
+  await expect(row).toContainText('No-show');
+
+  const { clientId } = await prisma.appointment.findUniqueOrThrow({
+    where: { id },
+    select: { clientId: true },
+  });
+  await page.goto(`/dashboard/${business.slug}/clients?client=${clientId}`);
+  await expect(page.locator('[data-client-sheet]')).toContainText(
+    'Didn’t come',
+    { timeout: 60_000 }
+  );
 });
 
 test('a stylist sees My day, and not the salon’s takings', async ({ page }) => {
