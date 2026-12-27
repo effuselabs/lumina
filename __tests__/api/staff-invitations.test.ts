@@ -138,6 +138,7 @@ beforeEach(async () => {
     EMAIL_OUTBOX_DIR: outbox,
     EMAIL_TRANSPORT: 'outbox',
     RESEND_API_KEY: '',
+    EMAIL_RECIPIENTS: 'anyone',
   };
   asMock(prisma.$transaction).mockImplementation(work => work(prisma));
   asMock(prisma.business.findUniqueOrThrow).mockResolvedValue({

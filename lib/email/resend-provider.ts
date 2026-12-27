@@ -23,6 +23,8 @@ export interface ResendProviderConfig {
   apiKey: string;
   fromEmail?: string;
   fromName?: string;
+  /** Required, so no sender can be built that skips the question (#295). */
+  mayEmail: (address: string) => boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ export class ResendEmailProvider extends BaseEmailProvider {
   private readonly resend: Resend;
   private readonly defaultFromEmail?: string;
   private readonly defaultFromName?: string;
+  private readonly mayEmail: (address: string) => boolean;
 
   constructor(config: ResendProviderConfig) {
     super('Resend');
@@ -46,6 +49,7 @@ export class ResendEmailProvider extends BaseEmailProvider {
     this.resend = new Resend(config.apiKey);
     this.defaultFromEmail = config.fromEmail;
     this.defaultFromName = config.fromName;
+    this.mayEmail = config.mayEmail;
   }
 
   /**
@@ -53,6 +57,13 @@ export class ResendEmailProvider extends BaseEmailProvider {
    */
   protected async sendEmail(email: EmailMessage): Promise<SendResult> {
     try {
+      if (!this.mayEmail(email.to)) {
+        throw new EmailProviderError(
+          'Not sent: EMAIL_RECIPIENTS on this server does not include this address',
+          EmailProviderErrorCode.INVALID_RECIPIENT
+        );
+      }
+
       const fromAddress = email.from || this.defaultFromEmail;
       if (!fromAddress) {
         throw new EmailProviderError(
