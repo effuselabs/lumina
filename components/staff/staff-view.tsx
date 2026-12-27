@@ -42,6 +42,8 @@ export interface StaffRow {
   week: EditableDay[] | null;
   email: string | null;
   pay: string | null;
+  /** For the owner, about someone they can remove from the team. */
+  leaving: { upcoming: number } | null;
   details:
     | (PayTerms & {
         id: string;

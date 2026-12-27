@@ -37,7 +37,10 @@ jest.mock('@/lib/prisma', () => {
       create: jest.fn(),
     },
     user: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn() },
-    staff: { findMany: jest.fn(), create: jest.fn() },
+    staff: { findMany: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
+    appointment: { groupBy: jest.fn(async () => []) },
+    $queryRaw: jest.fn(),
+    attemptCount: { deleteMany: jest.fn() },
     staffInvitation: {
       findUnique: jest.fn(),
       findUniqueOrThrow: jest.fn(),
@@ -147,6 +150,8 @@ beforeEach(async () => {
   asMock(prisma.businessUser.findFirst).mockResolvedValue(null);
   asMock(prisma.staffInvitation.findUnique).mockResolvedValue(null);
   asMock(prisma.staffInvitation.updateMany).mockResolvedValue({ count: 1 });
+  asMock(prisma.staff.updateMany).mockResolvedValue({ count: 0 });
+  asMock(prisma.$queryRaw).mockResolvedValue([{ count: 1 }]);
   asMock(prisma.staffInvitation.upsert).mockImplementation(({ create }) =>
     Promise.resolve({ id: 'inv', ...create })
   );
@@ -384,6 +389,15 @@ describe('joining', () => {
     expect((await verify(post('/verify', { token }))).status).toBe(status);
     expect((await join()).status).toBe(status);
     expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('stops after ten tries in 15 minutes, before looking at the password', async () => {
+    asMock(prisma.$queryRaw).mockResolvedValue([{ count: 11 }]);
+    const response = await accept(
+      post('/accept', { token: 'the-secret-token', password: 'a-guess' })
+    );
+    expect(response.status).toBe(429);
+    expect(prisma.staffInvitation.findUnique).not.toHaveBeenCalled();
   });
 
   it('lets one person through when it is used twice at once', async () => {

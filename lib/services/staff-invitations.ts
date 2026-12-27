@@ -342,20 +342,27 @@ export async function acceptInvitation(
           role: invitation.role,
         },
       });
-      await tx.staff.create({
-        data: {
-          businessId: invitation.businessId,
-          userId,
-          ...splitName(name),
-          displayName: terms.displayName,
-          title: terms.title || null,
-          employmentType: terms.employmentType,
-          commissionRate: terms.commissionRate,
-          chairRentalAmount: terms.chairRentalAmount,
-          chairRentalPeriod: terms.chairRentalPeriod,
-          baseSalary: terms.baseSalary,
-        },
+      const details = {
+        ...splitName(name),
+        displayName: terms.displayName,
+        title: terms.title || null,
+        employmentType: terms.employmentType,
+        commissionRate: terms.commissionRate ?? null,
+        chairRentalAmount: terms.chairRentalAmount ?? null,
+        chairRentalPeriod: terms.chairRentalPeriod ?? null,
+        baseSalary: terms.baseSalary ?? null,
+      };
+      // Someone coming back picks up where they left off: their past visits
+      // are on the row they had.
+      const { count: returned } = await tx.staff.updateMany({
+        where: { userId, businessId: invitation.businessId },
+        data: { ...details, isActive: true, endDate: null },
       });
+      if (returned === 0) {
+        await tx.staff.create({
+          data: { businessId: invitation.businessId, userId, ...details },
+        });
+      }
     });
   } catch (error) {
     // A person is a stylist at one salon (Staff.userId is unique).

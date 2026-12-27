@@ -11,6 +11,7 @@ jest.mock('next-auth', () => jest.requireActual('@auth/core/errors'));
 import {
   type CredentialDeps,
   ServiceUnavailable,
+  TooManyAttempts,
   authorizeCredentials,
 } from '@/lib/auth/authorize-credentials';
 
@@ -34,6 +35,8 @@ function deps(overrides: Partial<CredentialDeps> = {}): CredentialDeps {
   return {
     findUserByEmail: jest.fn().mockResolvedValue(owner),
     verifyPassword: jest.fn().mockResolvedValue(true),
+    takeAttempt: jest.fn().mockResolvedValue(true),
+    clearAttempts: jest.fn().mockResolvedValue(undefined),
     logError: jest.fn(),
     ...overrides,
   };
@@ -61,6 +64,36 @@ describe('authorizeCredentials', () => {
   it('returns null for an unknown email', async () => {
     const d = deps({ findUserByEmail: jest.fn().mockResolvedValue(null) });
     await expect(authorizeCredentials(valid, d)).resolves.toBeNull();
+  });
+
+  it('checks a password for an unknown email too, so the wait gives nothing away', async () => {
+    const d = deps({
+      findUserByEmail: jest.fn().mockResolvedValue(null),
+      verifyPassword: jest.fn().mockResolvedValue(true),
+    });
+    await expect(authorizeCredentials(valid, d)).resolves.toBeNull();
+    expect(d.verifyPassword).toHaveBeenCalledWith(
+      valid.password,
+      expect.stringMatching(/^\$2[ab]\$12\$.{53}$/)
+    );
+  });
+
+  it('refuses over the limit before it looks at the password', async () => {
+    const d = deps({ takeAttempt: jest.fn().mockResolvedValue(false) });
+    const attempt = authorizeCredentials(valid, d);
+    await expect(attempt).rejects.toBeInstanceOf(TooManyAttempts);
+    await expect(attempt).rejects.toMatchObject({ code: 'too_many_attempts' });
+    expect(d.verifyPassword).not.toHaveBeenCalled();
+    expect(d.logError).not.toHaveBeenCalled();
+  });
+
+  it('forgets the tries for the right password, and only for that', async () => {
+    const right = deps();
+    await authorizeCredentials(valid, right);
+    expect(right.clearAttempts).toHaveBeenCalledWith(owner.email);
+    const wrong = deps({ verifyPassword: jest.fn().mockResolvedValue(false) });
+    await authorizeCredentials(valid, wrong);
+    expect(wrong.clearAttempts).not.toHaveBeenCalled();
   });
 
   it('returns null for malformed input, without touching the database', async () => {

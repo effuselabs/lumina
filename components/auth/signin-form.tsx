@@ -114,6 +114,10 @@ export function SignInForm() {
           setGeneralError(
             "We couldn't reach our servers to check your sign-in. Your details may be fine — please try again in a moment."
           );
+        } else if (result?.code === 'too_many_attempts') {
+          setGeneralError(
+            'Too many tries. Wait 15 minutes, then sign in again.'
+          );
         } else if (result?.error) {
           setGeneralError('Invalid email or password. Please try again.');
         } else if (result?.ok) {
