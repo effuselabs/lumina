@@ -1,13 +1,18 @@
 import { earliestStart, onlineNoticeHours } from '@/lib/booking/booking-rules';
-import { clockTime, startTimes } from '@/lib/calendar/working-hours';
+import {
+  clockTime,
+  startTimes,
+  withinWindows,
+} from '@/lib/calendar/working-hours';
 import { prisma } from '@/lib/prisma';
 import { DateTime } from 'luxon';
 import {
   businessDayBounds,
   businessTimeToInstant,
   dateKeyIn,
+  minutesIntoBusinessDay,
 } from './business-time';
-import { busyTimes } from './visit-parts';
+import { type VisitPart, busyTimes, moveParts } from './visit-parts';
 import { workingDay } from './working-day';
 
 /**
@@ -230,4 +235,82 @@ export async function timesNear(
     .filter(time => away(time) <= HOURS_EITHER_SIDE * 60 * 60 * 1000)
     .sort((a, b) => away(a) - away(b))
     .slice(0, OFFERED);
+}
+
+/** A booked visit, as finding it another time needs it. */
+export interface MovableVisit {
+  id: string;
+  businessId: string;
+  staffId: string;
+  startTime: Date;
+  endTime: Date;
+  parts: VisitPart[];
+}
+
+/**
+ * The times on one day a client can move their visit to (#84): with the
+ * stylist it has, for as long as it takes, with the notice a new booking
+ * needs. A second stylist on it has to be working and free as well.
+ */
+export async function timesToMove(
+  visit: MovableVisit,
+  date: string,
+  now: Date = new Date()
+): Promise<{ startTime: Date; endTime: Date }[]> {
+  const { businessId } = visit;
+  const { timezone, publicBookingConfig } =
+    await prisma.business.findUniqueOrThrow({
+      where: { id: businessId },
+      select: {
+        timezone: true,
+        publicBookingConfig: { select: { minimumNoticeHours: true } },
+      },
+    });
+  const earliest = earliestStart(
+    'online',
+    now,
+    onlineNoticeHours(publicBookingConfig)
+  );
+  const { startOfDay, endOfDay } = businessDayBounds(date, timezone);
+  if (endOfDay < earliest) return [];
+
+  const staffIds = [...new Set(visit.parts.map(part => part.staffId))];
+  const [{ stylists }, busy] = await Promise.all([
+    workingDay(businessId, date, staffIds),
+    busyTimes(prisma, {
+      businessId,
+      staffIds,
+      from: startOfDay,
+      until: endOfDay,
+      except: visit.id,
+    }),
+  ]);
+  const free = ({ staffId, startTime, endTime }: VisitPart) =>
+    withinWindows(
+      stylists.get(staffId) ?? [],
+      minutesIntoBusinessDay(startTime, timezone),
+      minutesIntoBusinessDay(startTime, timezone) +
+        (endTime.getTime() - startTime.getTime()) / 60_000
+    ) &&
+    !busy.some(
+      other =>
+        other.staffId === staffId &&
+        other.startTime < endTime &&
+        other.endTime > startTime
+    );
+
+  const length = visit.endTime.getTime() - visit.startTime.getTime();
+  return startTimes(stylists.get(visit.staffId) ?? [], length / 60_000)
+    .map(start => businessTimeToInstant(date, clockTime(start), timezone))
+    .filter(
+      startTime =>
+        startTime >= earliest &&
+        // Where it already is isn't a move.
+        startTime.getTime() !== visit.startTime.getTime() &&
+        moveParts(visit.parts, { startTime }).every(free)
+    )
+    .map(startTime => ({
+      startTime,
+      endTime: new Date(startTime.getTime() + length),
+    }));
 }

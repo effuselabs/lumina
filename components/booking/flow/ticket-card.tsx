@@ -11,13 +11,8 @@ import type { Salon } from './booking-flow';
 /** What the ticket draws: the booking, and the salon it is at. */
 export type TicketBooking = Pick<
   Booked,
-  | 'confirmationNumber'
-  | 'start'
-  | 'end'
-  | 'staffName'
-  | 'services'
-  | 'totalPrice'
->;
+  'start' | 'end' | 'staffName' | 'services' | 'totalPrice'
+> & { confirmationNumber?: string };
 export type TicketSalon = Pick<
   Salon,
   | 'name'
@@ -32,6 +27,12 @@ export type TicketSalon = Pick<
   | 'band'
 >;
 
+const HEADINGS = {
+  booked: 'You’re booked',
+  over: 'Your appointment',
+  cancelled: 'Cancelled',
+};
+
 /**
  * The ticket itself (docs/visual-language.md, "Signature moments", 2): Lit,
  * with the salon's band across its top and its logo on it, the date in
@@ -44,12 +45,14 @@ export function TicketCard({
   salon,
   headingId,
   headingRef,
+  standing = 'booked',
 }: {
   booked: TicketBooking;
   salon: TicketSalon;
   headingId: string;
   /** Where focus lands once booked. Without it the ticket is an example. */
   headingRef?: Ref<HTMLHeadingElement>;
+  standing?: keyof typeof HEADINGS;
 }) {
   // Nobody has booked on an example, so it adds no heading to its page.
   const Heading = headingRef ? 'h2' : 'p';
@@ -90,35 +93,13 @@ export function TicketCard({
           tabIndex={headingRef ? -1 : undefined}
           className="text-ink-strong flex items-center gap-2 text-sm font-semibold outline-none"
         >
-          <svg
-            viewBox="0 0 20 20"
-            aria-hidden="true"
-            className="text-ink-success size-5"
-          >
-            <circle
-              cx="10"
-              cy="10"
-              r="9"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M6 10.5l2.75 2.75L14 8"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pathLength={1}
-              strokeDasharray={1}
-              className="animate-draw [animation-delay:160ms] motion-reduce:animate-none"
-            />
-          </svg>
-          You&rsquo;re booked
+          {standing === 'booked' && <Check />}
+          {HEADINGS[standing]}
         </Heading>
 
-        <p className="font-display text-ink-strong mt-4 text-[2.5rem] leading-[2.75rem]">
+        <p
+          className={`font-display mt-4 text-[2.5rem] leading-[2.75rem] ${standing === 'cancelled' ? 'text-ink-muted line-through decoration-1' : 'text-ink-strong'}`}
+        >
           {weekday},
           <br />
           {date}
@@ -157,17 +138,51 @@ export function TicketCard({
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-x-6 px-6 pt-5 pb-6">
-        <div>
-          <p className="text-ink-muted text-xs">Confirmation</p>
-          <p className="text-ink-strong mt-0.5 font-semibold tracking-wide tabular-nums">
-            {booked.confirmationNumber}
-          </p>
-        </div>
-        <div className="text-ink-soft text-right text-xs leading-5">
+        {booked.confirmationNumber && (
+          <div>
+            <p className="text-ink-muted text-xs">Confirmation</p>
+            <p className="text-ink-strong mt-0.5 font-semibold tracking-wide tabular-nums">
+              {booked.confirmationNumber}
+            </p>
+          </div>
+        )}
+        <div
+          className={`text-ink-soft text-xs leading-5 ${booked.confirmationNumber ? 'text-right' : ''}`}
+        >
           {place && <p>{place}</p>}
           {salon.phone && <p>{salon.phone}</p>}
         </div>
       </div>
     </div>
+  );
+}
+
+function Check() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+      className="text-ink-success size-5"
+    >
+      <circle
+        cx="10"
+        cy="10"
+        r="9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M6 10.5l2.75 2.75L14 8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        pathLength={1}
+        strokeDasharray={1}
+        className="animate-draw [animation-delay:160ms] motion-reduce:animate-none"
+      />
+    </svg>
   );
 }

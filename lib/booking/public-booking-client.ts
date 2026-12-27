@@ -60,7 +60,7 @@ const revive = (slot: WireSlot): Slot => ({
   totalPrice: Number(slot.totalPrice),
 });
 
-async function readJson<T>(response: Response): Promise<T> {
+export async function readJson<T>(response: Response): Promise<T> {
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error =
@@ -138,6 +138,8 @@ export interface Booked {
   email: string;
   /** False when the confirmation email could not be sent. */
   confirmationSent: boolean;
+  /** Where they can move or cancel it, while the salon still allows that. */
+  managePath?: string;
 }
 
 export async function bookAppointment(
@@ -168,7 +170,7 @@ export async function bookAppointment(
       client: request.client,
     }),
   });
-  const { appointment, confirmationSent } = await readJson<{
+  const { appointment, confirmationSent, managePath } = await readJson<{
     appointment: {
       confirmationNumber: string;
       dateTime: string;
@@ -179,6 +181,7 @@ export async function bookAppointment(
       client: { email: string };
     };
     confirmationSent: boolean;
+    managePath?: string;
   }>(response);
   const start = new Date(appointment.dateTime);
   return {
@@ -194,5 +197,6 @@ export async function bookAppointment(
     totalPrice: Number(appointment.totalPrice),
     email: appointment.client.email,
     confirmationSent,
+    managePath,
   };
 }

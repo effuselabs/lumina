@@ -33,6 +33,18 @@ export function onlineNoticeHours(
 }
 
 /**
+ * Until when a client may move or cancel a visit online (#84), or null at a
+ * salon that wants to be asked.
+ */
+export function changeableUntil(
+  startTime: Date,
+  config: { changeNoticeHours: number | null } | null | undefined
+): Date | null {
+  if (config?.changeNoticeHours == null) return null;
+  return new Date(startTime.getTime() - config.changeNoticeHours * 60 * MINUTE);
+}
+
+/**
  * Who may book outside a stylist's hours at the desk. Owners and managers;
  * a setting to let stylists do it too belongs to Settings (stage 5e, #162).
  */

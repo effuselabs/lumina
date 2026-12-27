@@ -1,6 +1,5 @@
 import { randomUUID } from 'crypto';
 import { render } from '@react-email/render';
-import { formatMoney } from '@/lib/booking/booking-format';
 import { createEmailProvider } from './provider';
 import {
   type AppointmentEmailData,
@@ -10,7 +9,12 @@ import {
 } from './templates/appointment-words';
 import BookingConfirmationEmail from './templates/booking-confirmation-email';
 import type { SalonRecipient } from './salon-recipients';
-import { templateEngine } from './template-engine';
+import SalonAlertEmail, {
+  type SalonAlertData,
+  type SalonNews,
+  salonAlertText,
+  salonAlertWords,
+} from './templates/salon-alert-email';
 import type { EmailMessage, EmailProvider, EmailTemplateType } from './types';
 
 /**
@@ -43,33 +47,25 @@ const TEMPLATE: Record<AppointmentNotice['kind'], EmailTemplateType> = {
   cancelled: 'cancellation_notification',
 };
 
-interface BookingEmailData extends AppointmentEmailData {
+const SALON_TEMPLATE: Record<SalonNews, EmailTemplateType> = {
+  booked: 'staff_booking_alert',
+  moved: 'staff_move_alert',
+  cancelled: 'staff_cancellation_alert',
+};
+
+export interface BookingEmailData extends AppointmentEmailData {
   customerName: string;
   customerEmail: string;
   /** Optional, for provider-side attribution. */
   businessId?: string;
 }
 
-/** A new booking, as the salon is told about it. Times already in salon time. */
-interface SalonBookingAlertData {
+/** Something a client did, as their salon is told about it. */
+interface SalonAlert extends SalonAlertData {
   businessId: string;
-  businessName: string;
   appointmentId: string;
-  confirmationNumber: string;
-  clientName: string;
-  /** A client booked at the desk may have given none. */
-  clientEmail?: string;
-  clientPhone?: string;
-  serviceName: string;
-  staffName: string;
-  appointmentDate: string;
-  appointmentTime: string;
-  price: number;
-  /** The salon's currency, an ISO 4217 code. */
-  currency: string;
-  notes?: string;
-  /** Where the salon sees the booking. */
-  viewLink: string;
+  /** For a new booking: what its client was given to quote. */
+  confirmationNumber?: string;
 }
 
 interface SendBookingConfirmationResult {
@@ -104,52 +100,44 @@ class EmailService {
   }
 
   /**
-   * Tell the salon a client booked: the stylist booked and every owner, one
-   * email each. Each recipient is attempted even if an earlier one fails, and
-   * the results come back in recipient order.
+   * Tell the salon a client booked, moved or cancelled: the stylist and every
+   * owner, one email each. Each recipient is attempted even if an earlier one
+   * fails, and the results come back in recipient order.
    */
-  async sendSalonBookingAlert(
+  async sendSalonAlert(
     recipients: SalonRecipient[],
-    data: SalonBookingAlertData
+    data: SalonAlert,
+    news: SalonNews
   ): Promise<SendBookingConfirmationResult[]> {
+    const templateType = SALON_TEMPLATE[news];
     const results: SendBookingConfirmationResult[] = [];
-
-    for (const recipient of recipients) {
-      try {
-        const rendered = await templateEngine.render('staff_booking_alert', {
-          businessName: data.businessName,
-          staffName: recipient.name,
-          clientName: data.clientName,
-          clientEmail: data.clientEmail,
-          clientPhone: data.clientPhone,
-          serviceName: `${data.serviceName} with ${data.staffName}`,
-          servicePrice: formatMoney(data.price, data.currency),
-          appointmentDate: data.appointmentDate,
-          appointmentTime: data.appointmentTime,
-          specialRequests: data.notes,
-          viewAppointmentLink: data.viewLink,
-        });
-
+    try {
+      const { subject } = salonAlertWords(data, news);
+      const html = await render(SalonAlertEmail({ data, news }));
+      const text = salonAlertText(data, news);
+      for (const { email } of recipients) {
+        const now = new Date();
         const result = await this.provider.send({
           id: randomUUID(),
           businessId: data.businessId,
-          to: recipient.email,
+          to: email,
           from: process.env.EMAIL_FROM || 'noreply@mail.uselumina.app',
-          subject: rendered.subject,
-          html: rendered.html,
-          text: rendered.text,
-          templateType: 'staff_booking_alert',
+          subject,
+          html,
+          text,
+          templateType,
           metadata: {
             appointmentId: data.appointmentId,
-            confirmationNumber: data.confirmationNumber,
+            ...(data.confirmationNumber && {
+              confirmationNumber: data.confirmationNumber,
+            }),
           },
           priority: 'normal',
           attemptCount: 0,
           maxAttempts: 3,
-          scheduledAt: new Date(),
-          createdAt: new Date(),
+          scheduledAt: now,
+          createdAt: now,
         });
-
         results.push(
           result.success
             ? { success: true, messageId: result.messageId }
@@ -158,15 +146,14 @@ class EmailService {
                 error: result.error ?? 'Email provider reported failure',
               }
         );
-      } catch (error) {
-        console.error('Failed to send staff_booking_alert email:', error);
-        results.push({
-          success: false,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
       }
+    } catch (error) {
+      console.error(`Failed to send ${templateType} email:`, error);
+      results.push({
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
     }
-
     return results;
   }
 

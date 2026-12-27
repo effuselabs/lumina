@@ -1,6 +1,5 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -22,17 +21,6 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
     </div>
   );
 }
-
-const BADGES = [
-  ['default', 'Walk-in'],
-  ['secondary', 'New client'],
-  ['outline', 'Draft'],
-  ['success', 'Paid'],
-  ['warning', 'Deposit due'],
-  ['destructive', 'No-show'],
-  ['info', 'Booked online'],
-  ['feature', 'New'],
-] as const;
 
 /** Every primitive in its resting state, and the button through a save. */
 export function ComponentSpecimens() {
@@ -93,16 +81,6 @@ export function ComponentSpecimens() {
             <Switch id="ds-deposits" />
             <Label htmlFor="ds-deposits">Take deposits online</Label>
           </div>
-        </div>
-      </Specimen>
-
-      <Specimen name="Badges">
-        <div className="flex flex-wrap gap-2">
-          {BADGES.map(([variant, label]) => (
-            <Badge key={variant} variant={variant}>
-              {label}
-            </Badge>
-          ))}
         </div>
       </Specimen>
 

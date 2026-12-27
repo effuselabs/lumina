@@ -53,7 +53,7 @@ const PUBLIC_ROUTE_PREFIXES = [
   '/api/auth/', // NextAuth handlers
   '/api/public/', // unauthenticated public booking API
   '/book/', // public booking page for a business
-  '/booking/', // booking confirmation / management by reference
+  '/booking/', // a client's own visit, on the signed link in their email
 
   // The routes below are "public" only in the sense that they carry NO SESSION.
   // Each authenticates by its own means, and each MUST keep doing so — adding a

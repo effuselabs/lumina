@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import { appUrl } from '@/lib/app-url';
 import {
   type InvitationDelivery,
   sendStaffInvitation,
@@ -78,8 +79,7 @@ const alreadyInvited = () =>
   );
 
 function invitationLink(token: string): string {
-  const origin = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
-  return `${origin}/auth/staff-invite#token=${token}`;
+  return appUrl(`/auth/staff-invite#token=${token}`);
 }
 
 /** Email it, record that it went, and say what happened. */

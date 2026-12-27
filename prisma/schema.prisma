@@ -1616,6 +1616,9 @@ model PublicBookingConfig {
   advanceBookingDays    Int     @default(30)
   minimumNoticeHours    Int     @default(2)
   maxServicesPerBooking Int     @default(3)
+  /// How long before a visit its client can still move or cancel it from the
+  /// link in their email (#84). Null: never, they ask the salon.
+  changeNoticeHours     Int?    @default(24)
 
   // Client Requirements
   requirePhone Boolean @default(true)

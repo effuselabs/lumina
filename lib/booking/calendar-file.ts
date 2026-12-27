@@ -29,6 +29,18 @@ function text(value: string): string {
     .replace(/\r?\n/g, '\\n');
 }
 
+/** Hand the visit to whatever calendar this device opens such a file with. */
+export function saveToCalendar(event: CalendarEvent): void {
+  const url = URL.createObjectURL(
+    new Blob([calendarFile(event)], { type: 'text/calendar' })
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'appointment.ics';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
 export function calendarFile(event: CalendarEvent, now = new Date()): string {
   return [
     'BEGIN:VCALENDAR',

@@ -215,6 +215,31 @@ describe('PATCH what clients should know', () => {
   });
 });
 
+describe('PATCH how late a client can change a visit (#84)', () => {
+  beforeEach(() => signedInAs('MANAGER'));
+
+  it.each([24, 0, null])(
+    'stores %s where the client’s page reads it',
+    async hours => {
+      expect((await patch({ changeNoticeHours: hours })).status).toBe(200);
+      const { create, update } = asMock(prisma.publicBookingConfig.upsert).mock
+        .calls[0][0];
+      expect(update).toEqual({ changeNoticeHours: hours });
+      // A salon that never opened online booking stays closed to it.
+      expect(create).toMatchObject({
+        isEnabled: false,
+        changeNoticeHours: hours,
+      });
+      expect(prisma.business.update).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([-1, 1.5, 169, '24'])('refuses %s', async hours => {
+    expect((await patch({ changeNoticeHours: hours })).status).toBe(400);
+    expect(prisma.publicBookingConfig.upsert).not.toHaveBeenCalled();
+  });
+});
+
 describe('PUT hours', () => {
   beforeEach(() => signedInAs('OWNER'));
 

@@ -1,7 +1,7 @@
 import { BookingFlow } from '@/components/booking/flow/booking-flow';
 import { bookingDays, salonToday } from '@/lib/booking/booking-days';
-import { bookingPresets } from '@/lib/design/tokens';
-import { closedDates } from '@/lib/services/closed-dates';
+import { flowSalon } from '@/lib/booking/flow-salon';
+import { closedAmong } from '@/lib/services/closed-dates';
 import { getBusinessForPublicBooking } from '@/lib/services/business-service';
 import { listBookableServices } from '@/lib/services/public-booking-catalogue';
 
@@ -31,42 +31,16 @@ export default async function BookingPage(props: BookingPageProps) {
     MAX_DAYS
   );
 
-  const today = salonToday(business.timezone);
-  const days = bookingDays(today, span);
-  // A date's own hours stand in for the week's (#270).
-  const special = await closedDates(business.id, today);
-  const closedDays = days
-    .filter(({ date, weekday }) => {
-      const own = special.find(each => each.from <= date && date <= each.until);
-      return own
-        ? !own.hours
-        : business.businessHours.some(
-            day => day.dayOfWeek === weekday && day.isClosed
-          );
-    })
-    .map(({ date }) => date);
+  const days = bookingDays(salonToday(business.timezone), span).map(
+    ({ date }) => date
+  );
+  const closedDays = await closedAmong(business, days);
 
   return (
     <BookingFlow
-      salon={{
-        id: business.id,
-        name: business.name,
-        timezone: business.timezone,
-        currency: business.currency,
-        address: business.address,
-        city: business.city,
-        phone: business.phone,
-        logo: business.logo,
-        logoPlate: business.logoPlate,
-        preset: business.preset,
-        band: {
-          light: bookingPresets[business.preset].light,
-          dark: bookingPresets[business.preset].dark,
-        },
-        maxServices: business.maxServicesPerBooking,
-      }}
+      salon={flowSalon(business)}
       services={services}
-      days={days.map(({ date }) => date)}
+      days={days}
       closedDays={closedDays}
     />
   );

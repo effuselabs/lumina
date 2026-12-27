@@ -5,6 +5,8 @@ import { z } from 'zod';
 import {
   PublicAvailabilityResponse,
   PublicBookingCreatedResponse,
+  PublicVisitChangedResponse,
+  PublicVisitTimesResponse,
 } from '@/lib/booking/public-responses';
 
 /**
@@ -88,8 +90,20 @@ describe('public booking responses carry only allow-listed fields', () => {
       'appointment.business.phone',
       'appointment.business.email',
       'confirmationSent',
+      'managePath',
       'message',
     ]);
+  });
+});
+
+describe('a client’s own visit', () => {
+  it('sends times and whether an email went, and nothing about anyone', () => {
+    expect(fieldsOf(PublicVisitTimesResponse)).toEqual([
+      'times[].startTime',
+      'times[].endTime',
+      'nextDate',
+    ]);
+    expect(fieldsOf(PublicVisitChangedResponse)).toEqual(['emailed']);
   });
 });
 

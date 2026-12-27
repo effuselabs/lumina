@@ -1,3 +1,4 @@
+import { appUrl } from '@/lib/app-url';
 import { PrintButton } from '@/components/settings/print-button';
 import { requireBusinessAccess } from '@/lib/auth';
 import { bookingQrSvg } from '@/lib/branding/counter-card';
@@ -27,8 +28,7 @@ export default async function CounterCardPage(props: {
   const settings = await salonSettings(business.id);
   if (!settings) notFound();
 
-  const origin = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
-  const url = `${origin}/book/${business.id}`;
+  const url = appUrl(`/book/${business.id}`);
   const qr = await bookingQrSvg(url, {
     ink: paper.inkStrong,
     paper: paper.surface,

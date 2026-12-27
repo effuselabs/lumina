@@ -14,6 +14,7 @@ export type EmailTemplateType =
   | 'cancellation_notification'
   | 'modification_notification'
   | 'staff_booking_alert'
+  | 'staff_move_alert'
   | 'staff_cancellation_alert'
   | 'daily_booking_summary'
   | 'staff_invitation';

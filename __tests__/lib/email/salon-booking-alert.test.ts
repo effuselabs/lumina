@@ -23,6 +23,12 @@ jest.mock('@/lib/prisma', () => ({
   },
 }));
 
+// Jest can't run its dynamic import of react-dom.
+jest.mock('@react-email/render', () => ({
+  render: async (email: React.ReactElement) =>
+    jest.requireActual('react-dom/server').renderToStaticMarkup(email),
+}));
+
 const SALON = 'clsalonaaaaaaaaaaaaaaaaaa';
 const STYLIST = 'clstaffaaaaaaaaaaaaaaaaaa';
 
@@ -77,7 +83,7 @@ describe('salonRecipientsForBooking', () => {
   });
 });
 
-describe('emailService.sendSalonBookingAlert', () => {
+describe('emailService.sendSalonAlert', () => {
   let dir: string;
   const saved = { ...process.env };
 
@@ -101,7 +107,7 @@ describe('emailService.sendSalonBookingAlert', () => {
       typeof import('@/lib/email/email-service')
     >('@/lib/email/email-service');
 
-    const results = await emailService.sendSalonBookingAlert(
+    const results = await emailService.sendSalonAlert(
       [
         { email: 'mike@salon.test', name: 'Mike' },
         { email: 'owner@salon.test', name: 'Sarah' },
@@ -121,7 +127,8 @@ describe('emailService.sendSalonBookingAlert', () => {
         currency: 'GBP',
         viewLink:
           'https://app.test/dashboard/studio-nine/appointments/calendar',
-      }
+      },
+      'booked'
     );
 
     expect(results.map(result => result.success)).toEqual([true, true]);
@@ -144,8 +151,5 @@ describe('emailService.sendSalonBookingAlert', () => {
       expect(email.text).toContain('10:00 AM PDT');
       expect(email.text).toContain('Price: £65');
     }
-    expect(emails.find(e => e.to === 'owner@salon.test')?.text).toContain(
-      'Hi Sarah'
-    );
   });
 });

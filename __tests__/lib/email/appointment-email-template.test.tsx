@@ -3,6 +3,9 @@
  */
 import { renderToStaticMarkup } from 'react-dom/server';
 import BookingConfirmationEmail from '@/lib/email/templates/booking-confirmation-email';
+import SalonAlertEmail, {
+  salonAlertText,
+} from '@/lib/email/templates/salon-alert-email';
 import { appointmentText } from '@/lib/email/templates/appointment-words';
 import { appointmentWhen } from '@/lib/email/appointment-time';
 
@@ -118,6 +121,69 @@ describe.each([
       })
     ).toContain(
       'To change or cancel, call 204-555-0100 or email hello@sunset.example.'
+    );
+  });
+});
+
+describe('changing a visit online', () => {
+  const manage = {
+    link: 'https://app.test/booking/visit.signature',
+    until: 'Tuesday, October 20, 2:00 PM',
+  };
+  const phone = { businessPhone: '204-555-0100' };
+
+  it('links to the page, says until when, and who to call after', () => {
+    const markup = renderToStaticMarkup(
+      BookingConfirmationEmail({ ...base, ...phone, manage })
+    );
+    expect(markup).toContain(`href="${manage.link}"`);
+    const body = text({ ...base, ...phone, manage });
+    expect(body).toContain('Change or cancel');
+    expect(body).toContain(
+      'You can do that online until Tuesday, October 20, 2:00 PM. After that, call 204-555-0100.'
+    );
+    expect(
+      appointmentText({ ...base, ...phone, manage }, { kind: 'confirmed' })
+    ).toContain(manage.link);
+  });
+
+  it('is not offered on a cancelled one', () => {
+    const body = appointmentText({ ...base, manage }, { kind: 'cancelled' });
+    expect(body).not.toContain(manage.link);
+  });
+});
+
+/** Everything a client types reaches the salon's inbox as words (#84). */
+describe('the salon’s email', () => {
+  const alert = {
+    ...base,
+    clientName: 'Ada Client',
+    viewLink: 'https://app.test/dashboard/sunset/appointments/calendar',
+  };
+  const html = (
+    data: Parameters<typeof SalonAlertEmail>[0]['data'],
+    news: Parameters<typeof SalonAlertEmail>[0]['news'] = 'booked'
+  ) => renderToStaticMarkup(SalonAlertEmail({ data, news }));
+
+  it('never treats a client’s note as markup', () => {
+    const markup = html({
+      ...alert,
+      notes: '<a href="https://elsewhere.test">Sign in</a>',
+    });
+    expect(markup).not.toContain('href="https://elsewhere.test"');
+    expect(markup).toContain('&lt;a href=');
+  });
+
+  it('says what the client did, and when it was', () => {
+    const previous = {
+      appointmentDate: 'Tuesday, October 20, 2026',
+      appointmentTime: '10:00 AM – 11:00 AM PDT',
+    };
+    expect(salonAlertText({ ...alert, previous }, 'moved')).toContain(
+      'Was: Tuesday, October 20, 2026, 10:00 AM – 11:00 AM PDT'
+    );
+    expect(salonAlertText(alert, 'cancelled')).toContain(
+      'The time is free again.'
     );
   });
 });

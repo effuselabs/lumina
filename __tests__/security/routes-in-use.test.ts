@@ -16,7 +16,6 @@ import { preProcessFile } from 'typescript';
 /** Each route, and the file in the app that calls it. */
 const CALLED_BY: Record<string, string> = {
   '/api/auth/register': 'components/auth/signup-form.tsx',
-  '/api/booking/[id]': 'components/booking/booking-management.tsx',
   '/api/business': 'components/onboarding/onboarding-flow.tsx',
   '/api/businesses/[businessId]/clients': 'lib/clients/clients-client.ts',
   '/api/businesses/[businessId]/clients/[clientId]':
@@ -66,6 +65,8 @@ const CALLED_BY: Record<string, string> = {
   '/api/public/booking/[businessId]/book':
     'lib/booking/public-booking-client.ts',
   '/api/public/booking/[businessId]/csrf-token': 'lib/booking/csrf-token.ts',
+  '/api/public/visit/[visit]': 'lib/booking/visit-client.ts',
+  '/api/public/visit/[visit]/times': 'lib/booking/visit-client.ts',
   '/api/staff/invite/accept': 'lib/staff/invitations-client.ts',
   '/api/staff/invite/verify': 'lib/staff/invitations-client.ts',
 };

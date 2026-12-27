@@ -668,10 +668,10 @@ test.describe('booking loop', () => {
   /**
    * Two appointments moved into the same free hour at the same moment.
    *
-   * `PUT /api/booking/[id]` checked for a clash, then updated in a separate
+   * A route that has since gone checked for a clash, then updated in a separate
    * statement, so both moves passed the check and the stylist ended up with
    * two clients at once — the race the booking write had, on the reschedule
-   * path. The appointments are written directly, far enough out that nothing
+   * path. The desk and the client's own page both move through `moveVisit`. The appointments are written directly, far enough out that nothing
    * else books there, and removed afterwards.
    */
   test('concurrent reschedules into one slot move only one', async ({
@@ -679,17 +679,14 @@ test.describe('booking loop', () => {
   }) => {
     test.setTimeout(60_000);
     const business = await seededBusiness();
-    const staff = await prisma.staff.findFirst({
-      where: { businessId: business.id, isActive: true },
-      select: { id: true },
+    // A stylist, and something they do: a move is refused without it.
+    const { staff, service } = await prisma.staffService.findFirstOrThrow({
+      where: { staff: { businessId: business.id, isActive: true } },
+      select: {
+        staff: { select: { id: true } },
+        service: { select: { id: true, name: true } },
+      },
     });
-    expect(staff, 'an active staff member').toBeTruthy();
-    // Every real appointment has a service, and the route reads the first.
-    const service = await prisma.service.findFirst({
-      where: { businessId: business.id, isActive: true },
-      select: { id: true, name: true },
-    });
-    expect(service, 'an active service').toBeTruthy();
 
     // A day per project, a year out: clear of every other test's bookings.
     const day = new Date();
@@ -702,7 +699,7 @@ test.describe('booking loop', () => {
         prisma.appointment.create({
           data: {
             businessId: business.id,
-            staffId: staff!.id,
+            staffId: staff.id,
             startTime: at(hour),
             endTime: at(hour + 1),
             totalDuration: 60,
@@ -710,15 +707,15 @@ test.describe('booking loop', () => {
             clientName: 'Concurrent Reschedule',
             parts: {
               create: {
-                staffId: staff!.id,
+                staffId: staff.id,
                 startTime: at(hour),
                 endTime: at(hour + 1),
               },
             },
             services: {
               create: {
-                serviceId: service!.id,
-                serviceName: service!.name,
+                serviceId: service.id,
+                serviceName: service.name,
                 price: 50,
                 duration: 60,
               },
@@ -729,6 +726,8 @@ test.describe('booking loop', () => {
       )
     );
 
+    const target = DateTime.fromJSDate(at(14)).setZone(business.timezone);
+
     const ownerContext = await newContext(browser, {
       baseURL: test.info().project.use.baseURL,
     });
@@ -738,12 +737,18 @@ test.describe('booking loop', () => {
 
       const responses = await Promise.all(
         created.map(({ id }) =>
-          ownerContext.request.put(`/api/booking/${id}`, {
-            data: {
-              startTime: at(14).toISOString(),
-              endTime: at(15).toISOString(),
-            },
-          })
+          ownerContext.request.patch(
+            `/api/businesses/${business.id}/desk/appointments/${id}`,
+            {
+              data: {
+                action: 'move',
+                staffId: staff.id,
+                date: target.toISODate(),
+                time: target.toFormat('HH:mm'),
+                anyTime: true,
+              },
+            }
+          )
         )
       );
 

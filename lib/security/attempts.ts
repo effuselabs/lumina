@@ -47,6 +47,11 @@ export const joinLimits = (token: string): Limit[] => [
   { key: `join:${token}`, most: 10, minutes: 15 },
 ];
 
+/** One visit moved back and forth emails the whole salon each time (#84). */
+export const visitChangeLimits = (appointmentId: string): Limit[] => [
+  { key: `visit-change:${appointmentId}`, most: 10, minutes: 60 },
+];
+
 export const signUpLimits = (address: string | null): Limit[] =>
   address ? [{ key: `sign-up-from:${address}`, most: 20, minutes: 60 }] : [];
 

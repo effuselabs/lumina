@@ -13,6 +13,7 @@ import {
   BookingRequestError,
   type Slot,
   bookAppointment,
+  fetchAvailability,
 } from '@/lib/booking/public-booking-client';
 import { priceRange, priceWith } from '@/lib/booking/visit-price';
 import type { BookableService } from '@/lib/services/public-booking-catalogue';
@@ -161,6 +162,23 @@ export function BookingFlow({
 
   const changeDay = useCallback((next: string) => setDay(next), []);
 
+  const minutes = basket.reduce((sum, service) => sum + service.duration, 0);
+  const serviceKey = basket.map(service => service.id).join(',');
+  const findTimes = useCallback(
+    (date: string, staffId: string | null, signal: AbortSignal) =>
+      fetchAvailability(
+        salon.id,
+        {
+          serviceIds: serviceKey.split(','),
+          duration: minutes,
+          date,
+          staffId,
+        },
+        signal
+      ),
+    [salon.id, serviceKey, minutes]
+  );
+
   const book = async () => {
     if (!slot) return;
     const found = returning ? {} : checkDetails(draft);
@@ -229,7 +247,6 @@ export function BookingFlow({
     );
   }
 
-  const minutes = basket.reduce((sum, service) => sum + service.duration, 0);
   const chosen = stylists.filter(({ id }) => !stylist || id === stylist);
 
   return (
@@ -246,11 +263,9 @@ export function BookingFlow({
       )}
       {step === 'time' && (
         <TimePicker
-          businessId={salon.id}
+          find={findTimes}
           currency={salon.currency}
           timezone={salon.timezone}
-          serviceIds={basket.map(service => service.id)}
-          duration={minutes}
           stylists={stylists}
           stylist={stylist}
           onStylist={setStylist}
@@ -259,7 +274,7 @@ export function BookingFlow({
           day={day}
           onDay={changeDay}
           onPick={pick}
-          onBack={() => go('service')}
+          back={{ label: 'Change service', onClick: () => go('service') }}
           notice={notice}
         />
       )}

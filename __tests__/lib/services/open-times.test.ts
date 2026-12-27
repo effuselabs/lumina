@@ -1,6 +1,11 @@
 import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
 import { prisma } from '@/lib/prisma';
-import { nextTimes, openTimes, timesNear } from '@/lib/services/open-times';
+import {
+  nextTimes,
+  openTimes,
+  timesNear,
+  timesToMove,
+} from '@/lib/services/open-times';
 import { workingDay } from '@/lib/services/working-day';
 
 /**
@@ -10,7 +15,7 @@ import { workingDay } from '@/lib/services/working-day';
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
-    business: { findUnique: jest.fn() },
+    business: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn() },
     service: { findMany: jest.fn() },
     staff: { findMany: jest.fn() },
     appointmentPart: { findMany: jest.fn() },
@@ -154,4 +159,66 @@ it('offers what is nearest a time that was just taken', async () => {
     '2026-12-09T17:15',
     '2026-12-09T17:00',
   ]);
+});
+
+describe('moving a visit (#84)', () => {
+  const at9 = new Date('2026-12-09T17:00:00Z');
+  const half = (start: Date) => new Date(start.getTime() + 30 * 60_000);
+  const visit = {
+    id: 'visit',
+    businessId: 'salon',
+    staffId: 'ben',
+    startTime: at9,
+    endTime: half(at9),
+    parts: [{ staffId: 'ben', startTime: at9, endTime: half(at9) }],
+  };
+  const startsOf = (times: { startTime: Date }[]) =>
+    times.map(({ startTime }) => startTime.toISOString().slice(11, 16));
+
+  beforeEach(() => {
+    asMock(prisma.business.findUniqueOrThrow).mockResolvedValue({
+      timezone: 'America/Los_Angeles',
+      publicBookingConfig: { minimumNoticeHours: 2 },
+    });
+  });
+
+  it('offers its own stylist’s times, and doesn’t count itself as busy', async () => {
+    expect(
+      startsOf(await timesToMove(visit, '2026-12-09', wanted.now))
+    ).toEqual(['17:15', '17:30']);
+    expect(
+      asMock(prisma.appointmentPart.findMany).mock.calls[0][0].where
+    ).toMatchObject({ appointment: { id: { not: 'visit' } } });
+  });
+
+  it('leaves out the time it already has, and any too soon to book', async () => {
+    const already = new Date('2026-12-09T17:15:00Z');
+    const now = {
+      ...visit,
+      startTime: already,
+      endTime: half(already),
+      parts: [{ staffId: 'ben', startTime: already, endTime: half(already) }],
+    };
+    expect(startsOf(await timesToMove(now, '2026-12-09', wanted.now))).toEqual([
+      '17:30',
+    ]);
+    const twoHoursBefore = new Date('2026-12-09T15:20:00Z');
+    expect(
+      startsOf(await timesToMove(visit, '2026-12-09', twoHoursBefore))
+    ).toEqual(['17:30']);
+  });
+
+  it('needs everyone on the visit to be free', async () => {
+    const both = {
+      ...visit,
+      parts: [
+        ...visit.parts,
+        { staffId: 'ana', startTime: at9, endTime: half(at9) },
+      ],
+    };
+    // Ana finishes at 9:45, so only 9:15 suits them both.
+    expect(startsOf(await timesToMove(both, '2026-12-09', wanted.now))).toEqual(
+      ['17:15']
+    );
+  });
 });

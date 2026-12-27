@@ -7,6 +7,7 @@ import { ClosedDatesSection } from './closed-dates-section';
 import { DeviceSection } from './device-section';
 import { HoursSection } from './hours-section';
 import type { TaxRule } from '@/lib/sales/taxes';
+import { ChangesSection } from './changes-section';
 import { PoliciesSection } from './policies-section';
 import { TakingsSection } from './takings-section';
 import { type Taxables, TaxesSection } from './taxes-section';
@@ -61,6 +62,10 @@ export function SettingsView({
             businessId={settings.id}
             businessSlug={businessSlug}
             {...closed}
+          />
+          <ChangesSection
+            businessId={settings.id}
+            initial={settings.changeNoticeHours}
           />
           <PoliciesSection
             businessId={settings.id}
