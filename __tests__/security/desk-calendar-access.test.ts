@@ -141,6 +141,7 @@ it('lets a stylist move a visit inside hours, but not outside them', async () =>
   expect((await patch(moveTo(false))).status).toBe(200);
   asMock(moveVisit).mockClear();
   expect((await patch(moveTo(true))).status).toBe(403);
+  expect((await patch({ ...moveTo(false), over: true })).status).toBe(403);
   expect(moveVisit).not.toHaveBeenCalled();
 });
 

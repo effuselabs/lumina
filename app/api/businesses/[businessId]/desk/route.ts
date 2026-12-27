@@ -51,6 +51,8 @@ const deskBookingSchema = z.object({
   startTime: z.string().datetime(),
   /** Asked for a time outside the stylist's hours. Owners and managers only. */
   anyTime: z.boolean().default(false),
+  /** Over someone already booked then (#274). Owners and managers only. */
+  over: z.boolean().default(false),
   client: z.union([z.object({ clientId: z.string().cuid() }), newClient]),
   notes: z.string().trim().max(500).optional(),
 });
@@ -78,12 +80,13 @@ export async function POST(request: NextRequest, props: Params) {
   }
   const booking = parsed.data;
 
-  if (booking.anyTime && !canBookAnyTime(access.role)) {
+  if ((booking.anyTime || booking.over) && !canBookAnyTime(access.role)) {
     return NextResponse.json(
       {
         error: {
           type: 'FORBIDDEN',
-          userMessage: 'Only owners and managers can book outside hours.',
+          userMessage:
+            'Only owners and managers can book outside hours or over a visit.',
         },
       },
       { status: 403 }
@@ -97,6 +100,7 @@ export async function POST(request: NextRequest, props: Params) {
       serviceIds: booking.serviceIds,
       staffId: booking.staffId,
       startTime: new Date(booking.startTime),
+      over: booking.over,
       client: booking.client,
       notes: booking.notes,
     });

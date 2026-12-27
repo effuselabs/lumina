@@ -262,6 +262,7 @@ describe('changing what a visit is for (#271)', () => {
       businessId: SALON,
       parts,
       excludeId: VISIT,
+      over: false,
     });
     expect(prisma.appointment.updateMany).toHaveBeenCalledWith({
       where: { id: VISIT, businessId: SALON, updatedAt: visit.updatedAt },
@@ -298,6 +299,21 @@ describe('changing what a visit is for (#271)', () => {
       change({ services: [{ id: CUT, duration: 45, price: 40 }] })
     );
     expect(prisma.appointment.updateMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves an overlap that was there alone, and makes one only when asked (#274)', async () => {
+    const over = () => asMock(claimSlot).mock.calls.at(-1)?.[1].over;
+    await changeVisit(change());
+    expect(over()).toBe(false);
+    await changeVisit(change({ over: true }));
+    expect(over()).toBe(true);
+    // A new price, and no more time than it had.
+    await changeVisit(
+      change({ services: [{ id: CUT, duration: 45, price: 40 }] })
+    );
+    expect(over()).toBe(true);
+    await moveVisit(move({ staffId: MIKE, anyTime: true, over: true }));
+    expect(over()).toBe(true);
   });
 
   it('refuses a service the stylist doesn’t do, unless it is already theirs', async () => {
@@ -431,6 +447,7 @@ describe('how a visit ended (#266)', () => {
       businessId: SALON,
       parts: visit.parts,
       excludeId: VISIT,
+      over: false,
     });
     expect(saved().data).toEqual({
       status: 'CONFIRMED',

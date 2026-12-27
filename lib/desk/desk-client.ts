@@ -108,6 +108,8 @@ export async function bookAtDesk(
     staffId: string;
     startTime: string;
     anyTime: boolean;
+    /** Over someone already booked then; owners and managers only. */
+    over: boolean;
     client: { clientId: string } | NewDeskClient;
     notes?: string;
   }
@@ -137,7 +139,10 @@ export async function fetchCalendarDay(
 }
 
 /** What staff do to a visit from the calendar: one action per call. */
-export type VisitAction =
+export type VisitAction = {
+  /** Seen that someone is booked then, and wants both (#274). */
+  over?: boolean;
+} & (
   | { action: 'check-in' }
   | { action: 'undo-check-in' }
   | { action: 'finish' }
@@ -157,7 +162,11 @@ export type VisitAction =
       anyTime: boolean;
     }
   | { action: 'cancel' }
-  | { action: 'reinstate'; status: 'SCHEDULED' | 'CONFIRMED' };
+  | {
+      action: 'reinstate';
+      status: 'SCHEDULED' | 'CONFIRMED';
+    }
+);
 
 export async function actOnVisit(
   businessId: string,

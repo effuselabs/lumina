@@ -18,12 +18,15 @@ const quarterHour = z
   .string()
   .regex(/^([01]\d|2[0-3]):(00|15|30|45)$/, 'Times snap to the quarter hour');
 
+/** Seen that someone is booked then, and wants both (#274). */
+const over = z.boolean().default(false);
+
 const action = z.discriminatedUnion('action', [
   z.object({ action: z.literal('check-in') }),
   z.object({ action: z.literal('undo-check-in') }),
   z.object({ action: z.literal('finish') }),
   z.object({ action: z.literal('no-show') }),
-  z.object({ action: z.literal('reopen') }),
+  z.object({ action: z.literal('reopen'), over }),
   z.object({
     action: z.literal('move'),
     staffId: z.string().cuid(),
@@ -31,6 +34,7 @@ const action = z.discriminatedUnion('action', [
     time: quarterHour,
     /** Asked to move outside the stylist's hours. Owners and managers only. */
     anyTime: z.boolean().default(false),
+    over,
   }),
   z.object({
     action: z.literal('change'),
@@ -59,6 +63,7 @@ const action = z.discriminatedUnion('action', [
         'Each service can be on a visit once'
       ),
     anyTime: z.boolean().default(false),
+    over,
   }),
   z.object({
     action: z.literal('cancel'),
@@ -67,6 +72,7 @@ const action = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('reinstate'),
     status: z.enum(['SCHEDULED', 'CONFIRMED']).default('SCHEDULED'),
+    over,
   }),
 ]);
 
@@ -106,6 +112,14 @@ export async function PATCH(request: NextRequest, props: Params) {
     );
   }
 
+  if ('over' in body && body.over && !canBookAnyTime(access.role)) {
+    return refuse(
+      403,
+      'Only owners and managers can book over another visit.',
+      'NOT_ALLOWED'
+    );
+  }
+
   try {
     switch (body.action) {
       case 'check-in': {
@@ -128,7 +142,12 @@ export async function PATCH(request: NextRequest, props: Params) {
       }
       case 'reopen':
         return NextResponse.json(
-          await reopenVisit(access.businessId, appointmentId, access.userId)
+          await reopenVisit(
+            access.businessId,
+            appointmentId,
+            access.userId,
+            body.over
+          )
         );
       case 'change': {
         await changeVisit({
@@ -137,6 +156,7 @@ export async function PATCH(request: NextRequest, props: Params) {
           staffId: body.staffId,
           services: body.services,
           anyTime: body.anyTime,
+          over: body.over,
         });
         return NextResponse.json({ changed: true });
       }
@@ -148,6 +168,7 @@ export async function PATCH(request: NextRequest, props: Params) {
           date: body.date,
           time: body.time,
           anyTime: body.anyTime,
+          over: body.over,
         });
         return NextResponse.json({
           from: { ...from, startTime: from.startTime.toISOString() },
@@ -172,7 +193,8 @@ export async function PATCH(request: NextRequest, props: Params) {
           access.businessId,
           appointmentId,
           access.userId,
-          body.status
+          body.status,
+          body.over
         );
         return NextResponse.json({ status: body.status });
     }

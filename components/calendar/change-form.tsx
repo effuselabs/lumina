@@ -49,8 +49,11 @@ export function ChangeForm({
   businessId: string;
   visit: CalendarVisit;
   currency: string;
-  /** Rejects with words to show when it can't be saved. */
-  onSave: (to: ChangeTo) => Promise<void>;
+  /**
+   * Whether it was saved: false when they thought better of it. Rejects with
+   * words to show when it can't be.
+   */
+  onSave: (to: ChangeTo) => Promise<boolean>;
   onClose: () => void;
 }) {
   const [menu, setMenu] = useState<DeskCatalogue | null>(null);
@@ -138,7 +141,7 @@ export function ChangeForm({
     setBusy(true);
     setProblem(null);
     try {
-      await onSave({ staffId, services });
+      if (!(await onSave({ staffId, services }))) setBusy(false);
     } catch (error) {
       setBusy(false);
       setProblem(

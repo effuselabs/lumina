@@ -29,10 +29,10 @@ import { workingDay } from './working-day';
  * | salon's minimum notice           | needed | —    | —             |
  * | inside the stylist's hours       | needed | needed | —           |
  * | not already started              | needed | the current 15 minutes may have | same |
- * | not double-booked (the lock)     | needed | needed | needed      |
+ * | not double-booked (the lock)     | needed | needed, unless `over` | same |
  *
  * Who may use `desk-any-time` is the caller's decision (owners and managers;
- * see `canBookAnyTime`); nothing here trusts a client to say so.
+ * see `canBookAnyTime`), and so is who may book `over`; nothing here trusts a client to say so.
  */
 export type { BookingRules };
 export { canBookAnyTime, earliestStart } from '@/lib/booking/booking-rules';
@@ -81,6 +81,8 @@ export interface VisitRequest {
   staffId: string;
   startTime: Date;
   client: NewClient | { clientId: string };
+  /** Over someone already booked then (#274): at the desk only. */
+  over?: boolean;
   /** The visit's notes, shown to the client. */
   notes?: string;
   /** For tests: the moment the booking is made. */
@@ -429,10 +431,14 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
   }
 
   const parts = [{ staffId, startTime, endTime }];
+  const over = request.over === true && !isOnline(rules);
 
   // The fast path: a slot that is plainly taken fails before a client record
   // is written. It cannot be the guarantee — that is the lock below.
-  if (await hasOverlappingAppointment(prisma, { businessId, parts })) {
+  if (
+    !over &&
+    (await hasOverlappingAppointment(prisma, { businessId, parts }))
+  ) {
     throw await slotTakenError(request);
   }
 
@@ -446,7 +452,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
   // member's lock, so of several concurrent requests for one slot exactly
   // one is booked and the rest see the slot taken.
   const created = await prisma.$transaction(async tx => {
-    if (!(await claimSlot(tx, { businessId, parts }))) {
+    if (!(await claimSlot(tx, { businessId, parts, over }))) {
       return null;
     }
     const appointment = await tx.appointment.create({

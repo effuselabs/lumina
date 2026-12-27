@@ -208,7 +208,28 @@ describe('hours', () => {
           endTime: new Date('2026-12-09T15:45:00Z'),
         },
       ],
+      over: false,
     });
+  });
+
+  it('books over someone when the desk asks, and never online (#274)', async () => {
+    const asked = { businessId: SALON, over: true };
+
+    await bookVisit(request({ rules: 'desk-any-time', over: true }));
+    expect(claimSlot).toHaveBeenLastCalledWith(
+      prisma,
+      expect.objectContaining(asked)
+    );
+    const salon = await prisma.business.findUnique({ where: { id: SALON } });
+    asMock(prisma.business.findUnique).mockResolvedValue({
+      ...salon,
+      onlineBooking: true,
+    });
+    await bookVisit(request({ rules: 'online', over: true }));
+    expect(claimSlot).toHaveBeenLastCalledWith(
+      prisma,
+      expect.objectContaining({ ...asked, over: false })
+    );
   });
 
   it('is asked for the salon’s day and the visit’s whole length', async () => {

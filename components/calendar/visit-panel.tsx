@@ -75,7 +75,7 @@ export function VisitPanel({
   onPay: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
   onMove: (visit: CalendarVisit, to: MoveTo) => void;
-  onChange: (visit: CalendarVisit, to: ChangeTo) => Promise<void>;
+  onChange: (visit: CalendarVisit, to: ChangeTo) => Promise<boolean>;
   onCancel: (visit: CalendarVisit) => void;
 }) {
   return (
@@ -146,7 +146,7 @@ function PanelBody({
   onPay: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
   onMove: (visit: CalendarVisit, to: MoveTo) => void;
-  onChange: (visit: CalendarVisit, to: ChangeTo) => Promise<void>;
+  onChange: (visit: CalendarVisit, to: ChangeTo) => Promise<boolean>;
   onCancel: (visit: CalendarVisit) => void;
 }) {
   const stylist = day.stylists.find(person => person.id === visit.staffId);
@@ -311,8 +311,9 @@ function PanelBody({
           visit={visit}
           currency={currency}
           onSave={async to => {
-            await onChange(visit, to);
-            setForm(null);
+            const saved = await onChange(visit, to);
+            if (saved) setForm(null);
+            return saved;
           }}
           onClose={() => setForm(null)}
         />

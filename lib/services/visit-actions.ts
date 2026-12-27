@@ -173,6 +173,8 @@ export interface MoveRequest {
   time: string;
   /** Owners and managers may move outside a stylist's hours. */
   anyTime: boolean;
+  /** Owners and managers may put it over another visit (#274). */
+  over?: boolean;
   now?: Date;
 }
 
@@ -223,8 +225,9 @@ export async function moveVisit(request: MoveRequest) {
     from: visit.staffId,
     to: staffId,
   });
+  const slot = { businessId, parts, excludeId: visit.id, over: request.over };
   const moved = await prisma.$transaction(async tx => {
-    if (!(await claimSlot(tx, { businessId, parts, excludeId: visit.id }))) {
+    if (!(await claimSlot(tx, slot))) {
       return false;
     }
     await replaceParts(tx, visit.id, parts);
@@ -258,6 +261,8 @@ export interface ChangeRequest {
   services: { id: string; duration: number; price: number }[];
   /** Owners and managers may run past a stylist's hours. */
   anyTime: boolean;
+  /** Owners and managers may run it into another visit (#274). */
+  over?: boolean;
 }
 
 /**
@@ -326,12 +331,10 @@ export async function changeVisit(request: ChangeRequest): Promise<void> {
 
   const { startTime } = visit;
   const endTime = new Date(startTime.getTime() + offset * 60_000);
-  // Someone already booked past the hours can still have their price put
-  // right: only a new stylist or a later finish is held to them.
-  if (
-    !request.anyTime &&
-    (staffId !== visit.staffId || endTime > visit.endTime)
-  ) {
+  // A visit already past the hours, or over another, can still have its price
+  // put right: only a new stylist or a later finish is held to them.
+  const takesMore = staffId !== visit.staffId || endTime > visit.endTime;
+  if (!request.anyTime && takesMore) {
     await assertWorking(
       businessId,
       { id: staffId, displayName: stylist.displayName },
@@ -347,8 +350,14 @@ export async function changeVisit(request: ChangeRequest): Promise<void> {
     from: visit.staffId,
     to: staffId,
   });
+  const slot = {
+    businessId,
+    parts,
+    excludeId: visit.id,
+    over: request.over || !takesMore,
+  };
   await prisma.$transaction(async tx => {
-    if (!(await claimSlot(tx, { businessId, parts, excludeId: visit.id }))) {
+    if (!(await claimSlot(tx, slot))) {
       throw slotTaken(stylist.displayName);
     }
     // Only as it was read: of two people changing it at once, one is told.
@@ -388,7 +397,8 @@ async function changeStatus(
   visit: { id: string; status: AppointmentStatus; parts: VisitPart[] },
   to: AppointmentStatus,
   changedBy: string,
-  reason: string
+  reason: string,
+  over = false
 ): Promise<void> {
   if (
     !holdsSlot(visit.status) &&
@@ -397,12 +407,10 @@ async function changeStatus(
       businessId,
       parts: visit.parts,
       excludeId: visit.id,
+      over,
     }))
   ) {
-    throw new VisitError(
-      'SLOT_TAKEN',
-      'That time has been booked since. Book a new visit instead.'
-    );
+    throw new VisitError('SLOT_TAKEN', 'That time has been booked since.');
   }
   const now = new Date();
   // Only from the status it was read with: of two people changing it at
@@ -451,7 +459,8 @@ export async function reinstateVisit(
   businessId: string,
   appointmentId: string,
   changedBy: string,
-  status: 'SCHEDULED' | 'CONFIRMED'
+  status: 'SCHEDULED' | 'CONFIRMED',
+  over = false
 ): Promise<void> {
   const visit = await findVisit(businessId, appointmentId);
   if (visit.status !== 'CANCELLED') {
@@ -467,7 +476,8 @@ export async function reinstateVisit(
       visit,
       status,
       changedBy,
-      'Cancellation undone'
+      'Cancellation undone',
+      over
     )
   );
 }
@@ -526,7 +536,8 @@ export async function finishVisit(
 export async function reopenVisit(
   businessId: string,
   appointmentId: string,
-  changedBy: string
+  changedBy: string,
+  over = false
 ): Promise<{ status: AppointmentStatus }> {
   const visit = await findVisit(businessId, appointmentId);
   if (visit.status !== 'COMPLETED' && visit.status !== 'NO_SHOW') {
@@ -542,7 +553,15 @@ export async function reopenVisit(
   await prisma.$transaction(async tx => {
     // First, since it locks the visit's row: a sale being taken right now
     // is either there to be found or finds the visit open.
-    await changeStatus(tx, businessId, visit, status, changedBy, 'Reopened');
+    await changeStatus(
+      tx,
+      businessId,
+      visit,
+      status,
+      changedBy,
+      'Reopened',
+      over
+    );
     const sale = await tx.sale.findFirst({
       where: { businessId, appointmentId: visit.id, voidedAt: null },
       select: { number: true },

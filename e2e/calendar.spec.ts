@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { type Page } from '@playwright/test';
 import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
+import { expectNoViolations } from './support/axe';
 import { signInAsOwner } from './support/sign-in';
 import {
   nextOpenDate,
@@ -200,7 +201,7 @@ test('checks a client in, moves them from the panel, and cancels with Undo', asy
     .toBe('SCHEDULED');
 });
 
-test('drags a visit to a later time, and the lock refuses a drop onto another', async ({
+test('drags a visit to a later time, and asks before a drop onto another', async ({
   page,
   isMobile,
 }) => {
@@ -245,8 +246,8 @@ test('drags a visit to a later time, and the lock refuses a drop onto another', 
   const held = block(page, `Calendar Held ${stamp}`);
   await expect(dragged).toBeVisible();
 
-  // Onto the other visit: the screen moves it, the lock refuses, and it
-  // goes back with the reason.
+  // Onto the other visit: the lock refuses, the owner is asked, and going
+  // back puts it where it was (#274).
   const from = (await dragged.boundingBox())!;
   const onto = (await held.boundingBox())!;
   await page.mouse.move(from.x + 10, from.y + 4);
@@ -255,7 +256,11 @@ test('drags a visit to a later time, and the lock refuses a drop onto another', 
   await page.mouse.move(from.x + 10, onto.y + 4, { steps: 8 });
   await expect(page.locator('[data-drop-ghost]')).toBeVisible();
   await page.mouse.up();
-  await expect(page.getByText(/already has someone then/)).toBeVisible();
+  const over = page.locator('[data-over-dialog]');
+  await expect(over).toContainText(/already has someone then/);
+  await expectNoViolations(page, '[data-over-dialog]');
+  await over.getByRole('button', { name: 'Go back' }).click();
+  await expect(over).toBeHidden();
   await expect
     .poll(async () => (await dragged.boundingBox())!.y)
     .toBeCloseTo(from.y, 0);
@@ -278,6 +283,85 @@ test('drags a visit to a later time, and the lock refuses a drop onto another', 
       ).startTime.toISOString()
     )
     .toBe(expected);
+
+  // Onto it again, on purpose: both, side by side.
+  const now = (await dragged.boundingBox())!;
+  await page.mouse.move(now.x + 10, now.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(now.x + 12, now.y + 12, { steps: 3 });
+  await page.mouse.move(now.x + 10, onto.y + 4, { steps: 8 });
+  await page.mouse.up();
+  await over.getByRole('button', { name: 'Book both' }).click();
+  await expect(over).toBeHidden();
+  await expect
+    .poll(async () => (await dragged.boundingBox())!.x)
+    .not.toBeCloseTo((await held.boundingBox())!.x, 0);
+  await expect
+    .poll(async () =>
+      (
+        await prisma.appointment.findUniqueOrThrow({
+          where: { id: first },
+          select: { startTime: true },
+        })
+      ).startTime.getTime()
+    )
+    .toBe(heldAt);
+});
+
+test('changes what a visit is for, and undoes it (#271)', async ({ page }) => {
+  const business = await seededBusiness();
+  await signInAsOwner(page);
+  const date = await nextOpenDate(business.id, 18 + projectIndex());
+  const link = await setUp(page, date, business.id);
+  const name = `Change ${Date.now()}`;
+  const id = await book(page, business.id, link, link.slots[0].startTime, name);
+  const stored = () =>
+    prisma.appointment.findUniqueOrThrow({
+      where: { id },
+      select: {
+        totalDuration: true,
+        totalPrice: true,
+        services: { select: { serviceId: true } },
+        parts: { select: { startTime: true, endTime: true } },
+      },
+    });
+  const before = await stored();
+
+  await openCalendar(page, business.slug, date);
+  await openVisit(page, `Calendar ${name}`);
+  await panel(page).getByRole('button', { name: 'Change' }).click();
+  const form = page.getByRole('form', { name: 'Change this visit' });
+  await form.getByLabel(/^Minutes for/).fill('75');
+  await form.getByLabel(/^Price of/).fill('88.50');
+  await form.getByLabel('Add a service').selectOption({ index: 1 });
+  await expect(form.locator('[data-change-service]')).toHaveCount(2);
+  await form
+    .getByLabel(/^Minutes for/)
+    .nth(1)
+    .fill('5');
+  await form
+    .getByLabel(/^Price of/)
+    .nth(1)
+    .fill('1.50');
+  await expect(form.locator('[data-change-sum]')).toContainText('$90.00');
+  await expectNoViolations(page, '[data-visit-panel]');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+
+  await expect(form).toBeHidden();
+  await expect(panel(page)).toContainText('$90');
+  const after = await stored();
+  expect(after.totalDuration).toBe(80);
+  expect(Number(after.totalPrice)).toBe(90);
+  expect(after.services).toHaveLength(2);
+  const [part] = after.parts;
+  expect(part.endTime.getTime() - part.startTime.getTime()).toBe(80 * 60_000);
+
+  await page
+    .locator('[data-sonner-toast]')
+    .filter({ hasText: 'visit changed' })
+    .getByRole('button', { name: 'Undo' })
+    .click();
+  await expect.poll(stored).toEqual(before);
 });
 
 test('passes axe in both themes', async ({ page }) => {

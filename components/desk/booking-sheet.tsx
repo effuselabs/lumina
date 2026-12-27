@@ -191,6 +191,7 @@ export default function BookingSheet({
         staffId: slot.staffId,
         startTime: slot.startTime,
         anyTime: !slot.inHours,
+        over: slot.taken,
         client:
           who.kind === 'existing'
             ? { clientId: who.client.id }
@@ -913,8 +914,8 @@ function TimePicker({
             className={cn('text-sm', stylist ? 'text-ink' : 'text-ink-muted')}
           >
             {stylist
-              ? 'Show times outside their hours'
-              : 'Choose a stylist to book outside their hours'}
+              ? 'Show times outside their hours or already booked'
+              : 'Choose a stylist to book outside their hours or over a visit'}
           </label>
           <Switch
             id="desk-any-time"
@@ -982,16 +983,21 @@ function TimePicker({
                           type="button"
                           aria-pressed={picked}
                           aria-label={
-                            option.inHours ? time : `${time}, outside hours`
+                            option.taken
+                              ? `${time}, already booked`
+                              : option.inHours
+                                ? time
+                                : `${time}, outside hours`
                           }
                           onClick={() => onSlot(option)}
                           className={cn(
                             timeButton,
                             picked
                               ? 'border-ink-strong bg-ink-strong text-canvas'
-                              : option.inHours
+                              : option.inHours && !option.taken
                                 ? 'border-line-strong text-ink-strong hover:border-ink-strong hover:bg-surface-sunken'
-                                : 'border-line-strong text-ink hover:border-ink-strong border-dashed'
+                                : 'border-line-strong text-ink hover:border-ink-strong border-dashed',
+                            option.taken && 'line-through'
                           )}
                         >
                           {time}
@@ -1074,6 +1080,12 @@ function ReadBack({
         {slot && !slot.inHours && (
           <span className="text-ink-strong"> Outside their hours.</span>
         )}
+        {slot?.taken && (
+          <span className="text-ink-strong">
+            {' '}
+            {slot.staffName} already has someone then.
+          </span>
+        )}
       </p>
       {failure && (
         <p role="alert" className="text-ink-error mt-2 text-sm font-medium">
@@ -1088,7 +1100,7 @@ function ReadBack({
         loading={sending}
         className="mt-3 w-full"
       >
-        Book appointment
+        {slot?.taken ? 'Book both' : 'Book appointment'}
       </Button>
     </div>
   );

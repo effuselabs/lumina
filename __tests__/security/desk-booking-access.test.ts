@@ -44,7 +44,7 @@ const SALON = 'clsalonaaaaaaaaaaaaaaaaaa';
 const base = `http://localhost/api/businesses/${SALON}/desk`;
 const params = { params: Promise.resolve({ businessId: SALON }) };
 
-const booking = (anyTime: boolean) =>
+const booking = (anyTime: boolean, over = false) =>
   new NextRequest(base, {
     method: 'POST',
     body: JSON.stringify({
@@ -52,6 +52,7 @@ const booking = (anyTime: boolean) =>
       staffId: 'clstylistaaaaaaaaaaaaaaaa',
       startTime: '2026-12-09T15:00:00.000Z',
       anyTime,
+      over,
       client: { firstName: 'Ana', lastName: 'Ruiz', phone: '204 555 0100' },
     }),
   });
@@ -85,7 +86,7 @@ it('answers someone from another salon with 403 on every desk route', async () =
   expect(bookVisit).not.toHaveBeenCalled();
 });
 
-it('lets a stylist book inside hours, but not outside them', async () => {
+it('lets a stylist book inside hours, but not outside them or over a visit', async () => {
   member('STAFF');
   asMock(bookVisit).mockResolvedValue({
     appointment: {
@@ -108,6 +109,7 @@ it('lets a stylist book inside hours, but not outside them', async () => {
 
   asMock(bookVisit).mockClear();
   expect((await POST(booking(true), params)).status).toBe(403);
+  expect((await POST(booking(false, true), params)).status).toBe(403);
   expect(bookVisit).not.toHaveBeenCalled();
 
   const times = await availability(

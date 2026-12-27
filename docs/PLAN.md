@@ -110,7 +110,6 @@ visit's parts, `lib/services/visit-parts.ts`, never from its own times.
 | -------------------------------------------- | ------------------------------------------------------- | ---- |
 | Walk-ins by name alone                       | [#272](https://github.com/effuselabs/lumina/issues/272) | S    |
 | Show the name that was booked                | [#273](https://github.com/effuselabs/lumina/issues/273) | S    |
-| Book over a visit on purpose, at the desk    | [#274](https://github.com/effuselabs/lumina/issues/274) | S    |
 | A calendar that fits the team, and the phone | [#275](https://github.com/effuselabs/lumina/issues/275) | M    |
 | Finished visits readable                     | [#279](https://github.com/effuselabs/lumina/issues/279) | S    |
 | Old Appointments page gone                   | [#278](https://github.com/effuselabs/lumina/issues/278) | S    |

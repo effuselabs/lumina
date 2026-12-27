@@ -30,6 +30,7 @@ import {
 } from 'react';
 import { DayGrid, type Drop } from './day-grid';
 import type { ChangeTo } from './change-form';
+import { OverDialog, overlaps, useOver } from './over-dialog';
 import { type MoveTo, VisitPanel } from './visit-panel';
 
 const AwaySheet = lazy(() => import('@/components/schedule/away-sheet'));
@@ -165,6 +166,9 @@ export function CalendarView({
     return () => window.clearInterval(timer);
   }, [day.date, day.today, day.timezone]);
 
+  // Someone is booked there already: an owner or manager may want both.
+  const { asking, answer, act } = useOver(businessId, anyTime);
+
   const patchVisit = (id: string, change: Partial<CalendarVisit> | null) =>
     setDay(current => ({
       ...current,
@@ -192,8 +196,9 @@ export function CalendarView({
   ): Promise<boolean> => {
     patchVisit(visit.id, change);
     try {
-      await actOnVisit(businessId, visit.id, action);
-      return true;
+      if (await act(visit, action)) return true;
+      restore(visit);
+      return false;
     } catch (error) {
       restore(visit);
       toast.error(failed(error));
@@ -277,6 +282,7 @@ export function CalendarView({
             date: from,
             time: clockTime(visit.start),
             anyTime,
+            over: anyTime && overlaps(day, visit),
           });
         } catch (error) {
           toast.error(failed(error));
@@ -287,16 +293,20 @@ export function CalendarView({
   };
 
   /** Said in the form if it can't be saved, so what was typed stays. */
-  const change = async (visit: CalendarVisit, to: ChangeTo) => {
+  const change = async (
+    visit: CalendarVisit,
+    to: ChangeTo
+  ): Promise<boolean> => {
     const windows =
       day.stylists.find(person => person.id === to.staffId)?.windows ?? [];
     const length = to.services.reduce((sum, each) => sum + each.duration, 0);
-    await actOnVisit(businessId, visit.id, {
+    const saved = await act(visit, {
       action: 'change',
       ...to,
       anyTime:
         anyTime && !withinWindows(windows, visit.start, visit.start + length),
     });
+    if (!saved) return false;
     load(dateRef.current);
     toastUndo({
       message: `${visit.client.name}’s visit changed`,
@@ -311,6 +321,7 @@ export function CalendarView({
               price,
             })),
             anyTime,
+            over: anyTime && overlaps(day, visit),
           });
         } catch (error) {
           toast.error(failed(error));
@@ -318,6 +329,7 @@ export function CalendarView({
         load(dateRef.current);
       },
     });
+    return true;
   };
 
   const drop = (target: Drop) => {
@@ -347,6 +359,7 @@ export function CalendarView({
           await actOnVisit(businessId, visit.id, {
             action: 'reinstate',
             status: visit.status === 'CONFIRMED' ? 'CONFIRMED' : 'SCHEDULED',
+            over: anyTime && overlaps(day, visit),
           });
         } catch (error) {
           patchVisit(visit.id, null);
@@ -550,6 +563,7 @@ export function CalendarView({
         onChange={change}
         onCancel={cancel}
       />
+      <OverDialog asking={asking} onAnswer={answer} />
       <Suspense fallback={null}>
         {awaySheet && (
           <AwaySheet
