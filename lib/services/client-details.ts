@@ -1,3 +1,4 @@
+import { consentChange } from '@/lib/clients/consent';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -46,7 +47,11 @@ export type ClientSaveResult =
     }
   | { ok: false; field: null; message: string; existingId: null };
 
-const stored = (details: ClientDetails) => ({
+const stored = ({
+  emailMarketing: _email,
+  smsMarketing: _sms,
+  ...details
+}: ClientDetails) => ({
   ...details,
   phone: details.phone
     ? ClientService.normalizePhoneNumber(details.phone)
@@ -125,7 +130,7 @@ export async function createClient(
   if (taken) return taken;
   try {
     const client = await prisma.client.create({
-      data: { businessId, ...data },
+      data: { businessId, ...data, ...consentChange(details, null, 'SALON') },
       select: { id: true },
     });
     return { ok: true, id: client.id };
@@ -143,7 +148,12 @@ export async function updateClient(
 ): Promise<ClientSaveResult | null> {
   const owned = await prisma.client.findFirst({
     where: { id: clientId, businessId },
-    select: { firstName: true, lastName: true },
+    select: {
+      firstName: true,
+      lastName: true,
+      emailMarketing: true,
+      smsMarketing: true,
+    },
   });
   if (!owned) return null;
 
@@ -156,7 +166,10 @@ export async function updateClient(
     // booked for someone else on their number stays that person's.
     const was = `${owned.firstName} ${owned.lastName}`;
     await prisma.$transaction([
-      prisma.client.update({ where: { id: clientId }, data }),
+      prisma.client.update({
+        where: { id: clientId },
+        data: { ...data, ...consentChange(details, owned, 'SALON') },
+      }),
       prisma.appointment.updateMany({
         where: {
           businessId,

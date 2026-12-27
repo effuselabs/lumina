@@ -182,7 +182,7 @@ export function DetailsForm({
               checked={draft.marketingOptIn}
               onChange={value => set('marketingOptIn', value)}
             >
-              Send me news and offers from {salonName}
+              Email me news and offers from {salonName}
             </Checkbox>
           </div>
         </fieldset>

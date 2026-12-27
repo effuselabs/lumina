@@ -380,9 +380,17 @@ model Client {
   preferredStaff String? // Staff ID
   notes          String?
 
-  // Marketing Preferences
-  emailMarketing Boolean @default(true)
-  smsMarketing   Boolean @default(true)
+  // Marketing: no until they say yes, with when and where they did (#281).
+  // Written only through lib/clients/consent.ts, which keeps the three in step.
+  emailMarketing   Boolean        @default(false)
+  emailConsentAt   DateTime?
+  emailConsentFrom ConsentSource?
+  smsMarketing     Boolean        @default(false)
+  smsConsentAt     DateTime?
+  smsConsentFrom   ConsentSource?
+
+  /// Reminders of their own visits, until they say no from an email (#282).
+  emailReminders Boolean @default(true)
 
   // Timestamps
   createdAt DateTime @default(now())
@@ -447,6 +455,12 @@ model Appointment {
   cancelledAt        DateTime?
   cancellationReason String?
 
+  /// When its client was last emailed about this time: by the reminder, or by
+  /// a move to less than a day away (#195). Moving the visit clears it.
+  reminderSentAt DateTime?
+  /// Tries at the reminder, so an address that can't be reached is let go.
+  reminderTries  Int       @default(0)
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -472,6 +486,8 @@ model Appointment {
 
   @@index([businessId, startTime])
   @@index([staffId, startTime])
+  // Every salon's visits in the next day, for reminders.
+  @@index([startTime])
   @@index([businessId, status])
   @@index([clientId, startTime])
   @@map("appointments")
@@ -1649,6 +1665,16 @@ model PublicBookingConfig {
 // ============================================================================
 // ENUMS
 // ============================================================================
+
+/// Where a client agreed to offers and news.
+enum ConsentSource {
+  /// They ticked the box when booking online.
+  ONLINE_BOOKING
+  /// They told the salon, and someone there ticked it.
+  SALON
+  /// They chose it themselves, from the link in an email.
+  EMAIL_LINK
+}
 
 enum UserRole {
   SUPER_ADMIN

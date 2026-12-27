@@ -5,6 +5,7 @@ import { z } from 'zod';
 import {
   PublicAvailabilityResponse,
   PublicBookingCreatedResponse,
+  PublicEmailChoicesResponse,
   PublicVisitChangedResponse,
   PublicVisitTimesResponse,
 } from '@/lib/booking/public-responses';
@@ -104,6 +105,13 @@ describe('a client’s own visit', () => {
       'nextDate',
     ]);
     expect(fieldsOf(PublicVisitChangedResponse)).toEqual(['emailed']);
+  });
+
+  it('answers a change to their emails with the choices alone', () => {
+    expect(fieldsOf(PublicEmailChoicesResponse)).toEqual([
+      'reminders',
+      'offers',
+    ]);
   });
 });
 

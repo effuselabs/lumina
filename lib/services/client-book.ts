@@ -2,7 +2,12 @@ import { prisma } from '@/lib/prisma';
 import { InputSanitizer } from '@/lib/security/input-sanitizer';
 import { canSeeTakings } from '@/lib/calendar/today';
 import { privateCard } from '@/lib/device/private-view';
-import type { AppointmentStatus, BusinessRole, Prisma } from '@prisma/client';
+import type {
+  AppointmentStatus,
+  BusinessRole,
+  ConsentSource,
+  Prisma,
+} from '@prisma/client';
 import { clientSearchWhere } from './client-search';
 import { nameOnFile, visitName } from './visit-name';
 
@@ -156,6 +161,10 @@ export interface ClientCard {
   notes: string | null;
   emailMarketing: boolean;
   smsMarketing: boolean;
+  /** When they agreed to offers by email, as ISO, and where (#281). */
+  emailConsent: { at: string; from: ConsentSource } | null;
+  /** False once they have stopped reminders themselves (#282). */
+  emailReminders: boolean;
   /** When they were added or first came in, whichever is earlier, as ISO. */
   since: string;
   visits: number;
@@ -221,6 +230,9 @@ async function clientCard(
       notes: true,
       emailMarketing: true,
       smsMarketing: true,
+      emailConsentAt: true,
+      emailConsentFrom: true,
+      emailReminders: true,
       createdAt: true,
       _count: {
         select: { appointments: { where: { businessId, ...happened(now) } } },
@@ -259,6 +271,14 @@ async function clientCard(
     notes: client.notes,
     emailMarketing: client.emailMarketing,
     smsMarketing: client.smsMarketing,
+    emailConsent:
+      client.emailConsentAt && client.emailConsentFrom
+        ? {
+            at: client.emailConsentAt.toISOString(),
+            from: client.emailConsentFrom,
+          }
+        : null,
+    emailReminders: client.emailReminders,
     since: (first && first.startTime < client.createdAt
       ? first.startTime
       : client.createdAt

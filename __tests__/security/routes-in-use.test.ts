@@ -65,6 +65,8 @@ const CALLED_BY: Record<string, string> = {
   '/api/public/booking/[businessId]/book':
     'lib/booking/public-booking-client.ts',
   '/api/public/booking/[businessId]/csrf-token': 'lib/booking/csrf-token.ts',
+  '/api/public/emails/[client]':
+    'components/booking/visit/email-choices-form.tsx',
   '/api/public/visit/[visit]': 'lib/booking/visit-client.ts',
   '/api/public/visit/[visit]/times': 'lib/booking/visit-client.ts',
   '/api/staff/invite/accept': 'lib/staff/invitations-client.ts',
@@ -86,7 +88,6 @@ const CALLED_FROM_OUTSIDE: Record<string, string> = {
 const WAITING_FOR_A_SCREEN: Record<string, string> = {
   '/api/gdpr/delete': 'the only way to delete one client’s records (#71)',
   '/api/gdpr/export': 'the only way to hand one client their records (#71)',
-  '/api/notifications/preferences': 'the unsubscribe link in emails (#282)',
 };
 
 const ROOT = process.cwd();

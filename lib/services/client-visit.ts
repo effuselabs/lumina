@@ -11,6 +11,7 @@ import {
 } from '@/lib/services/business-time';
 import { clockTime } from '@/lib/calendar/working-hours';
 import { timesToMove } from './open-times';
+import { countAsReminded } from './reminders';
 import { VisitError, cancelVisit, moveVisit } from './visit-actions';
 import {
   VISIT_TO_EMAIL,
@@ -286,6 +287,7 @@ async function announce(
     const { success } = previous
       ? await emailService.sendAppointmentMoved(email, previous)
       : await emailService.sendAppointmentCancelled(email);
+    if (success && previous) await countAsReminded(visit, now);
     return success;
   };
 

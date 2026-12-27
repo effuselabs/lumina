@@ -44,6 +44,8 @@ export interface SalonSettings {
   policies: Record<PolicyField, string>;
   /** How late a client can still change a visit online; null for never. */
   changeNoticeHours: number | null;
+  /** Whether clients are emailed the day before a visit (#195). */
+  sendReminderEmail: boolean;
 }
 
 /** The texts `writtenPolicies` puts on the booking page and in emails (#254). */
@@ -71,7 +73,12 @@ export async function salonSettings(
       preparationInstructions: true,
       businessHours: { orderBy: { dayOfWeek: 'asc' } },
       publicBookingConfig: {
-        select: { isEnabled: true, brandPreset: true, changeNoticeHours: true },
+        select: {
+          isEnabled: true,
+          brandPreset: true,
+          changeNoticeHours: true,
+          sendReminderEmail: true,
+        },
       },
       logoImage: { select: { plate: true } },
     },
@@ -115,6 +122,8 @@ export async function salonSettings(
       preparationInstructions: business.preparationInstructions ?? '',
     },
     changeNoticeHours: business.publicBookingConfig?.changeNoticeHours ?? null,
+    // As reminders.ts reads it: on, until someone turns it off.
+    sendReminderEmail: business.publicBookingConfig?.sendReminderEmail ?? true,
   };
 }
 
@@ -140,6 +149,7 @@ export const settingsPatchSchema = z
     noShowPolicy: policyText,
     preparationInstructions: policyText,
     changeNoticeHours: z.number().int().min(0).max(168).nullable().optional(),
+    sendReminderEmail: z.boolean().optional(),
   })
   .strict()
   .refine(patch => Object.keys(patch).length > 0, {
@@ -150,7 +160,12 @@ export type SettingsPatch = z.input<typeof settingsPatchSchema>;
 
 export async function updateSettings(
   businessId: string,
-  { preset, changeNoticeHours, ...patch }: z.output<typeof settingsPatchSchema>
+  {
+    preset,
+    changeNoticeHours,
+    sendReminderEmail,
+    ...patch
+  }: z.output<typeof settingsPatchSchema>
 ): Promise<void> {
   await prisma.$transaction(async tx => {
     if (Object.keys(patch).length > 0) {
@@ -167,6 +182,7 @@ export async function updateSettings(
     if (
       preset !== undefined ||
       changeNoticeHours !== undefined ||
+      sendReminderEmail !== undefined ||
       patch.onlineBooking !== undefined
     ) {
       // `/book` reads the config row and the booking engine reads the
@@ -178,11 +194,13 @@ export async function updateSettings(
           isEnabled: patch.onlineBooking ?? false,
           brandPreset: preset,
           changeNoticeHours,
+          sendReminderEmail,
         },
         update: {
           isEnabled: patch.onlineBooking,
           brandPreset: preset,
           changeNoticeHours,
+          sendReminderEmail,
         },
       });
     }

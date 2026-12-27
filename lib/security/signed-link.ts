@@ -8,7 +8,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
  * A signature is good for one purpose: a link to one thing can't be turned
  * into a link to another by swapping the page it is on.
  */
-type Purpose = 'visit';
+type Purpose = 'visit' | 'emails';
 
 /** 160 bits, in letters and digits that no mail app cuts a link at. */
 const LENGTH = 40;

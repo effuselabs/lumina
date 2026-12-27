@@ -233,7 +233,14 @@ export async function moveVisit(request: MoveRequest) {
     await replaceParts(tx, visit.id, parts);
     await tx.appointment.update({
       where: { id: visit.id },
-      data: { staffId, startTime, endTime },
+      data: {
+        staffId,
+        startTime,
+        endTime,
+        // Whoever was reminded was told the old time.
+        reminderSentAt: null,
+        reminderTries: 0,
+      },
     });
     await tx.appointmentService.updateMany({
       // A service a second stylist does stays theirs.

@@ -10,6 +10,7 @@ import {
   EmailDetails,
   EmailFrame,
   footer,
+  footerLink,
   footerText,
   section,
 } from './frame';
@@ -67,6 +68,13 @@ export default function BookingConfirmationEmail({
         )}
         <Text style={nextText}>{words.next}</Text>
         <Text style={footerText}>{words.footer}</Text>
+        {words.choices && (
+          <Text style={footerText}>
+            <Link href={words.choices.link} style={footerLink}>
+              {words.choices.label}
+            </Link>
+          </Text>
+        )}
       </Section>
     </EmailFrame>
   );

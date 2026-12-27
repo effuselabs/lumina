@@ -82,7 +82,7 @@ export async function fillDetails(
 ): Promise<void> {
   await page.getByLabel('First name').fill(client.firstName);
   await page.getByLabel('Last name').fill(client.lastName);
-  await page.getByLabel('Email').fill(client.email);
+  await page.getByRole('textbox', { name: 'Email' }).fill(client.email);
   await page.getByLabel('Phone').fill(client.phone);
 }
 

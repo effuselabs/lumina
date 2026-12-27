@@ -30,6 +30,7 @@ export interface OutboxEmail {
   templateType: EmailMessage['templateType'];
   businessId: string;
   metadata: Record<string, unknown>;
+  headers: Record<string, string>;
   /** ISO timestamp of when the app handed it over. */
   sentAt: string;
 }
@@ -57,6 +58,7 @@ export function toOutboxEmail(
     templateType: message.templateType,
     businessId: message.businessId,
     metadata: message.metadata,
+    headers: message.headers ?? {},
     sentAt: sentAt.toISOString(),
   };
 }

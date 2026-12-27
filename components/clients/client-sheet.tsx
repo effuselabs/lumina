@@ -176,6 +176,11 @@ function CardBody({
     year: 'numeric',
     timeZone: timezone,
   }).format(new Date(card.since));
+  const agreedOn = (at: string) =>
+    new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeZone: timezone,
+    }).format(new Date(at));
   const book = () => {
     onClose();
     desk?.book({
@@ -274,12 +279,24 @@ function CardBody({
         <p className="text-ink-soft text-sm">
           {offers.length
             ? `Happy to hear about offers by ${offers.join(' and ')}.`
-            : 'Doesn’t want offers by email or text.'}
+            : 'Hasn’t agreed to offers by email or text.'}
+          {card.emailConsent &&
+            ` Said yes to email ${CONSENT_FROM[card.emailConsent.from]} on ${agreedOn(card.emailConsent.at)}.`}
+          {!card.emailReminders && ' Turned off reminders.'}
         </p>
       )}
     </div>
   );
 }
+
+const CONSENT_FROM: Record<
+  NonNullable<ClientCard['emailConsent']>['from'],
+  string
+> = {
+  ONLINE_BOOKING: 'when booking online',
+  SALON: 'at the salon',
+  EMAIL_LINK: 'from an email',
+};
 
 const STATUS_WORDS: Partial<Record<ClientCardVisit['status'], string>> = {
   CANCELLED: 'Cancelled',

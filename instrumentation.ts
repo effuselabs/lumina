@@ -1,3 +1,4 @@
+import { isSiteOnly } from '@/lib/site/site-only';
 import * as Sentry from '@sentry/nextjs';
 
 /**
@@ -12,6 +13,12 @@ import * as Sentry from '@sentry/nextjs';
  * error itself carries.
  */
 export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs' && !isSiteOnly()) {
+    const { startReminderTimer } =
+      await import('./lib/services/reminder-timer');
+    startReminderTimer();
+  }
+
   const dsn = process.env.SENTRY_DSN;
   if (!dsn) return;
 

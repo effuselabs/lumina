@@ -137,7 +137,14 @@ describe('moving a visit', () => {
     expect(to.endTime).toEqual(new Date('2026-12-08T19:45:00Z'));
     expect(prisma.appointment.update).toHaveBeenCalledWith({
       where: { id: VISIT },
-      data: { staffId: EMMA, startTime: to.startTime, endTime: to.endTime },
+      data: {
+        staffId: EMMA,
+        startTime: to.startTime,
+        endTime: to.endTime,
+        // Reminded of the old time is not reminded of this one (#195).
+        reminderSentAt: null,
+        reminderTries: 0,
+      },
     });
   });
 

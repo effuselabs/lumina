@@ -183,3 +183,8 @@ export const footerText = {
   fontSize: '12px',
   margin: '0 0 8px',
 };
+
+export const footerLink = {
+  color: email.textMuted,
+  textDecoration: 'underline',
+};

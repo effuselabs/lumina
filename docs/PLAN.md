@@ -36,8 +36,7 @@ A salon can run its day on it: finish a visit, take payment, mark a no-show,
 close for a holiday and close the till. A client can move or cancel their own
 visit from the link in their email.
 
-**A real salon can't move in yet.** No email has been delivered, reminders
-aren't sent, a client list can't be brought in, and nobody has used it in a real
+**A real salon can't move in yet.** No email has been delivered, a client list can't be brought in, and nobody has used it in a real
 salon. Staging's sales and finished visits come from sample data. That is stage
 3, below.
 
@@ -125,15 +124,18 @@ What the stages after it build on:
 Done: clients change or cancel online
 ([#84](https://github.com/effuselabs/lumina/issues/84)), from a signed link that
 opens one visit and is the whole of their permission. What a client may do is
-decided in `lib/services/client-visit.ts`. Left:
+decided in `lib/services/client-visit.ts`. Reminders go by email the day before,
+between 8 AM and 9 PM at the salon
+([#195](https://github.com/effuselabs/lumina/issues/195)), with links that open
+([#255](https://github.com/effuselabs/lumina/issues/255)) and a way to stop them
+with no sign-in ([#282](https://github.com/effuselabs/lumina/issues/282)). A yes
+to offers is kept with when and where it was given
+([#281](https://github.com/effuselabs/lumina/issues/281)); nothing sends offers
+yet. Left:
 
 | Work                                                           | Issue                                                                                                            | Size |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
 | Email delivered, on a verified domain, both sides of a booking | [#120](https://github.com/effuselabs/lumina/issues/120), [#165](https://github.com/effuselabs/lumina/issues/165) | S    |
-| Reminders sent, on the salon's clock                           | [#195](https://github.com/effuselabs/lumina/issues/195)                                                          | M    |
-| Links in reminders that work                                   | [#255](https://github.com/effuselabs/lumina/issues/255)                                                          | S    |
-| Unsubscribe without signing in                                 | [#282](https://github.com/effuselabs/lumina/issues/282)                                                          | S    |
-| Marketing only with consent                                    | [#281](https://github.com/effuselabs/lumina/issues/281)                                                          | S    |
 | Tell clients when a visit moves                                | [#226](https://github.com/effuselabs/lumina/issues/226)                                                          | M    |
 | Reset a forgotten password                                     | [#166](https://github.com/effuselabs/lumina/issues/166)                                                          | S    |
 | Receipts by email                                              | [#284](https://github.com/effuselabs/lumina/issues/284)                                                          | S    |

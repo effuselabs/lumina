@@ -92,9 +92,14 @@ describe('ClientService.findOrCreateForBooking', () => {
         email: 'ada@example.com',
         phone: '+15550100000',
         emailMarketing: true,
-        smsMarketing: true,
+        emailConsentAt: expect.any(Date),
+        emailConsentFrom: 'ONLINE_BOOKING',
       }),
     });
+    // The box asks about email, so it is no answer about texts (#281).
+    expect(
+      asMock(prisma.client.create).mock.calls[0][0].data
+    ).not.toHaveProperty('smsMarketing');
   });
 });
 

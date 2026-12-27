@@ -1,3 +1,4 @@
+import { emailChoicesPath } from '@/lib/booking/email-choices-link';
 import { manageVisit } from '@/lib/booking/visit-link';
 import { appUrl } from '@/lib/app-url';
 import { appointmentWhen } from '@/lib/email/appointment-time';
@@ -19,7 +20,13 @@ export const VISIT_TO_EMAIL = {
   clientPhone: true,
   notes: true,
   client: {
-    select: { firstName: true, lastName: true, email: true, phone: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+    },
   },
   staff: { select: { displayName: true } },
   services: {
@@ -85,6 +92,9 @@ export function clientEmail(
     businessEmail: business.email ?? undefined,
     appointmentId: visit.id,
     notes: visit.notes ?? undefined,
+    choices: visit.client
+      ? appUrl(emailChoicesPath(visit.client.id))
+      : undefined,
     manage: manageVisit(
       visit,
       {

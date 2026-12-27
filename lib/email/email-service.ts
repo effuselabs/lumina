@@ -18,12 +18,9 @@ import SalonAlertEmail, {
 import type { EmailMessage, EmailProvider, EmailTemplateType } from './types';
 
 /**
- * Client emails about one appointment: confirmed, moved, or cancelled.
- *
- * This used to be a second, independent email stack built on nodemailer/SMTP,
- * running alongside the Resend one in notification-service.ts. It now delegates
- * to the same provider (`createEmailProvider`), so there is a single delivery
- * path.
+ * Every email about a visit: to its client when it is booked, moved, cancelled
+ * or coming up, and to the salon when a client did it. One delivery path,
+ * `createEmailProvider`.
  *
  * nodemailer was dropped entirely: it carried a HIGH advisory whose fix
  * (9.0.3) falls outside next-auth's optional peer range (^7 || ^8), so the
@@ -45,6 +42,7 @@ const TEMPLATE: Record<AppointmentNotice['kind'], EmailTemplateType> = {
   confirmed: 'booking_confirmation',
   moved: 'modification_notification',
   cancelled: 'cancellation_notification',
+  reminder: 'appointment_reminder',
 };
 
 const SALON_TEMPLATE: Record<SalonNews, EmailTemplateType> = {
@@ -171,9 +169,28 @@ class EmailService {
     return this.send(data, { kind: 'cancelled' });
   }
 
+  /**
+   * `unsubscribe` answers a mail app's own Unsubscribe button (RFC 8058): one
+   * POST, with no page to open.
+   */
+  sendReminder(
+    data: BookingEmailData,
+    unsubscribe?: string
+  ): Promise<SendBookingConfirmationResult> {
+    return this.send(
+      data,
+      { kind: 'reminder' },
+      unsubscribe && {
+        'List-Unsubscribe': `<${unsubscribe}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      }
+    );
+  }
+
   private async send(
     data: BookingEmailData,
-    notice: AppointmentNotice
+    notice: AppointmentNotice,
+    headers?: Record<string, string> | ''
   ): Promise<SendBookingConfirmationResult> {
     try {
       const html = await render(BookingConfirmationEmail({ ...data, notice }));
@@ -197,6 +214,7 @@ class EmailService {
         maxAttempts: 3,
         scheduledAt: new Date(),
         createdAt: new Date(),
+        headers: headers || undefined,
       };
 
       const result = await this.provider.send(message);

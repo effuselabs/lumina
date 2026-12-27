@@ -106,3 +106,9 @@ export const PublicVisitTimesResponse = z.object({
 
 /** A client moved or cancelled their own visit; whether an email went out. */
 export const PublicVisitChangedResponse = z.object({ emailed: z.boolean() });
+
+/** What a client gets by email from one salon, as they just chose it (#282). */
+export const PublicEmailChoicesResponse = z.object({
+  reminders: z.boolean(),
+  offers: z.boolean(),
+});

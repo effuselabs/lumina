@@ -52,6 +52,11 @@ export const visitChangeLimits = (appointmentId: string): Limit[] => [
   { key: `visit-change:${appointmentId}`, most: 10, minutes: 60 },
 ];
 
+/** Someone's own email choices, which a page saves as they are ticked (#282). */
+export const emailChoiceLimits = (clientId: string): Limit[] => [
+  { key: `email-choice:${clientId}`, most: 30, minutes: 15 },
+];
+
 export const signUpLimits = (address: string | null): Limit[] =>
   address ? [{ key: `sign-up-from:${address}`, most: 20, minutes: 60 }] : [];
 
