@@ -53,9 +53,6 @@ Commits run a formatter and linter on the files you changed.
 - **"The table does not exist":** `npm run db:migrate`.
 - **You want a clean demo salon:** `npm run db:seed:refresh` replaces the demo
   data. `npm run db:reset` drops the whole database.
-- **A change doesn't show up after `npm run build`:** `npm run dev` and
-  `npm start` share the `.next` folder. Stop one before you start the other,
-  and build again before `npm start`.
 
 Next: [the plan](PLAN.md) for what is being built, and
 [environments](environments.md) for how it reaches staging.
