@@ -13,8 +13,8 @@
  *
  *   npx tsx scripts/check-budgets.ts
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const NEXT = join(process.cwd(), '.next');
@@ -39,30 +39,52 @@ const gzipKb = (file: string) =>
 const json = <T>(file: string): T =>
   JSON.parse(readFileSync(join(NEXT, file), 'utf8')) as T;
 
+const CHUNKS = 'static/chunks';
+const chunkNames = readdirSync(join(NEXT, CHUNKS));
+
+/**
+ * One entry (a page or a layout) and the shared chunks it waits for. Next 16
+ * no longer writes the manifest that listed them for a webpack build, so they
+ * are read from the entry itself, which ends by asking webpack to run it once
+ * those chunks are in: `e.O(0,[8409,9835],()=>e(e.s=1234))`.
+ */
+function entryFiles(entry: string): string[] {
+  const dir = join(CHUNKS, 'app', dirname(entry));
+  if (!existsSync(join(NEXT, dir))) return [];
+  const name = readdirSync(join(NEXT, dir)).find(file =>
+    file.startsWith(`${basename(entry)}-`)
+  );
+  if (!name) return [];
+  const file = join(dir, name);
+  const waits = /\.O\(0,\[([\d,]*)\]/.exec(
+    readFileSync(join(NEXT, file), 'utf8')
+  );
+  if (!waits) throw new Error(`Can't tell which chunks ${file} needs`);
+  const shared = waits[1].split(',').flatMap(id => {
+    const chunk = chunkNames.find(each => each.startsWith(`${id}-`));
+    return chunk ? [join(CHUNKS, chunk)] : [];
+  });
+  return [file, ...shared];
+}
+
 /** The JavaScript a first visit to an app-router page loads. */
 function firstLoadFiles(page: string): string[] {
   const { rootMainFiles } = json<{ rootMainFiles: string[] }>(
     'build-manifest.json'
-  );
-  const { pages } = json<{ pages: Record<string, string[]> }>(
-    'app-build-manifest.json'
   );
   // The page, the root layout, and the layout of every segment above it.
   const segments = page
     .replace(/\/page$/, '')
     .split('/')
     .filter(Boolean);
-  const entries = ['/layout', page];
-  for (let i = 1; i <= segments.length; i += 1) {
-    entries.push(`/${segments.slice(0, i).join('/')}/layout`);
-  }
-  const missing = entries.filter(entry => entry === page && !(entry in pages));
-  if (missing.length) throw new Error(`No build output for ${page}`);
-  const files = new Set(rootMainFiles);
-  for (const entry of entries) {
-    for (const file of pages[entry] ?? []) files.add(file);
-  }
-  return [...files].filter(file => file.endsWith('.js'));
+  const own = entryFiles(page);
+  if (own.length === 0) throw new Error(`No build output for ${page}`);
+  const layouts = ['/layout'].concat(
+    segments.map((_, i) => `/${segments.slice(0, i + 1).join('/')}/layout`)
+  );
+  return [
+    ...new Set([...rootMainFiles, ...own, ...layouts.flatMap(entryFiles)]),
+  ].filter(file => file.endsWith('.js'));
 }
 
 function walk(dir: string): string[] {

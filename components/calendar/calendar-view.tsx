@@ -127,7 +127,8 @@ export function CalendarView({
   } | null>(null);
   const booked = useBookedRevision();
   const anyTime = canBookAnyTime(role);
-  const first = useRef(true);
+  // What is on screen already: the server sent the first day with the page.
+  const read = useRef({ date, booked });
   const dateRef = useRef(date);
   dateRef.current = date;
 
@@ -151,10 +152,8 @@ export function CalendarView({
 
   // A new day, or something booked at the desk: read the day again.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (read.current.date === date && read.current.booked === booked) return;
+    read.current = { date, booked };
     const controller = new AbortController();
     load(date, controller.signal);
     return () => controller.abort();
