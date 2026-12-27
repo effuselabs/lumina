@@ -16,7 +16,8 @@ export type EmailTemplateType =
   | 'staff_move_alert'
   | 'staff_cancellation_alert'
   | 'staff_invitation'
-  | 'password_reset';
+  | 'password_reset'
+  | 'receipt';
 
 /**
  * Email message structure for sending emails

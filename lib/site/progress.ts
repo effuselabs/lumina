@@ -81,6 +81,11 @@ export const works: ProgressItem[] = [
   },
   {
     lane: 'desk',
+    title: 'Texting a client from your own phone',
+    detail: 'With the message already written: running late, say.',
+  },
+  {
+    lane: 'desk',
     title: 'Holidays, days off and breaks',
     detail: 'Entered once, and gone from online booking.',
   },
@@ -123,26 +128,8 @@ export const beforeLaunch: ProgressItem[] = [
     lane: 'clients',
     title: 'Emails that arrive',
     detail:
-      'Confirmations, reminders and password links are written and tested, but not reaching real inboxes yet.',
+      'Confirmations, reminders, a move or a cancellation, receipts and password links are written and tested, but not reaching real inboxes yet.',
     issue: 120,
-  },
-  {
-    lane: 'clients',
-    title: 'Receipts by email',
-    detail: 'With the tax and the tip, once the visit is paid.',
-    issue: 284,
-  },
-  {
-    lane: 'desk',
-    title: 'Telling a client their visit moved',
-    detail: 'An email once the desk is sure, so Undo still works.',
-    issue: 226,
-  },
-  {
-    lane: 'desk',
-    title: 'Texting a client from your own phone',
-    detail: 'With the message already written.',
-    issue: 285,
   },
   {
     lane: 'desk',

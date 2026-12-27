@@ -60,6 +60,30 @@ describe('appointment email', () => {
     expect(body).toContain('2:00 PM – 3:00 PM PDT');
   });
 
+  it('says who it is with now, when only that changed', () => {
+    const notice = {
+      kind: 'moved',
+      previous: {
+        appointmentDate: base.appointmentDate,
+        appointmentTime: base.appointmentTime,
+        staffName: 'Emma',
+      },
+    } as const;
+    const body = appointmentText(base, notice);
+
+    expect(body).toContain("You're with Sam");
+    expect(body).toContain('still at the same time');
+    expect(body).toContain('Was with: Emma\nWith: Sam');
+    expect(body).not.toContain('has moved');
+    expect(body).not.toContain('Was: ');
+  });
+
+  it('says a cancelled appointment is back on', () => {
+    const body = text({ ...base, notice: { kind: 'restored' } });
+    expect(body).toContain('Your appointment is back on');
+    expect(body).toContain('2:00 PM – 3:00 PM PDT');
+  });
+
   it('reminds, with the way to stop reminders, which no other email has', () => {
     const choices = 'https://salon.test/booking/emails/ada.signed';
     const reminder = { ...base, policies, choices };

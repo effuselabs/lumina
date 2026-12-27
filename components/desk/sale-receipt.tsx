@@ -6,6 +6,7 @@ import { DeskRequestError } from '@/lib/desk/desk-client';
 import {
   type CorrectSale,
   type SaleRecord,
+  type VisitMoney,
   correctSale,
 } from '@/lib/desk/sale-client';
 import {
@@ -17,6 +18,7 @@ import {
 } from '@/lib/sales/settle';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
+import { EmailReceipt } from './email-receipt';
 
 function Row({
   label,
@@ -55,12 +57,14 @@ export function SaleReceipt({
   sale,
   currency,
   timezone,
+  receipt,
   onChanged,
 }: {
   businessId: string;
   sale: SaleRecord;
   currency: string;
   timezone: string;
+  receipt: VisitMoney['receipt'];
   onChanged: () => void;
 }) {
   const [fixing, setFixing] = useState<'void' | 'refund' | null>(null);
@@ -123,6 +127,14 @@ export function SaleReceipt({
           />
         ))}
       </ul>
+
+      {receipt.canEmail && fixing === null && (
+        <EmailReceipt
+          businessId={businessId}
+          saleId={sale.id}
+          to={receipt.to}
+        />
+      )}
 
       {fixing === null ? (
         <div className="mt-4 flex flex-wrap gap-2">

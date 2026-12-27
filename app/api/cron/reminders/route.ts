@@ -1,3 +1,4 @@
+import { sendDueNotices } from '@/lib/services/client-notices';
 import { sendDueReminders } from '@/lib/services/reminders';
 import { timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -9,7 +10,8 @@ function isScheduler(request: NextRequest, secret: string): boolean {
 }
 
 /**
- * POST /api/cron/reminders — send the reminders that are due, now (#195).
+ * POST /api/cron/reminders — send the reminders that are due, now (#195), and
+ * whatever else a client is waiting to hear (#226).
  *
  * The server does this by itself every ten minutes
  * (`lib/services/reminder-timer.ts`). This is for a deployment that sleeps
@@ -22,7 +24,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   try {
-    return NextResponse.json(await sendDueReminders());
+    const notices = await sendDueNotices();
+    return NextResponse.json({ ...(await sendDueReminders()), notices });
   } catch (error) {
     console.error('Reminders didn’t run:', error);
     return NextResponse.json(

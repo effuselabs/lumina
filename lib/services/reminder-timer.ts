@@ -1,3 +1,4 @@
+import { sendDueNotices } from './client-notices';
 import { sendDueReminders } from './reminders';
 
 /**
@@ -18,6 +19,8 @@ async function pass() {
   if (running) return;
   running = true;
   try {
+    // Each is sent by its own timer; these are any a restart lost.
+    await sendDueNotices();
     const { sent, failed } = await sendDueReminders();
     if (sent || failed) {
       console.log(`Reminders: ${sent} sent, ${failed} failed`);

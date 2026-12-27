@@ -1,6 +1,7 @@
 'use client';
 
 import { PrivateDetail } from '@/components/device/private-detail';
+import { usePrivacy } from '@/components/device/use-privacy';
 import {
   BottomSheet,
   BottomSheetContent,
@@ -8,7 +9,9 @@ import {
   BottomSheetTitle,
 } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { fieldBase, fieldTone } from '@/components/ui/field-styles';
+import { dayLabels } from '@/lib/booking/booking-days';
 import { formatDuration, formatMoney } from '@/lib/booking/booking-format';
 import { ROW_MINUTES, clockLabel } from '@/lib/calendar/day-layout';
 import { clockTime } from '@/lib/calendar/working-hours';
@@ -18,6 +21,7 @@ import { Check, Mail, Phone, X } from 'lucide-react';
 import { useState } from 'react';
 import { ChangeForm, type ChangeTo } from './change-form';
 import { hueFor } from './day-grid';
+import { TextClient } from './text-client';
 
 const STATUS: Record<CalendarVisit['status'], string> = {
   SCHEDULED: 'Booked',
@@ -49,7 +53,9 @@ export function VisitPanel({
   visit,
   now,
   currency,
+  canEmail,
   businessId,
+  businessName,
   onClose,
   onCheckIn,
   onUndoCheckIn,
@@ -66,7 +72,10 @@ export function VisitPanel({
   /** Minutes past the salon's midnight, when the day is today. */
   now: number | null;
   currency: string;
+  /** Email is set up here, so the client can be told of a change. */
+  canEmail: boolean;
   businessId: string;
+  businessName: string;
   onClose: () => void;
   onCheckIn: (visit: CalendarVisit) => void;
   onUndoCheckIn: (visit: CalendarVisit) => void;
@@ -74,9 +83,9 @@ export function VisitPanel({
   onReopen: (visit: CalendarVisit) => void;
   onPay: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
-  onMove: (visit: CalendarVisit, to: MoveTo) => void;
+  onMove: (visit: CalendarVisit, to: MoveTo, tell: boolean) => void;
   onChange: (visit: CalendarVisit, to: ChangeTo) => Promise<boolean>;
-  onCancel: (visit: CalendarVisit) => void;
+  onCancel: (visit: CalendarVisit, tell: boolean) => void;
 }) {
   return (
     <BottomSheet
@@ -98,7 +107,9 @@ export function VisitPanel({
             visit={visit}
             now={now}
             currency={currency}
+            canEmail={canEmail}
             businessId={businessId}
+            businessName={businessName}
             onClose={onClose}
             onCheckIn={onCheckIn}
             onUndoCheckIn={onUndoCheckIn}
@@ -121,7 +132,9 @@ function PanelBody({
   visit,
   now,
   currency,
+  canEmail,
   businessId,
+  businessName,
   onClose,
   onCheckIn,
   onUndoCheckIn,
@@ -137,7 +150,10 @@ function PanelBody({
   visit: CalendarVisit;
   now: number | null;
   currency: string;
+  /** Email is set up here, so the client can be told of a change. */
+  canEmail: boolean;
   businessId: string;
+  businessName: string;
   onClose: () => void;
   onCheckIn: (visit: CalendarVisit) => void;
   onUndoCheckIn: (visit: CalendarVisit) => void;
@@ -145,10 +161,11 @@ function PanelBody({
   onReopen: (visit: CalendarVisit) => void;
   onPay: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
-  onMove: (visit: CalendarVisit, to: MoveTo) => void;
+  onMove: (visit: CalendarVisit, to: MoveTo, tell: boolean) => void;
   onChange: (visit: CalendarVisit, to: ChangeTo) => Promise<boolean>;
-  onCancel: (visit: CalendarVisit) => void;
+  onCancel: (visit: CalendarVisit, tell: boolean) => void;
 }) {
+  const privacy = usePrivacy();
   const stylist = day.stylists.find(person => person.id === visit.staffId);
   const hue = hueFor(day, visit);
   const open =
@@ -161,6 +178,7 @@ function PanelBody({
   // Nobody checks in to yesterday: say how it went.
   const done = visit.checkedInAt || past;
   const [form, setForm] = useState<'move' | 'change' | null>(null);
+  const [tell, setTell] = useState(true);
   const arrivedAt = visit.checkedInAt
     ? new Intl.DateTimeFormat('en-US', {
         timeZone: day.timezone,
@@ -273,10 +291,23 @@ function PanelBody({
           <Button variant="outline" onClick={() => onRebook(visit)}>
             Rebook
           </Button>
-          <Button variant="ghost" onClick={() => onCancel(visit)}>
+          <Button variant="ghost" onClick={() => onCancel(visit, tell)}>
             Cancel visit
           </Button>
         </div>
+      )}
+      {open && !done && canEmail && visit.client.email && (
+        <label
+          htmlFor="visit-tell"
+          className="text-ink-soft -mt-3 flex items-center gap-2.5 self-start text-sm pointer-coarse:min-h-11"
+        >
+          <Checkbox
+            id="visit-tell"
+            checked={tell}
+            onCheckedChange={checked => setTell(checked === true)}
+          />
+          Email {visit.client.firstName} if you move or cancel this
+        </label>
       )}
       {!open && (
         <div className="flex flex-wrap gap-2">
@@ -305,7 +336,7 @@ function PanelBody({
           visit={visit}
           onMove={to => {
             setForm(null);
-            onMove(visit, to);
+            onMove(visit, to, tell);
           }}
         />
       )}
@@ -399,6 +430,22 @@ function PanelBody({
             )}
           </ul>
         </section>
+      )}
+
+      {open && !privacy.shared && visit.client.phone && (
+        <TextClient
+          phone={visit.client.phone}
+          about={{
+            firstName: visit.client.firstName,
+            salon: businessName,
+            stylist: stylist?.displayName ?? 'your stylist',
+            day: dayLabels(day.date).full,
+            time: clockLabel(visit.start),
+          }}
+          today={day.date === day.today}
+          arrived={visit.checkedInAt !== null}
+          past={past}
+        />
       )}
 
       {visit.notes && (

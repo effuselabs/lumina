@@ -151,6 +151,8 @@ export async function fetchCalendarDay(
 export type VisitAction = {
   /** Seen that someone is booked then, and wants both (#274). */
   over?: boolean;
+  /** Email the client that it moved or is cancelled (#226). */
+  tell?: boolean;
 } & (
   | { action: 'check-in' }
   | { action: 'undo-check-in' }
@@ -175,6 +177,8 @@ export type VisitAction = {
       action: 'reinstate';
       status: 'SCHEDULED' | 'CONFIRMED';
     }
+  /** They've been told: don't email about the change just made. */
+  | { action: 'no-email' }
 );
 
 export async function actOnVisit(

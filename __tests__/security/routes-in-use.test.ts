@@ -42,6 +42,8 @@ const CALLED_BY: Record<string, string> = {
   '/api/businesses/[businessId]/products/[productId]':
     'lib/menu/menu-client.ts',
   '/api/businesses/[businessId]/sales/[saleId]': 'lib/desk/sale-client.ts',
+  '/api/businesses/[businessId]/sales/[saleId]/receipt':
+    'lib/desk/sale-client.ts',
   '/api/businesses/[businessId]/search': 'components/desk/command-menu.tsx',
   '/api/businesses/[businessId]/services': 'lib/menu/menu-client.ts',
   '/api/businesses/[businessId]/services/[serviceId]':

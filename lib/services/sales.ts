@@ -1,3 +1,4 @@
+import { canSendEmail } from '@/lib/email/provider';
 import { prisma } from '@/lib/prisma';
 import {
   PAY_METHODS,
@@ -32,7 +33,9 @@ export class SaleError extends Error {
       | 'TOTAL_CHANGED'
       | 'NOT_SETTLED'
       | 'NOT_ALLOWED'
-      | 'TOO_MUCH',
+      | 'TOO_MUCH'
+      | 'NO_EMAIL'
+      | 'NOT_SENT',
     readonly userMessage: string
   ) {
     super(userMessage);
@@ -48,6 +51,8 @@ export class SaleError extends Error {
       case 'ALREADY_PAID':
       case 'TOTAL_CHANGED':
         return 409;
+      case 'NOT_SENT':
+        return 502;
       default:
         return 400;
     }
@@ -531,6 +536,8 @@ export interface VisitMoney {
   taxes: TaxRule[];
   /** Newest first, voided ones included: the record of what was changed. */
   sales: SaleRecord[];
+  /** Whether a receipt can be emailed from here, and where to (#284). */
+  receipt: { canEmail: boolean; to: string | null };
 }
 
 export async function visitMoney(
@@ -562,6 +569,8 @@ export async function visitMoney(
       select: {
         ...visitToPay,
         staff: { select: { id: true, displayName: true } },
+        clientEmail: true,
+        client: { select: { email: true } },
         services: {
           select: {
             serviceId: true,
@@ -610,6 +619,10 @@ export async function visitMoney(
       price: toCents(product.retailPrice),
     })),
     taxes,
+    receipt: {
+      canEmail: canSendEmail(),
+      to: visit.clientEmail ?? visit.client?.email ?? null,
+    },
     sales: visit.sales.map(sale => ({
       id: sale.id,
       number: sale.number,

@@ -67,6 +67,11 @@ function salonInstant(date: string, minutes: number, timezone: string) {
   return fromWallClock(wall, timezone).toISOString();
 }
 
+/** Whether the client is to be emailed about a change, and about its undoing. */
+interface Telling {
+  client: boolean;
+}
+
 /** Why the hours aren't the usual ones, when they aren't. */
 function hoursNote({ salon, special }: CalendarDay): string | null {
   const name = special?.name ? ` for ${special.name}` : '';
@@ -95,6 +100,7 @@ export function CalendarView({
   businessSlug,
   businessName,
   currency,
+  canEmail,
   role,
   userName,
   initial,
@@ -104,6 +110,8 @@ export function CalendarView({
   businessSlug: string;
   businessName: string;
   currency: string;
+  /** Email is set up here, so clients can be told of a change. */
+  canEmail: boolean;
   role: string;
   userName: string;
   initial: CalendarDay;
@@ -252,7 +260,28 @@ export function CalendarView({
     return `${when} with ${name}`;
   };
 
-  const move = async (visit: CalendarVisit, to: MoveTo) => {
+  /** What the message about a change says of its email, if one is going. */
+  const emailing = (visit: CalendarVisit, tell: Telling, about: string) =>
+    canEmail && tell.client && visit.client.email && !visit.checkedInAt
+      ? {
+          text: `${visit.client.firstName} will be emailed ${about}.`,
+          stop: 'Don’t email',
+          stopped: 'No email will be sent.',
+          onStop: async () => {
+            try {
+              await actOnVisit(businessId, visit.id, { action: 'no-email' });
+              tell.client = false;
+              return true;
+            } catch (error) {
+              toast.error(failed(error));
+              return false;
+            }
+          },
+        }
+      : undefined;
+
+  const move = async (visit: CalendarVisit, to: MoveTo, tellThem = true) => {
+    const tell = { client: tellThem };
     const length = visit.end - visit.start;
     const stylist = day.stylists.find(person => person.id === to.staffId);
     const sameDay = to.date === day.date;
@@ -276,12 +305,19 @@ export function CalendarView({
         // Owners and managers may place a visit outside hours; for anyone
         // else the server checks the hours.
         anyTime: outside && anyTime,
+        tell: tell.client,
       }
     );
     if (!saved) return;
     const from = day.date;
+    const moved = !sameDay || to.start !== visit.start;
     toastUndo({
       message: `${visit.client.name} moved to ${describe(to.staffId, to.start, to.date)}`,
+      then: emailing(
+        visit,
+        tell,
+        moved ? 'the new time' : `that it’s with ${stylist?.displayName}`
+      ),
       // Back where it was, under the same checks; then the day as it is.
       onUndo: async () => {
         try {
@@ -292,6 +328,7 @@ export function CalendarView({
             time: clockTime(visit.start),
             anyTime,
             over: anyTime && overlaps(day, visit),
+            tell: tell.client,
           });
         } catch (error) {
           toast.error(failed(error));
@@ -356,12 +393,21 @@ export function CalendarView({
     });
   };
 
-  const cancel = async (visit: CalendarVisit) => {
+  const cancel = async (visit: CalendarVisit, tellThem: boolean) => {
+    const tell = { client: tellThem };
     setOpenId(null);
-    const saved = await optimistic(visit, null, { action: 'cancel' });
+    const saved = await optimistic(visit, null, {
+      action: 'cancel',
+      tell: tell.client,
+    });
     if (!saved) return;
     toastUndo({
       message: `${visit.client.name}’s ${clockLabel(visit.start)} visit cancelled`,
+      // Nobody is told that a visit they have missed is off.
+      then:
+        Date.parse(visit.startTime) > Date.now()
+          ? emailing(visit, tell, 'that it’s cancelled')
+          : undefined,
       onUndo: async () => {
         restore(visit);
         try {
@@ -369,6 +415,7 @@ export function CalendarView({
             action: 'reinstate',
             status: visit.status === 'CONFIRMED' ? 'CONFIRMED' : 'SCHEDULED',
             over: anyTime && overlaps(day, visit),
+            tell: tell.client,
           });
         } catch (error) {
           patchVisit(visit.id, null);
@@ -580,7 +627,9 @@ export function CalendarView({
         visit={visit}
         now={now}
         currency={currency}
+        canEmail={canEmail}
         businessId={businessId}
+        businessName={businessName}
         onClose={() => setOpenId(null)}
         onCheckIn={checkIn}
         onUndoCheckIn={undoCheckIn}

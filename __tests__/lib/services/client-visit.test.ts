@@ -22,6 +22,7 @@ jest.mock('@/lib/prisma', () => ({
   prisma: {
     appointment: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn() },
     staffNotification: { create: jest.fn() },
+    clientNotice: { deleteMany: jest.fn() },
   },
 }));
 jest.mock('@/lib/services/open-times', () => ({ timesToMove: jest.fn() }));
