@@ -1,404 +1,230 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Building, CheckCircle, Loader2, User, XCircle } from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { Label } from '@/components/ui/label';
+import type { InvitationOffer } from '@/lib/services/staff-invitations';
+import {
+  InvitationRequestError,
+  joinSalon,
+  readInvitation,
+} from '@/lib/staff/invitations-client';
+import Link from 'next/link';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 
-const acceptInviteSchema = z
-  .object({
-    name: z.string().min(1, 'Name is required').max(100),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirmPassword: z.string().min(1, 'Please confirm your password'),
-  })
-  .refine(data => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  });
+type Stage =
+  | { at: 'reading' }
+  | { at: 'closed'; why: string }
+  | { at: 'open'; token: string; offer: InvitationOffer }
+  | { at: 'joined'; offer: InvitationOffer };
 
-type AcceptInviteFormData = z.infer<typeof acceptInviteSchema>;
+const said = (error: unknown) =>
+  error instanceof InvitationRequestError
+    ? error.message
+    : 'That didn’t work. Try again in a minute.';
 
-interface InvitationData {
-  id: string;
-  email: string;
-  role: string;
-  staffData: {
-    displayName: string;
-    title?: string;
-    employmentType: string;
-    commissionRate?: number;
-    chairRentalAmount?: number;
-    chairRentalPeriod?: string;
-  };
-  message?: string;
-  business: {
-    id: string;
-    name: string;
-    slug: string;
-  };
-  inviter: {
-    name: string;
-    email: string;
-  };
-  expiresAt: string;
-}
-
+/**
+ * A stylist taking up an invitation (#247): who asked them, what they were
+ * offered, and a password to join with.
+ */
 export function StaffInviteForm() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const token = searchParams.get('token');
-
-  const [invitation, setInvitation] = useState<InvitationData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [success, setSuccess] = useState(false);
-
-  const form = useForm<AcceptInviteFormData>({
-    resolver: zodResolver(acceptInviteSchema),
-    defaultValues: {
-      name: '',
-      password: '',
-      confirmPassword: '',
-    },
-  });
+  const [stage, setStage] = useState<Stage>({ at: 'reading' });
 
   useEffect(() => {
+    // After the `#`, which the browser never sends anywhere, so the token is
+    // in no request log.
+    const token = new URLSearchParams(window.location.hash.slice(1)).get(
+      'token'
+    );
     if (!token) {
-      setError('Invalid invitation link');
-      setLoading(false);
+      setStage({
+        at: 'closed',
+        why: 'This link is missing part of its address. Open it again from the invitation, or ask the salon to send you a new one.',
+      });
       return;
     }
+    readInvitation(token).then(
+      offer => setStage({ at: 'open', token, offer }),
+      error => setStage({ at: 'closed', why: said(error) })
+    );
+  }, []);
 
-    fetchInvitation();
-  }, [token]);
-
-  const fetchInvitation = async () => {
-    try {
-      const response = await fetch(`/api/staff/invite/verify?token=${token}`);
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Invalid invitation');
-      }
-
-      const data = await response.json();
-      setInvitation(data.invitation);
-
-      // Pre-fill the name if available
-      if (data.invitation.staffData.displayName) {
-        form.setValue('name', data.invitation.staffData.displayName);
-      }
-    } catch (error) {
-      console.error('Error fetching invitation:', error);
-      setError(
-        error instanceof Error ? error.message : 'Failed to load invitation'
+  switch (stage.at) {
+    case 'reading':
+      return (
+        <Notice title="Your invitation">
+          <p role="status">Opening it…</p>
+        </Notice>
       );
-    } finally {
-      setLoading(false);
-    }
-  };
+    case 'closed':
+      return (
+        <Notice title="This invitation can’t be used">
+          <p role="alert">{stage.why}</p>
+        </Notice>
+      );
+    case 'joined':
+      return (
+        <Notice title={`You’ve joined ${stage.offer.salonName}`}>
+          <p role="status">
+            Sign in with{' '}
+            <span className="text-ink-strong break-all">
+              {stage.offer.email}
+            </span>{' '}
+            and your password to see your day.
+          </p>
+          <Link
+            href="/auth/signin"
+            className={buttonVariants({ className: 'mt-6 w-full' })}
+          >
+            Sign in
+          </Link>
+        </Notice>
+      );
+    case 'open':
+      return (
+        <JoinForm
+          token={stage.token}
+          offer={stage.offer}
+          onJoined={() => setStage({ at: 'joined', offer: stage.offer })}
+        />
+      );
+  }
+}
 
-  const handleSubmit = async (data: AcceptInviteFormData) => {
-    if (!token) return;
+function Notice({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="text-ink-soft text-center">
+      <h1 className="text-ink-strong mb-2 text-2xl font-bold">{title}</h1>
+      {children}
+    </div>
+  );
+}
 
+function JoinForm({
+  token,
+  offer,
+  onJoined,
+}: {
+  token: string;
+  offer: InvitationOffer;
+  onJoined: () => void;
+}) {
+  const [name, setName] = useState(offer.displayName);
+  const [password, setPassword] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const [joining, setJoining] = useState(false);
+
+  const join = async (event: FormEvent) => {
+    event.preventDefault();
+    setJoining(true);
+    setProblem(null);
     try {
-      setIsSubmitting(true);
-
-      const response = await fetch('/api/staff/invite/accept', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          token,
-          name: data.name,
-          password: data.password,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to accept invitation');
-      }
-
-      setSuccess(true);
-
-      // Redirect to sign in after a short delay
-      setTimeout(() => {
-        router.push('/auth/signin?message=invitation-accepted');
-      }, 2000);
+      await joinSalon(
+        offer.hasAccount ? { token, password } : { token, password, name }
+      );
+      onJoined();
     } catch (error) {
-      console.error('Error accepting invitation:', error);
-      form.setError('root', {
-        message:
-          error instanceof Error
-            ? error.message
-            : 'Failed to accept invitation',
-      });
-    } finally {
-      setIsSubmitting(false);
+      setProblem(said(error));
+      setJoining(false);
     }
   };
-
-  const getEmploymentDisplay = (staffData: InvitationData['staffData']) => {
-    switch (staffData.employmentType) {
-      case 'COMMISSION':
-        return `${staffData.commissionRate}% Commission`;
-      case 'CHAIR_RENTAL':
-        return `$${staffData.chairRentalAmount}/${staffData.chairRentalPeriod?.toLowerCase()}`;
-      case 'HYBRID':
-        return `${staffData.commissionRate}% Commission + $${staffData.chairRentalAmount}/${staffData.chairRentalPeriod?.toLowerCase()}`;
-      default:
-        return staffData.employmentType;
-    }
-  };
-
-  const getEmploymentBadgeColor = (type: string) => {
-    switch (type) {
-      case 'COMMISSION':
-        return 'bg-blue-100 text-blue-800';
-      case 'CHAIR_RENTAL':
-        return 'bg-green-100 text-green-800';
-      case 'HYBRID':
-        return 'bg-purple-100 text-purple-800';
-      default:
-        return 'bg-surface-sunken text-ink-deep';
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="text-primary h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="py-12 text-center">
-          <XCircle className="mx-auto mb-4 h-12 w-12 text-red-500" />
-          <h3 className="text-ink-strong mb-2 text-lg font-semibold">
-            Invalid Invitation
-          </h3>
-          <p className="text-ink-soft mb-4">{error}</p>
-          <Button onClick={() => router.push('/auth/signin')}>
-            Go to Sign In
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (success) {
-    return (
-      <Card>
-        <CardContent className="py-12 text-center">
-          <CheckCircle className="mx-auto mb-4 h-12 w-12 text-green-500" />
-          <h3 className="text-ink-strong mb-2 text-lg font-semibold">
-            Welcome to the Team!
-          </h3>
-          <p className="text-ink-soft mb-4">
-            Your account has been created successfully. You&apos;ll be
-            redirected to sign in shortly.
-          </p>
-          <div className="animate-pulse">
-            <Loader2 className="mx-auto h-4 w-4 animate-spin" />
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!invitation) {
-    return (
-      <Card>
-        <CardContent className="py-12 text-center">
-          <XCircle className="mx-auto mb-4 h-12 w-12 text-red-500" />
-          <h3 className="text-ink-strong mb-2 text-lg font-semibold">
-            Invitation Not Found
-          </h3>
-          <p className="text-ink-soft">
-            This invitation may have expired or been used already.
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <div className="space-y-6">
-      {/* Invitation Details */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Building className="h-5 w-5" />
-            {invitation.business.name}
-          </CardTitle>
-          <CardDescription>
-            You&apos;ve been invited by {invitation.inviter.name}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <h4 className="text-ink text-sm font-medium">Position</h4>
-              <p className="font-semibold">
-                {invitation.staffData.displayName}
-              </p>
-              {invitation.staffData.title && (
-                <p className="text-ink-soft text-sm">
-                  {invitation.staffData.title}
-                </p>
-              )}
-            </div>
-            <div>
-              <h4 className="text-ink text-sm font-medium">Employment</h4>
-              <Badge
-                className={getEmploymentBadgeColor(
-                  invitation.staffData.employmentType
-                )}
-              >
-                {invitation.staffData.employmentType.replace('_', ' ')}
-              </Badge>
-              <p className="text-ink-soft mt-1 text-sm">
-                {getEmploymentDisplay(invitation.staffData)}
-              </p>
-            </div>
+      <div className="text-center">
+        <h1 className="text-ink-strong text-2xl font-bold">
+          Join {offer.salonName}
+        </h1>
+        <p className="text-ink-soft mt-2">
+          {offer.inviterName ?? offer.salonName} has invited you to the team.
+        </p>
+      </div>
+
+      {offer.message && (
+        <blockquote className="border-line-strong text-ink border-l-2 pl-4 whitespace-pre-line">
+          {offer.message}
+        </blockquote>
+      )}
+
+      <dl className="border-line divide-line divide-y border-y text-sm">
+        {offer.title && <Term name="Job title">{offer.title}</Term>}
+        <Term name="Pay">{offer.pay}</Term>
+        <Term name="You sign in with">{offer.email}</Term>
+      </dl>
+
+      <form onSubmit={join} className="space-y-4">
+        {/* For password managers, which save a password against a username. */}
+        <input
+          type="email"
+          name="email"
+          autoComplete="username"
+          value={offer.email}
+          readOnly
+          hidden
+        />
+        {!offer.hasAccount && (
+          <div className="space-y-2">
+            <Label htmlFor="name">Your full name</Label>
+            <Input
+              id="name"
+              name="name"
+              autoComplete="name"
+              value={name}
+              onChange={event => setName(event.target.value)}
+              required
+              maxLength={100}
+            />
           </div>
+        )}
+        <div className="space-y-2">
+          <Label htmlFor="password">
+            {offer.hasAccount ? 'Your Lumina password' : 'Choose a password'}
+          </Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete={
+              offer.hasAccount ? 'current-password' : 'new-password'
+            }
+            value={password}
+            onChange={event => setPassword(event.target.value)}
+            required
+            minLength={offer.hasAccount ? undefined : 8}
+            maxLength={200}
+            aria-describedby="password-note"
+          />
+          <p id="password-note" className="text-ink-soft text-sm">
+            {offer.hasAccount
+              ? 'You already have an account with this email, so join with its password.'
+              : 'At least 8 characters.'}
+          </p>
+        </div>
 
-          {invitation.message && (
-            <div className="bg-tint-info rounded-md p-3">
-              <h4 className="text-ink-info mb-1 text-sm font-medium">
-                Personal Message
-              </h4>
-              <p className="text-ink-info text-sm">
-                &quot;{invitation.message}&quot;
-              </p>
-            </div>
-          )}
+        {problem && (
+          <p role="alert" className="text-ink-error text-sm">
+            {problem}
+          </p>
+        )}
 
-          <div className="text-ink-muted text-xs">
-            Invitation expires:{' '}
-            {new Date(invitation.expiresAt).toLocaleDateString()}
-          </div>
-        </CardContent>
-      </Card>
+        <Button type="submit" className="w-full" disabled={joining}>
+          {joining ? 'Joining…' : `Join ${offer.salonName}`}
+        </Button>
+      </form>
 
-      {/* Account Setup Form */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <User className="h-5 w-5" />
-            Create Your Account
-          </CardTitle>
-          <CardDescription>
-            Set up your account to accept this invitation
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(handleSubmit)}
-              className="space-y-4"
-            >
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Full Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter your full name" {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      This will be your display name in the system
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+      <p className="text-ink-muted text-center text-sm">
+        This invitation works until {offer.until}.
+      </p>
+    </div>
+  );
+}
 
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="password"
-                        placeholder="Create a secure password"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      Must be at least 8 characters long
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="confirmPassword"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Confirm Password</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="password"
-                        placeholder="Confirm your password"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {form.formState.errors.root && (
-                <div className="border-line-error bg-tint-error rounded-md border p-3">
-                  <p className="text-ink-error text-sm">
-                    {form.formState.errors.root.message}
-                  </p>
-                </div>
-              )}
-
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                )}
-                Accept Invitation & Create Account
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
+function Term({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 py-2.5">
+      <dt className="text-ink-soft shrink-0">{name}</dt>
+      <dd className="text-ink-strong text-right break-words">{children}</dd>
     </div>
   );
 }

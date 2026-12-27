@@ -1,28 +1,26 @@
-import { verifyInviteToken } from '@/lib/auth';
+import {
+  invalidInvitation,
+  invitationFailure,
+} from '@/lib/services/invitation-response';
+import { readInvitation } from '@/lib/services/staff-invitations';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 
-export async function GET(request: NextRequest) {
+const schema = z.object({ token: z.string().min(1).max(200) });
+
+/**
+ * POST /api/staff/invite/verify — what an invitation offers, for the person
+ * holding its token (#247). A POST although it changes nothing: a token in
+ * the address would be written to every request log on the way.
+ */
+export async function POST(request: NextRequest) {
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return invalidInvitation('This link is missing part of its address.');
+  }
   try {
-    const { searchParams } = new URL(request.url);
-    const token = searchParams.get('token');
-
-    if (!token) {
-      return NextResponse.json(
-        { error: 'Invitation token is required' },
-        { status: 400 }
-      );
-    }
-
-    const invitation = await verifyInviteToken(token);
-
-    return NextResponse.json({ invitation });
+    return NextResponse.json(await readInvitation(parsed.data.token));
   } catch (error) {
-    console.error('Error verifying invitation:', error);
-
-    const message =
-      error instanceof Error ? error.message : 'Invalid invitation token';
-    const status = message.includes('expired') ? 410 : 404;
-
-    return NextResponse.json({ error: message }, { status });
+    return invitationFailure(error);
   }
 }

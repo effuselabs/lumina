@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  InvitationRequestError,
+  inviteStylist,
+} from '@/lib/staff/invitations-client';
+import type { InvitationSent } from '@/lib/services/staff-invitations';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -89,14 +94,15 @@ interface StaffInviteDialogProps {
   businessId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: () => void;
+  /** Invited: whether the email went out, and the link if it didn't. */
+  onInvited: (sent: InvitationSent) => void;
 }
 
 export function StaffInviteDialog({
   businessId,
   open,
   onOpenChange,
-  onSuccess,
+  onInvited,
 }: StaffInviteDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [step, setStep] = useState<'details' | 'employment' | 'review'>(
@@ -125,31 +131,18 @@ export function StaffInviteDialog({
     try {
       setIsSubmitting(true);
 
-      const response = await fetch('/api/staff/invite', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ...data,
-          businessId,
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to send invitation');
-      }
+      const sent = await inviteStylist(businessId, data);
 
       form.reset();
       setStep('details');
       onOpenChange(false);
-      onSuccess();
+      onInvited(sent);
     } catch (error) {
-      console.error('Error sending invitation:', error);
       form.setError('root', {
         message:
-          error instanceof Error ? error.message : 'Failed to send invitation',
+          error instanceof InvitationRequestError
+            ? error.message
+            : 'The invitation wasn’t sent. Try again.',
       });
     } finally {
       setIsSubmitting(false);
@@ -303,7 +296,8 @@ export function StaffInviteDialog({
                             />
                           </FormControl>
                           <FormDescription className="text-ink-soft">
-                            The invitation will be sent to this email address
+                            Where the invitation goes, and what they sign in
+                            with
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -636,8 +630,8 @@ export function StaffInviteDialog({
                             />
                           </FormControl>
                           <FormDescription>
-                            Add a personal welcome message to the invitation
-                            email
+                            They see it with the invitation, and again when they
+                            join
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -679,8 +673,14 @@ export function StaffInviteDialog({
                   Cancel
                 </Button>
 
+                {/*
+                 * Two keys, two buttons. Without them React turned the one
+                 * into the other during the click on Next, which then
+                 * submitted: the invitation went out before the review.
+                 */}
                 {step !== 'review' ? (
                   <Button
+                    key="next"
                     type="button"
                     onClick={handleNext}
                     className="bg-blue-500 px-6 py-2 font-medium text-white hover:bg-blue-600"
@@ -689,6 +689,7 @@ export function StaffInviteDialog({
                   </Button>
                 ) : (
                   <Button
+                    key="send"
                     type="submit"
                     disabled={isSubmitting}
                     className="bg-green-500 px-6 py-2 font-medium text-white hover:bg-green-600 disabled:opacity-50"
@@ -696,7 +697,7 @@ export function StaffInviteDialog({
                     {isSubmitting && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Send Invitation
+                    Send invitation
                   </Button>
                 )}
               </div>

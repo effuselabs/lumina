@@ -79,7 +79,12 @@ and its booking page was a 404, because only the seed ever enabled public
 booking. Separately, queued emails (reminders, and bookings made through
 `AppointmentService`) are never sent, because no worker runs
 ([#195](https://github.com/effuselabs/lumina/issues/195)). A salon with more
-than one stylist still depends on invitations, whose email is not sent yet.
+than one stylist depends on invitations, which turned out to be broken end to
+end ([#247](https://github.com/effuselabs/lumina/issues/247)): no email was
+sent, joining failed for everyone on a missing first name hidden by an
+`as any`, and any staff member could read a pending invitation's token.
+`e2e/staff-invitation.spec.ts` now proves it from the invitation to the
+stylist's first sign-in.
 
 ## Phases
 
@@ -241,7 +246,12 @@ anyone can sign in without ticking the box. The dashboard paid 0.4 KB of
 JavaScript and 0.05 KB of CSS; the idle watch and privacy screen load only on
 a shared device. `e2e/shared-device.spec.ts` signs in shared and checks each
 rule, with the browser's clock moved on for the idle screen and sign-out.
-Still to do by hand: Jeremy's 2019 iPad.
+Signing out, by hand or by itself, also writes down when
+(`lib/auth/signed-out.ts`): an answer already on its way renews the session
+cookie, and one that landed late used to sign the tablet back in. Still open:
+a sign-out that fails is not tried again
+([#258](https://github.com/effuselabs/lumina/issues/258)). Still to do by
+hand: Jeremy's 2019 iPad.
 
 **Before it, stage 5e, settings** ([#162](https://github.com/effuselabs/lumina/issues/162)),
 in two pull requests, plumbing first. The first stored what Settings
@@ -627,8 +637,10 @@ is invited, each item its own issue under it:
   sending domain ([#120](https://github.com/effuselabs/lumina/issues/120))
 - Password reset ([#166](https://github.com/effuselabs/lumina/issues/166))
 - Stylists' invitations emailed
-  ([#247](https://github.com/effuselabs/lumina/issues/247)), and client emails
-  that say only what the salon set
+  ([#247](https://github.com/effuselabs/lumina/issues/247): built, and the
+  owner is given the link to pass on until
+  [#120](https://github.com/effuselabs/lumina/issues/120) turns email on), and
+  client emails that say only what the salon set
   ([#249](https://github.com/effuselabs/lumina/issues/249))
 - Error reporting live, caught 500s included
   ([#100](https://github.com/effuselabs/lumina/issues/100): the code is done

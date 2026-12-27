@@ -26,7 +26,6 @@ const RATCHET: Record<Rule, string[]> = {
   hype: [],
   'a team we may not have': ['components/auth/signin-form.tsx'],
   please: [
-    'app/auth/staff-invite/staff-invite-form.tsx',
     'components/auth/signin-form.tsx',
     'components/auth/signup-form.tsx',
     'components/payments/payment-form.tsx',
@@ -34,7 +33,6 @@ const RATCHET: Record<Rule, string[]> = {
     'components/staff/staff-invite-dialog.tsx',
   ],
   'successfully, or oops': [
-    'app/auth/staff-invite/staff-invite-form.tsx',
     'components/payments/payment-form.tsx',
     'components/payments/pos-interface.tsx',
   ],

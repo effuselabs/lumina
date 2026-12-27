@@ -44,6 +44,16 @@ export function emailTransport(
   );
 }
 
+/**
+ * Whether an email could go out at all, so a screen can say "email isn't set
+ * up here" rather than blame a delivery that was never attempted.
+ */
+export function canSendEmail(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  return emailTransport(env) === 'outbox' || Boolean(env.RESEND_API_KEY);
+}
+
 export function createEmailProvider(
   config: { fromEmail?: string; fromName?: string } = {},
   env: Record<string, string | undefined> = process.env

@@ -89,5 +89,7 @@ declare module '@auth/core/jwt' {
     name: string | null;
     role: string;
     businessId?: string;
+    /** When the password was entered, in ms. Renewing keeps it. */
+    signedInAt?: number;
   }
 }
