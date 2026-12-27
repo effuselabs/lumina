@@ -4,7 +4,7 @@ import { brandPreview } from '@/lib/settings/brand-preview';
 import { notFound } from 'next/navigation';
 
 export const metadata = {
-  title: 'Your salon is set up | Lumina',
+  title: 'Your salon is set up',
 };
 
 /**

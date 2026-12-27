@@ -77,4 +77,55 @@ describe('SignInForm', () => {
 
     expect(hardNavigate).toHaveBeenCalledTimes(1);
   });
+
+  it('reads each error out with its field, and starts at the first', () => {
+    render(<SignInForm />);
+
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    const email = screen.getByLabelText(/email/i);
+    expect(email).toHaveFocus();
+    expect(email).toHaveAccessibleDescription(/enter your email/i);
+    expect(screen.getByLabelText(/^password$/i)).toHaveAccessibleDescription(
+      /enter your password/i
+    );
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('goes back to the password when the sign-in is refused', async () => {
+    jest.mocked(signIn).mockResolvedValue({
+      ok: false,
+      error: 'CredentialsSignin',
+      status: 401,
+      url: null,
+      code: 'credentials',
+    });
+    render(<SignInForm />);
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'owner@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: 'wrong' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/don't match/);
+    expect(screen.getByLabelText(/^password$/i)).toHaveFocus();
+  });
+
+  it('tells a password manager what each field is, and names the eye', () => {
+    render(<SignInForm />);
+
+    expect(screen.getByLabelText(/email/i)).toHaveAttribute(
+      'autocomplete',
+      'username'
+    );
+    const password = screen.getByLabelText(/^password$/i);
+    expect(password).toHaveAttribute('autocomplete', 'current-password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
+  });
 });

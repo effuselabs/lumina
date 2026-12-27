@@ -77,6 +77,6 @@ export default async function SignUpPage() {
 }
 
 export const metadata = {
-  title: 'Sign Up | Lumina',
+  title: 'Sign up',
   description: 'Create your Lumina account',
 };

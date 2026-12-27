@@ -9,6 +9,8 @@ import { notFound } from 'next/navigation';
 /** On paper the card is ink on white, whichever theme the screen is in. */
 const paper = palette.light;
 
+export const metadata = { title: 'Counter card' };
+
 /**
  * A printable counter card (#162): the salon's band and logo, its name, and
  * a QR code of its booking link, to stand by the till or go in the window.

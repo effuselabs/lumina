@@ -49,7 +49,7 @@ function unlabelledInputs(): string[] {
       continue;
     const source = readFileSync(file, 'utf8');
     for (const match of source.matchAll(
-      /<(?:Input|Textarea)\b([\s\S]*?)\/>/g
+      /<(?:Input|PasswordInput|Textarea)\b([\s\S]*?)\/>/g
     )) {
       const attributes = match[1];
       const index = match.index ?? 0;

@@ -10,6 +10,8 @@ import {
 } from '@/lib/staff/week-summary';
 import { notFound } from 'next/navigation';
 
+export const metadata = { title: 'Staff' };
+
 /**
  * Staff (#164): the team as a rota, each stylist's week at a glance, and for
  * owners and managers their hours to change (#232), their pay terms (#124)

@@ -6,6 +6,8 @@ import { prisma } from '@/lib/prisma';
 import { clientBook } from '@/lib/services/client-book';
 import { notFound } from 'next/navigation';
 
+export const metadata = { title: 'Clients' };
+
 /**
  * Clients (#164): the salon's client book, A to Z by first name, searched
  * from the address (`?q=`) so a search is a page the server draws. A shared

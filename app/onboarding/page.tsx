@@ -4,7 +4,7 @@ import { OnboardingFlow } from '@/components/onboarding/onboarding-flow';
 import { redirect } from 'next/navigation';
 
 export const metadata = {
-  title: 'Set up your salon | Lumina',
+  title: 'Set up your salon',
 };
 
 /**

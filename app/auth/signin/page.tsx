@@ -4,7 +4,7 @@ import { ClientOnly } from '@/components/ui/client-only';
 import { Loader2 } from 'lucide-react';
 
 export const metadata = {
-  title: 'Sign In | Lumina',
+  title: 'Sign in',
   description: 'Sign in to your Lumina account',
 };
 

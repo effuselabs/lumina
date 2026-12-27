@@ -4,7 +4,26 @@ import { NotificationsProvider } from '@/components/notifications/notifications-
 import { requireBusinessAccess } from '@/lib/auth';
 import { requestDevice } from '@/lib/device/device-cookies';
 import { unreadNotices } from '@/lib/services/staff-notifications';
+import type { Metadata } from 'next';
 import { displayFont } from '../../fonts/display';
+
+/**
+ * Each page's title, then whose salon it is, so three open tabs can be told
+ * apart. A page names itself with `metadata`; Today is this folder's own page,
+ * which a template skips, so the layout names it.
+ */
+export async function generateMetadata(props: {
+  params: Promise<{ businessSlug: string }>;
+}): Promise<Metadata> {
+  const { businessSlug } = await props.params;
+  const { business } = await requireBusinessAccess(businessSlug);
+  return {
+    title: {
+      absolute: `Today | ${business.name}`,
+      template: `%s | ${business.name}`,
+    },
+  };
+}
 
 /**
  * Every dashboard page knows its device (shared or not, #163) and has the

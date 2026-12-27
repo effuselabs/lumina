@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  FieldError,
+  errorProps,
+  focusFirstError,
+} from '@/components/auth/form-field';
+import { PasswordInput } from '@/components/auth/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -8,15 +14,43 @@ import { Label } from '@/components/ui/label';
 import { motion } from '@/lib/design/tokens';
 import { SHARED_DEVICE_COOKIE, deviceCookie } from '@/lib/device/shared-device';
 import { hardNavigate } from '@/lib/navigation/hard-navigate';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { signIn, useSession } from 'next-auth/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { z } from 'zod';
 
 const signInSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(1, 'Password is required'),
+  email: z.string().email('Enter your email, like name@example.com'),
+  password: z.string().min(1, 'Enter your password'),
 });
+
+/** Signs in, and says what went wrong if it didn't work. */
+async function trySignIn(
+  credentials: z.infer<typeof signInSchema>
+): Promise<string | null> {
+  try {
+    // redirect: false, so this form handles where to go next.
+    const result = await signIn('credentials', {
+      ...credentials,
+      redirect: false,
+    });
+    switch (result?.code) {
+      case 'service_unavailable':
+        // The check itself failed (see lib/auth/authorize-credentials.ts).
+        // Saying the password is wrong here sends people to reset one that
+        // never was.
+        return "Lumina couldn't check your sign-in. Your details may be fine. Try again in a moment.";
+      case 'too_many_attempts':
+        return 'Too many tries. Wait 15 minutes, then sign in again.';
+    }
+    if (result?.error) return "That email and password don't match.";
+    if (result?.ok) return null;
+  } catch {
+    // Said below.
+  }
+  return "Sign-in didn't work. Check your connection, then try again.";
+}
 
 /**
  * The last beat of the sign-in sunrise: the form arrives a piece at a time,
@@ -44,7 +78,6 @@ export function SignInForm() {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [generalError, setGeneralError] = useState('');
   // Remembered per device (#163): the box starts as this device was left.
   const [shared, setShared] = useState(false);
@@ -88,61 +121,39 @@ export function SignInForm() {
     );
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsLoading(true);
-    setErrors({});
+    const form = e.currentTarget;
     setGeneralError('');
 
-    try {
-      // Validate form data
-      const validatedData = signInSchema.parse(formData);
-      document.cookie = deviceCookie(SHARED_DEVICE_COOKIE, shared ? '1' : null);
-
-      try {
-        // Use NextAuth's signIn with redirect: false to handle redirect manually
-        const result = await signIn('credentials', {
-          email: validatedData.email,
-          password: validatedData.password,
-          redirect: false,
-        });
-
-        if (result?.code === 'service_unavailable') {
-          // The check itself failed (see lib/auth/authorize-credentials.ts).
-          // Saying "invalid password" here sends people to reset a password
-          // that was never wrong.
-          setGeneralError(
-            "We couldn't reach our servers to check your sign-in. Your details may be fine — please try again in a moment."
-          );
-        } else if (result?.code === 'too_many_attempts') {
-          setGeneralError(
-            'Too many tries. Wait 15 minutes, then sign in again.'
-          );
-        } else if (result?.error) {
-          setGeneralError('Invalid email or password. Please try again.');
-        } else if (result?.ok) {
-          goToDashboard();
-        } else {
-          setGeneralError('Authentication failed. Please try again.');
-        }
-      } catch (_signInError) {
-        setGeneralError('Authentication failed. Please try again.');
+    const entered = signInSchema.safeParse(formData);
+    if (!entered.success) {
+      const found: Record<string, string> = {};
+      for (const issue of entered.error.issues) {
+        found[String(issue.path[0])] ??= issue.message;
       }
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        const fieldErrors: Record<string, string> = {};
-        error.issues.forEach(err => {
-          if (err.path[0]) {
-            fieldErrors[err.path[0] as string] = err.message;
-          }
-        });
-        setErrors(fieldErrors);
-      } else {
-        setGeneralError('An unexpected error occurred');
-      }
-    } finally {
-      setIsLoading(false);
+      // On screen before focus arrives, so it is read out with the field.
+      flushSync(() => setErrors(found));
+      focusFirstError(form, found);
+      return;
     }
+
+    setErrors({});
+    setIsLoading(true);
+    document.cookie = deviceCookie(SHARED_DEVICE_COOKIE, shared ? '1' : null);
+
+    const problem = await trySignIn(entered.data);
+    if (!problem) {
+      setIsLoading(false);
+      goToDashboard();
+      return;
+    }
+    // The fields were disabled while it was checked, which drops focus.
+    flushSync(() => {
+      setGeneralError(problem);
+      setIsLoading(false);
+    });
+    focusFirstError(form, { password: problem });
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -162,7 +173,7 @@ export function SignInForm() {
       </div>
 
       {generalError && (
-        <Alert variant="destructive" role="alert" aria-live="polite">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{generalError}</AlertDescription>
         </Alert>
       )}
@@ -186,11 +197,10 @@ export function SignInForm() {
             onChange={handleInputChange}
             placeholder="Enter your email"
             disabled={isLoading}
-            error={Boolean(errors.email)}
+            autoComplete="username"
+            {...errorProps('email', errors.email)}
           />
-          {errors.email && (
-            <p className="text-ink-error text-sm">{errors.email}</p>
-          )}
+          <FieldError id="email">{errors.email}</FieldError>
         </div>
 
         <div
@@ -198,30 +208,17 @@ export function SignInForm() {
           style={reveal(1).style}
         >
           <Label htmlFor="password">Password</Label>
-          <div className="relative">
-            <Input
-              id="password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              value={formData.password}
-              onChange={handleInputChange}
-              placeholder="Enter your password"
-              disabled={isLoading}
-              className="pr-10"
-              error={Boolean(errors.password)}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="text-ink-muted hover:text-ink-strong absolute top-1/2 right-3 -translate-y-1/2"
-              disabled={isLoading}
-            >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-          {errors.password && (
-            <p className="text-ink-error text-sm">{errors.password}</p>
-          )}
+          <PasswordInput
+            id="password"
+            name="password"
+            value={formData.password}
+            onChange={handleInputChange}
+            placeholder="Enter your password"
+            disabled={isLoading}
+            autoComplete="current-password"
+            {...errorProps('password', errors.password)}
+          />
+          <FieldError id="password">{errors.password}</FieldError>
         </div>
 
         <div
@@ -239,8 +236,8 @@ export function SignInForm() {
           <div className="text-sm">
             <Label htmlFor="shared-device">This is a shared device</Label>
             <p id="shared-device-note" className="text-ink-soft">
-              Like the front desk&apos;s. Hides surnames, phone numbers and
-              takings, covers the screen after 2 minutes and signs out after 30.
+              Like the front desk&apos;s. Hides last names, phone numbers and
+              sales, covers the screen after 2 minutes and signs out after 30.
             </p>
           </div>
         </div>
@@ -254,7 +251,7 @@ export function SignInForm() {
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Signing in...
+              Signing in…
             </>
           ) : (
             'Sign in'

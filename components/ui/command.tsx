@@ -5,6 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Command as CommandPrimitive } from 'cmdk';
 import { Search } from 'lucide-react';
 import * as React from 'react';
+import { returnFocus } from './return-focus';
 import { useCommandShortcut } from '@/hooks/use-command-shortcut';
 
 /**
@@ -47,6 +48,7 @@ function CommandDialog({
         <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50 duration-(--duration-base)" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          {...returnFocus({})}
           className="border-line shadow-lit data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[.98] data-[state=open]:zoom-in-[.98] ease-snappy motion-reduce:data-[state=closed]:zoom-out-100 motion-reduce:data-[state=open]:zoom-in-100 fixed top-[12dvh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border duration-(--duration-fast)"
         >
           <DialogPrimitive.Title className="sr-only">
