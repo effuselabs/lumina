@@ -39,6 +39,10 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
     GET: 'member',
     PATCH: 'member',
   },
+  '/api/businesses/[businessId]/closed-dates': {
+    PUT: 'manager',
+    DELETE: 'manager',
+  },
   '/api/businesses/[businessId]/desk': { GET: 'member', POST: 'member' },
   '/api/businesses/[businessId]/desk/appointments/[appointmentId]': {
     PATCH: 'member',
@@ -77,6 +81,15 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
     DELETE: 'owner',
   },
   '/api/businesses/[businessId]/staff/[staffId]/hours': { PUT: 'manager' },
+  // A stylist may block hours of their own day; the service holds that.
+  '/api/businesses/[businessId]/staff/[staffId]/time-away': {
+    GET: 'member',
+    POST: 'member',
+  },
+  '/api/businesses/[businessId]/staff/[staffId]/time-away/[awayId]': {
+    PUT: 'member',
+    DELETE: 'member',
+  },
   '/api/businesses/[businessId]/taxes': { POST: 'owner' },
   '/api/businesses/[businessId]/taxes/[taxId]': {
     PUT: 'owner',

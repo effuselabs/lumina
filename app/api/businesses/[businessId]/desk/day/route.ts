@@ -33,7 +33,7 @@ export async function GET(
   }
 
   try {
-    const day = await calendarDay(access.businessId, parsed.data.date);
+    const day = await calendarDay(access.businessId, parsed.data.date, access);
     return NextResponse.json(
       routeDevice(request).shared ? privateDay(day) : day
     );

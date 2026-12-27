@@ -1,5 +1,6 @@
 'use client';
 
+import type { AwayStart } from '@/components/schedule/away-sheet';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
 import { useDesk } from '@/components/desk/desk-context';
 import { Button } from '@/components/ui/button';
@@ -19,9 +20,18 @@ import {
 } from '@/lib/desk/desk-client';
 import type { CalendarDay, CalendarVisit } from '@/lib/services/calendar-day';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { DayGrid, type Drop } from './day-grid';
 import { type MoveTo, VisitPanel } from './visit-panel';
+
+const AwaySheet = lazy(() => import('@/components/schedule/away-sheet'));
 
 /** Minutes past the salon's midnight, now. */
 function minutesNow(timezone: string): number {
@@ -47,6 +57,15 @@ function salonInstant(date: string, minutes: number, timezone: string) {
     minutes % 60
   );
   return fromWallClock(wall, timezone).toISOString();
+}
+
+/** Why the hours aren't the usual ones, when they aren't. */
+function hoursNote({ salon, special }: CalendarDay): string | null {
+  const name = special?.name ? ` for ${special.name}` : '';
+  if (!salon) return `Closed${name}`;
+  return special
+    ? `Open ${clockLabel(salon.start)} to ${clockLabel(salon.end)}${name}`
+    : null;
 }
 
 const shiftDate = (date: string, days: number) =>
@@ -88,6 +107,12 @@ export function CalendarView({
   const [openId, setOpenId] = useState<string | null>(null);
   const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
   const [now, setNow] = useState<number | null>(initial.now);
+  const [awaySheet, setAwaySheet] = useState<{
+    open: boolean;
+    start: AwayStart;
+    /** A fresh form each time. */
+    key: number;
+  } | null>(null);
   const booked = useBookedRevision();
   const anyTime = canBookAnyTime(role);
   const first = useRef(true);
@@ -319,6 +344,17 @@ export function CalendarView({
     });
   };
 
+  // Whose time this person may block: anyone's, or their own (#270).
+  const blockable = day.stylists.filter(
+    stylist => anyTime || stylist.id === day.own
+  );
+  const openAway = (start: AwayStart) =>
+    setAwaySheet(current => ({
+      open: true,
+      start,
+      key: (current?.key ?? 0) + 1,
+    }));
+
   const labels = dayLabels(day.date);
   const isToday = date === day.today;
   const visit = day.visits.find(each => each.id === openId) ?? null;
@@ -339,6 +375,7 @@ export function CalendarView({
               {count === 0
                 ? 'Nothing booked'
                 : `${count} visit${count === 1 ? '' : 's'}`}
+              {hoursNote(day) && ` · ${hoursNote(day)}`}
             </p>
             <h1
               className="font-display text-ink-strong text-3xl leading-tight font-normal"
@@ -385,6 +422,19 @@ export function CalendarView({
                 className="border-line-strong bg-surface text-ink-strong focus-visible:outline-focus h-10 rounded-md border px-3 text-sm focus-visible:outline-2"
               />
             </nav>
+            {blockable.length > 0 && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  openAway({
+                    staffId: day.own ?? blockable[0].id,
+                    date: day.date,
+                  })
+                }
+              >
+                Block time
+              </Button>
+            )}
             <Button
               icon={<Plus className="size-4" aria-hidden="true" />}
               onClick={() => desk.book()}
@@ -431,6 +481,13 @@ export function CalendarView({
                   startTime: salonInstant(day.date, start, day.timezone),
                 })
               }
+              onAway={each =>
+                openAway({
+                  staffId: each.staffId,
+                  date: day.date,
+                  id: each.id,
+                })
+              }
               onDrop={drop}
             />
           )}
@@ -456,6 +513,22 @@ export function CalendarView({
         onMove={move}
         onCancel={cancel}
       />
+      <Suspense fallback={null}>
+        {awaySheet && (
+          <AwaySheet
+            key={awaySheet.key}
+            businessId={businessId}
+            businessSlug={businessSlug}
+            role={role}
+            stylists={blockable}
+            start={awaySheet.start}
+            open={awaySheet.open}
+            onOpenChange={open =>
+              setAwaySheet(current => current && { ...current, open })
+            }
+          />
+        )}
+      </Suspense>
     </DashboardLayout>
   );
 }

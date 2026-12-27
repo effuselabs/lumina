@@ -1,6 +1,5 @@
 'use client';
 
-import { type BookingDay } from '@/lib/booking/booking-days';
 import {
   type ClientDetails,
   type DetailsErrors,
@@ -44,8 +43,8 @@ export interface Salon {
 interface BookingFlowProps {
   salon: Salon;
   services: BookableService[];
-  days: BookingDay[];
-  closedWeekdays: number[];
+  days: string[];
+  closedDays: string[];
 }
 
 type Step = 'service' | 'time' | 'details' | 'booked';
@@ -73,13 +72,13 @@ export function BookingFlow({
   salon,
   services,
   days,
-  closedWeekdays,
+  closedDays,
 }: BookingFlowProps) {
   const transition = useViewTransition();
   const [step, setStep] = useState<Step>('service');
   const [basket, setBasket] = useState<BookableService[]>([]);
   const [stylist, setStylist] = useState<string | null>(null);
-  const [day, setDay] = useState(days[0].date);
+  const [day, setDay] = useState(days[0]);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [draft, setDraft] = useState<DetailsDraft>(EMPTY);
   const [returning, setReturning] = useState(false);
@@ -212,7 +211,7 @@ export function BookingFlow({
       setSlot(null);
       setBooked(null);
       setStylist(null);
-      setDay(days[0].date);
+      setDay(days[0]);
     });
 
   if (step === 'booked' && booked) {
@@ -245,7 +244,7 @@ export function BookingFlow({
           stylist={stylist}
           onStylist={setStylist}
           days={days}
-          closedWeekdays={closedWeekdays}
+          closedDays={closedDays}
           day={day}
           onDay={changeDay}
           onPick={pick}

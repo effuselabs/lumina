@@ -4,10 +4,11 @@
  * what everything asks:
  *
  * - the salon closed that day, or on a holiday: nobody works;
- * - a stylist on approved time off: they don't work;
  * - a date override wins over the weekly pattern, and can say "not working";
  * - no weekly hours at all: not working;
  * - otherwise each weekly period, clipped to the salon's hours.
+ *
+ * Time away comes out of the result: `time-away.ts`.
  */
 
 export interface ClockWindow {
@@ -31,8 +32,6 @@ export interface StylistDay {
     startTime: string | null;
     endTime: string | null;
   } | null;
-  /** On approved time off. */
-  away?: boolean;
 }
 
 /** `HH:MM` as minutes past midnight. */
@@ -66,7 +65,7 @@ export function workingWindows(
   open: ClockWindow | null,
   stylist: StylistDay
 ): ClockWindow[] {
-  if (!open || stylist.away) return [];
+  if (!open) return [];
 
   const periods = stylist.override
     ? stylist.override.isAvailable &&

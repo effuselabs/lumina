@@ -1,6 +1,6 @@
 'use client';
 
-import { type BookingDay, dayLabels } from '@/lib/booking/booking-days';
+import { dayLabels } from '@/lib/booking/booking-days';
 import {
   type PartOfDay,
   formatDay,
@@ -26,8 +26,8 @@ interface TimePickerProps {
   stylists: { id: string; displayName: string }[];
   stylist: string | null;
   onStylist: (id: string | null) => void;
-  days: BookingDay[];
-  closedWeekdays: number[];
+  days: string[];
+  closedDays: string[];
   day: string;
   onDay: (day: string) => void;
   /** A time, and the button that was tapped, which travels into the bar. */
@@ -62,7 +62,7 @@ export function TimePicker({
   stylist,
   onStylist,
   days,
-  closedWeekdays,
+  closedDays,
   day,
   onDay,
   onPick,
@@ -186,18 +186,18 @@ export function TimePicker({
           aria-label="Day"
           className="-mx-4 flex snap-x [scrollbar-width:thin] gap-1.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0"
         >
-          {days.map(option => {
-            const labels = dayLabels(option.date);
-            const closed = closedWeekdays.includes(option.weekday);
-            const chosen = option.date === day;
+          {days.map(date => {
+            const labels = dayLabels(date);
+            const closed = closedDays.includes(date);
+            const chosen = date === day;
             return (
               <button
-                key={option.date}
+                key={date}
                 type="button"
                 disabled={closed}
                 aria-pressed={chosen}
                 aria-label={`${labels.full}${closed ? ', closed' : ''}`}
-                onClick={() => pickDay(option.date)}
+                onClick={() => pickDay(date)}
                 className={`focus-visible:outline-focus flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center rounded-xl border tabular-nums transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 ${
                   chosen
                     ? 'border-ink-strong bg-ink-strong text-canvas'

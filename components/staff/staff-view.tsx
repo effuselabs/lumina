@@ -89,6 +89,7 @@ export function StaffView({
   userName,
   managing,
   today,
+  date,
   stylists,
   invitations,
   openStylistId,
@@ -101,6 +102,8 @@ export function StaffView({
   managing: boolean;
   /** Today at the salon, Sunday = 0. */
   today: number;
+  /** The same day, `YYYY-MM-DD`. */
+  date: string;
   stylists: StaffRow[];
   invitations: RosterInvitation[];
   /** A stylist to open on arrival, when the palette sent someone here. */
@@ -278,6 +281,7 @@ export function StaffView({
           <StylistSheet
             businessId={businessId}
             stylist={open}
+            timeAway={managing ? { businessSlug, role, today: date } : null}
             onClose={() => setOpenId(null)}
             onInvited={sent => {
               setOpenId(null);

@@ -45,9 +45,9 @@ function nextQuarter(minute: number): number {
 
 /**
  * Each stylist's working time from `now` on that nothing holds, in gaps of
- * at least SHORTEST_GAP, earliest first.
+ * at least SHORTEST_GAP.
  */
-export function gaps(day: CalendarDay, now: number): Gap[] {
+function freeTime(day: CalendarDay, now: number): Gap[] {
   const from = nextQuarter(now);
   const found: Gap[] = [];
   for (const stylist of day.stylists) {
@@ -70,7 +70,12 @@ export function gaps(day: CalendarDay, now: number): Gap[] {
       }
     }
   }
-  return found.sort(
+  return found;
+}
+
+/** The free time worth offering, earliest first. */
+export function gaps(day: CalendarDay, now: number): Gap[] {
+  return freeTime(day, now).sort(
     (a, b) => a.start - b.start || a.staffId.localeCompare(b.staffId)
   );
 }
@@ -85,7 +90,7 @@ export function todayFigures(day: CalendarDay, now: number): TodayFigures {
     visits: day.visits.length,
     arrived: day.visits.filter(hasArrived).length,
     stillToCome: day.visits.filter(visit => stillToCome(visit, now)).length,
-    freeMinutes: gaps(day, now).reduce(
+    freeMinutes: freeTime(day, now).reduce(
       (sum, gap) => sum + gap.end - gap.start,
       0
     ),
@@ -127,6 +132,7 @@ export function stylistsDay(day: CalendarDay, staffId: string): CalendarDay {
   return {
     ...day,
     stylists: day.stylists.filter(stylist => stylist.id === staffId),
+    away: day.away.filter(each => each.staffId === staffId),
     visits: day.visits.filter(visit =>
       visit.parts.some(part => part.staffId === staffId)
     ),

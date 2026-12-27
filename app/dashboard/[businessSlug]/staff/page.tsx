@@ -1,5 +1,6 @@
 import { StaffView } from '@/components/staff/staff-view';
 import { requireBusinessAccess } from '@/lib/auth';
+import { salonToday } from '@/lib/booking/booking-days';
 import { requestDevice } from '@/lib/device/device-cookies';
 import { prisma } from '@/lib/prisma';
 import { staffRoster } from '@/lib/services/staff-roster';
@@ -56,6 +57,7 @@ export default async function StaffPage(props: {
       userName={user.name || user.email || 'User'}
       managing={managing}
       today={todayIndex}
+      date={salonToday(place.timezone)}
       stylists={roster.stylists.map(stylist => ({
         id: stylist.id,
         name: stylist.name,

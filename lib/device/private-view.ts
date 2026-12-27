@@ -17,6 +17,8 @@ const initial = (last: string) =>
 export function privateDay(day: CalendarDay): CalendarDay {
   return {
     ...day,
+    // That someone is away, not why.
+    away: day.away.map(each => ({ ...each, kind: null, note: null })),
     visits: day.visits.map(visit => ({
       ...visit,
       client: {

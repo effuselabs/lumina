@@ -1,6 +1,7 @@
 import { BookingFlow } from '@/components/booking/flow/booking-flow';
 import { bookingDays, salonToday } from '@/lib/booking/booking-days';
 import { bookingPresets } from '@/lib/design/tokens';
+import { closedDates } from '@/lib/services/closed-dates';
 import { getBusinessForPublicBooking } from '@/lib/services/business-service';
 import { listBookableServices } from '@/lib/services/public-booking-catalogue';
 
@@ -30,6 +31,21 @@ export default async function BookingPage(props: BookingPageProps) {
     MAX_DAYS
   );
 
+  const today = salonToday(business.timezone);
+  const days = bookingDays(today, span);
+  // A date's own hours stand in for the week's (#270).
+  const special = await closedDates(business.id, today);
+  const closedDays = days
+    .filter(({ date, weekday }) => {
+      const own = special.find(each => each.from <= date && date <= each.until);
+      return own
+        ? !own.hours
+        : business.businessHours.some(
+            day => day.dayOfWeek === weekday && day.isClosed
+          );
+    })
+    .map(({ date }) => date);
+
   return (
     <BookingFlow
       salon={{
@@ -50,10 +66,8 @@ export default async function BookingPage(props: BookingPageProps) {
         maxServices: business.maxServicesPerBooking,
       }}
       services={services}
-      days={bookingDays(salonToday(business.timezone), span)}
-      closedWeekdays={business.businessHours
-        .filter(day => day.isClosed)
-        .map(day => day.dayOfWeek)}
+      days={days.map(({ date }) => date)}
+      closedDays={closedDays}
     />
   );
 }

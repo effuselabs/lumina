@@ -1,5 +1,7 @@
 import { SettingsView } from '@/components/settings/settings-view';
 import { requireBusinessAccess } from '@/lib/auth';
+import { salonToday } from '@/lib/booking/booking-days';
+import { closedDates } from '@/lib/services/closed-dates';
 import { taxRules, taxables } from '@/lib/services/taxes';
 import { brandPreview } from '@/lib/settings/brand-preview';
 import { notFound } from 'next/navigation';
@@ -19,8 +21,10 @@ export default async function SettingsPage(props: {
     'MANAGER',
   ]);
 
-  const [preview, taxes] = await Promise.all([
+  const today = salonToday(business.timezone);
+  const [preview, dates, taxes] = await Promise.all([
     brandPreview(business.id),
+    closedDates(business.id, today),
     // The owner's to set, so nobody else is sent them.
     role === 'OWNER'
       ? Promise.all([taxRules(business.id), taxables(business.id)])
@@ -35,6 +39,7 @@ export default async function SettingsPage(props: {
       role={role}
       userName={user.name || user.email || 'User'}
       taxes={taxes && { rules: taxes[0], taxables: taxes[1] }}
+      closed={{ today, dates }}
       settings={preview.settings}
       bookingUrl={preview.bookingUrl}
       presets={preview.presets}

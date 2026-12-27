@@ -2,6 +2,8 @@
 
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
 import { BrandSections, type BrandSectionsProps } from './brand-sections';
+import type { ClosedDates } from '@/lib/schedule/schedule-client';
+import { ClosedDatesSection } from './closed-dates-section';
 import { DeviceSection } from './device-section';
 import { HoursSection } from './hours-section';
 import type { TaxRule } from '@/lib/sales/taxes';
@@ -13,6 +15,8 @@ interface SettingsViewProps extends BrandSectionsProps {
   userName: string;
   /** For the owner; null for anyone else. */
   taxes: { rules: TaxRule[]; taxables: Taxables } | null;
+  /** From today, on the salon's calendar. */
+  closed: { today: string; dates: ClosedDates[] };
 }
 
 /**
@@ -25,6 +29,7 @@ export function SettingsView({
   role,
   userName,
   taxes,
+  closed,
   ...brand
 }: SettingsViewProps) {
   const { businessSlug, businessName, settings } = brand;
@@ -50,6 +55,11 @@ export function SettingsView({
             staffHref={`/dashboard/${businessSlug}/staff`}
             initial={settings.hours}
             staffedDays={settings.staffedDays}
+          />
+          <ClosedDatesSection
+            businessId={settings.id}
+            businessSlug={businessSlug}
+            {...closed}
           />
           {taxes && (
             <TaxesSection

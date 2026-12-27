@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { InputSanitizer } from '@/lib/security/input-sanitizer';
 import type { AppointmentStatus } from '@prisma/client';
 import { businessDayBounds, minutesIntoBusinessDay } from './business-time';
+import { type SeenAway, type Viewer, awayAsSeenBy } from './time-away';
 import { VISIT_PARTS } from './visit-parts';
 import { workingDay } from './working-day';
 
@@ -72,6 +73,8 @@ export interface CalendarDay {
   timezone: string;
   /** The salon's hours that day, or null when it is closed. */
   salon: ClockWindow | null;
+  /** Set when the date has hours of its own, such as a holiday (#270). */
+  special: { name: string | null } | null;
   /** The rows the grid draws: the hours, widened to whatever is booked. */
   span: ClockWindow;
   /** Minutes past midnight now, when `date` is today. */
@@ -79,6 +82,10 @@ export interface CalendarDay {
   /** The salon's categories in a fixed order: a category's tint is its place here. */
   categories: string[];
   stylists: CalendarStylist[];
+  /** The viewer's own column, when they have one. */
+  own: string | null;
+  /** Days off, breaks and blocked time, as this viewer may see them. */
+  away: SeenAway[];
   visits: CalendarVisit[];
 }
 
@@ -111,6 +118,7 @@ export function daySpan(
 export async function calendarDay(
   businessId: string,
   date: string,
+  viewer: Viewer,
   now: Date = new Date()
 ): Promise<CalendarDay> {
   const business = await prisma.business.findUniqueOrThrow({
@@ -120,76 +128,78 @@ export async function calendarDay(
   const timezone = business.timezone;
   const { startOfDay, endOfDay } = businessDayBounds(date, timezone);
 
-  const [{ salon, stylists }, staff, menu, appointments] = await Promise.all([
-    workingDay(businessId, date),
-    prisma.staff.findMany({
-      where: {
-        businessId,
-        OR: [
-          { isActive: true },
-          // Someone who has left still shows on a day they had clients.
-          {
-            appointmentParts: {
-              some: { startTime: { gte: startOfDay, lte: endOfDay } },
+  const [{ salon, special, stylists, away }, staff, menu, appointments] =
+    await Promise.all([
+      workingDay(businessId, date),
+      prisma.staff.findMany({
+        where: {
+          businessId,
+          OR: [
+            { isActive: true },
+            // Someone who has left still shows on a day they had clients.
+            {
+              appointmentParts: {
+                some: { startTime: { gte: startOfDay, lte: endOfDay } },
+              },
+            },
+          ],
+        },
+        select: {
+          id: true,
+          userId: true,
+          displayName: true,
+          services: { select: { serviceId: true } },
+        },
+        orderBy: { displayName: 'asc' },
+      }),
+      prisma.service.findMany({
+        where: { businessId },
+        select: { category: true },
+        distinct: ['category'],
+      }),
+      prisma.appointment.findMany({
+        where: {
+          businessId,
+          startTime: { gte: startOfDay, lte: endOfDay },
+          status: { notIn: HIDDEN },
+        },
+        select: {
+          id: true,
+          staffId: true,
+          startTime: true,
+          endTime: true,
+          status: true,
+          checkedInAt: true,
+          totalPrice: true,
+          notes: true,
+          parts: VISIT_PARTS,
+          sales: { where: { voidedAt: null }, select: { id: true } },
+          clientName: true,
+          clientPhone: true,
+          clientEmail: true,
+          client: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              phone: true,
+              email: true,
             },
           },
-        ],
-      },
-      select: {
-        id: true,
-        displayName: true,
-        services: { select: { serviceId: true } },
-      },
-      orderBy: { displayName: 'asc' },
-    }),
-    prisma.service.findMany({
-      where: { businessId },
-      select: { category: true },
-      distinct: ['category'],
-    }),
-    prisma.appointment.findMany({
-      where: {
-        businessId,
-        startTime: { gte: startOfDay, lte: endOfDay },
-        status: { notIn: HIDDEN },
-      },
-      select: {
-        id: true,
-        staffId: true,
-        startTime: true,
-        endTime: true,
-        status: true,
-        checkedInAt: true,
-        totalPrice: true,
-        notes: true,
-        parts: VISIT_PARTS,
-        sales: { where: { voidedAt: null }, select: { id: true } },
-        clientName: true,
-        clientPhone: true,
-        clientEmail: true,
-        client: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            phone: true,
-            email: true,
+          services: {
+            select: {
+              serviceId: true,
+              serviceName: true,
+              duration: true,
+              price: true,
+              service: { select: { category: true } },
+            },
+            orderBy: { serviceOrder: 'asc' },
           },
         },
-        services: {
-          select: {
-            serviceId: true,
-            serviceName: true,
-            duration: true,
-            price: true,
-            service: { select: { category: true } },
-          },
-          orderBy: { serviceOrder: 'asc' },
-        },
-      },
-      orderBy: { startTime: 'asc' },
-    }),
-  ]);
+        orderBy: { startTime: 'asc' },
+      }),
+    ]);
 
   const clean = (value: string) => InputSanitizer.sanitizeString(value);
   const today = salonToday(timezone, now);
@@ -253,12 +263,14 @@ export async function calendarDay(
       )
     ),
   ].sort((a, b) => a.localeCompare(b));
+  const own = staff.find(person => person.userId === viewer.userId)?.id ?? null;
 
   return {
     date,
     today,
     timezone,
     salon,
+    special: special && { name: special.name && clean(special.name) },
     span: daySpan(salon, visits),
     now: date === today ? minutesIntoBusinessDay(now, timezone) : null,
     categories,
@@ -268,6 +280,8 @@ export async function calendarDay(
       windows: stylists.get(person.id) ?? [],
       serviceIds: person.services.map(service => service.serviceId),
     })),
+    own,
+    away: awayAsSeenBy(away, viewer.role, own),
     visits,
   };
 }

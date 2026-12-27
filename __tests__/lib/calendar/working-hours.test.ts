@@ -62,12 +62,6 @@ describe('workingWindows', () => {
       })
     ).toEqual([]);
   });
-
-  it('is empty on time off or a holiday', () => {
-    expect(workingWindows(salonWindow(open), { weekly, away: true })).toEqual(
-      []
-    );
-  });
 });
 
 describe('withinWindows', () => {

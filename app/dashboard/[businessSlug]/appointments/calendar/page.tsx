@@ -33,7 +33,7 @@ export default async function CalendarPage(props: {
       ? date
       : salonToday(business.timezone);
   const [day, device] = await Promise.all([
-    calendarDay(business.id, wanted),
+    calendarDay(business.id, wanted, { role, userId: user.id }),
     requestDevice(),
   ]);
   const initial = device.shared ? privateDay(day) : day;

@@ -87,10 +87,14 @@ it('reads the day for the salon the caller belongs to', async () => {
     dayParams
   );
   expect(response.status).toBe(200);
-  expect(calendarDay).toHaveBeenCalledWith(SALON, '2026-12-09');
+  expect(calendarDay).toHaveBeenCalledWith(
+    SALON,
+    '2026-12-09',
+    expect.objectContaining({ role: 'STAFF' })
+  );
 });
 
-it('sends a shared front-desk device clients by first name and initial (#163)', async () => {
+it('sends a shared front-desk device clients by first name and initial, and not why someone is away (#163, #270)', async () => {
   member('STAFF');
   const visit = {
     id: 'v1',
@@ -103,24 +107,29 @@ it('sends a shared front-desk device clients by first name and initial (#163)', 
       email: null,
     },
   };
-  asMock(calendarDay).mockResolvedValue({ visits: [visit] });
+  asMock(calendarDay).mockResolvedValue({
+    away: [{ id: 'a1', kind: 'SICK', note: 'Flu' }],
+    visits: [visit],
+  });
 
   const read = async (cookie?: string) =>
     (
-      await (
-        await GET(
-          new NextRequest(`${base}/day?date=2026-12-09`, {
-            headers: cookie ? { cookie } : {},
-          }),
-          dayParams
-        )
-      ).json()
-    ).visits[0].client;
+      await GET(
+        new NextRequest(`${base}/day?date=2026-12-09`, {
+          headers: cookie ? { cookie } : {},
+        }),
+        dayParams
+      )
+    ).json();
 
-  expect(await read()).toMatchObject({ name: 'Amber Martinez' });
+  expect((await read()).visits[0].client.name).toBe('Amber Martinez');
   const shared = await read('lumina-shared-device=1');
-  expect(shared).toMatchObject({ name: 'Amber M.', lastName: 'M.' });
-  expect(JSON.stringify(shared)).not.toContain('Martinez');
+  expect(shared.visits[0].client).toMatchObject({
+    name: 'Amber M.',
+    lastName: 'M.',
+  });
+  expect(shared.away).toEqual([{ id: 'a1', kind: null, note: null }]);
+  expect(JSON.stringify(shared)).not.toMatch(/Martinez|SICK|Flu/);
 });
 
 it('lets a stylist move a visit inside hours, but not outside them', async () => {

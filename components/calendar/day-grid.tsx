@@ -11,6 +11,7 @@ import {
   offHours,
   offsetFor,
 } from '@/lib/calendar/day-layout';
+import { AWAY_NAMES } from '@/lib/calendar/time-away';
 import { withinWindows } from '@/lib/calendar/working-hours';
 import type {
   CalendarDay,
@@ -49,6 +50,12 @@ export interface Drop {
   /** The stylist there doesn't do every service in the visit. */
   unable: boolean;
 }
+
+type DayAway = CalendarDay['away'][number];
+
+/** What it's called to this viewer; others see only that they're away. */
+const awayName = (away: DayAway | undefined) =>
+  away?.kind ? AWAY_NAMES[away.kind] : 'Away';
 
 /** A part of a visit, drawn in its stylist's column. */
 interface Block extends CalendarPart {
@@ -89,6 +96,7 @@ export function DayGrid({
   arrived,
   onOpen,
   onEmpty,
+  onAway,
   onDrop,
 }: {
   day: CalendarDay;
@@ -98,9 +106,10 @@ export function DayGrid({
   arrived: ReadonlySet<string>;
   onOpen: (visit: CalendarVisit) => void;
   onEmpty: (staffId: string, start: number) => void;
+  onAway: (away: DayAway) => void;
   onDrop: (drop: Drop) => void;
 }) {
-  const { span } = day;
+  const { span, away } = day;
   const height = (span.end - span.start) * PX_PER_MINUTE;
   const scroller = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -299,7 +308,13 @@ export function DayGrid({
             <span className="truncate">{stylist.displayName}</span>
             {stylist.windows.length === 0 && (
               <span className="text-ink-muted ml-auto text-xs font-normal">
-                Off
+                {away.some(each => each.staffId === stylist.id && each.allDay)
+                  ? awayName(
+                      away.find(
+                        each => each.staffId === stylist.id && each.allDay
+                      )
+                    )
+                  : 'Off'}
               </span>
             )}
           </div>
@@ -360,6 +375,17 @@ export function DayGrid({
                 name={stylist.displayName}
                 onPick={start => onEmpty(stylist.id, start)}
               />
+              {away
+                .filter(each => each.staffId === stylist.id)
+                .map(each => (
+                  <AwayBlock
+                    key={each.id}
+                    away={each}
+                    span={span}
+                    stylist={stylist.displayName}
+                    onClick={() => onAway(each)}
+                  />
+                ))}
               {blocks.map(block => (
                 <VisitBlock
                   key={block.id}
@@ -430,6 +456,77 @@ function EmptySlots({
         />
       ))}
     </>
+  );
+}
+
+/**
+ * Time off the board (#270): hatched like a crossed-out line in a paper
+ * book, under any visit still booked in it. A button for whoever may change
+ * it; for anyone else the quarter hours behind it still answer.
+ */
+function AwayBlock({
+  away,
+  span,
+  stylist,
+  onClick,
+}: {
+  away: DayAway;
+  span: CalendarDay['span'];
+  stylist: string;
+  onClick: () => void;
+}) {
+  const start = Math.max(away.start, span.start);
+  const end = Math.min(away.end, span.end);
+  if (end <= start) return null;
+  const height = (end - start) * PX_PER_MINUTE - 2;
+  const look = {
+    className:
+      'border-line-strong text-ink-soft absolute inset-x-0.5 flex items-start overflow-hidden rounded-md border border-dashed text-left text-[0.6875rem] leading-tight',
+    style: {
+      top: offsetFor(start, span) + 1,
+      height,
+      backgroundImage:
+        'repeating-linear-gradient(135deg, var(--ui-line) 0 1px, transparent 1px 7px)',
+    },
+  };
+  const words = (
+    <span
+      className={cn(
+        'bg-surface-sunken dark:bg-canvas max-w-full truncate rounded-br-md px-2',
+        height > 24 && 'py-1'
+      )}
+    >
+      <span className="font-medium">{awayName(away)}</span>
+      {away.note && `: ${away.note}`}
+      <span className="sr-only">
+        , {stylist}
+        {away.allDay
+          ? ', all day'
+          : `, ${clockLabel(away.start)} to ${clockLabel(away.end)}`}
+      </span>
+    </span>
+  );
+  return away.mine ? (
+    <button
+      type="button"
+      data-away={away.id}
+      onClick={onClick}
+      {...look}
+      className={cn(
+        look.className,
+        'hover:border-ink-soft focus-visible:outline-focus focus-visible:outline-2'
+      )}
+    >
+      {words}
+    </button>
+  ) : (
+    <div
+      data-away={away.id}
+      {...look}
+      className={cn(look.className, 'pointer-events-none')}
+    >
+      {words}
+    </div>
   );
 }
 
