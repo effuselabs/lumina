@@ -30,7 +30,7 @@ export async function fetchVisitMoney(
 ): Promise<VisitMoney> {
   return read(
     await fetch(saleOf(businessId, appointmentId), { signal }),
-    'This visit could not be loaded. Try again.'
+    'This visit couldn’t be loaded. Try again.'
   );
 }
 

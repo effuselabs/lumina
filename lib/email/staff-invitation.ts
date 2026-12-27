@@ -50,7 +50,7 @@ export async function sendStaffInvitation(
     // The name alone: a rendering error can quote what it was rendering.
     // eslint-disable-next-line no-console
     console.error(
-      '[invitations] The email could not be sent:',
+      '[invitations] The email couldn’t be sent:',
       error instanceof Error ? error.name : 'unknown error'
     );
     return 'failed';

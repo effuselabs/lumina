@@ -58,6 +58,7 @@ export default async function StaffPage(props: {
       managing={managing}
       today={todayIndex}
       date={salonToday(place.timezone)}
+      currency={place.currency}
       stylists={roster.stylists.map(stylist => ({
         id: stylist.id,
         name: stylist.name,

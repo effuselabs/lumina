@@ -83,7 +83,7 @@ export function BookingTicket({
       <p className="text-ink-soft animate-reveal mx-auto mt-4 max-w-md text-sm [animation-delay:325ms] motion-reduce:animate-none">
         {booked.confirmationSent
           ? `The details are on their way to ${booked.email}.`
-          : 'The salon could not email you a copy, so add it to your calendar or keep this page.'}
+          : 'The salon couldn’t email you a copy, so add it to your calendar or keep this page.'}
       </p>
     </section>
   );

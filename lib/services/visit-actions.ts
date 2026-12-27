@@ -84,7 +84,7 @@ async function findVisit(businessId: string, appointmentId: string) {
     },
   });
   if (!visit) {
-    throw new VisitError('NOT_FOUND', 'That appointment could not be found.');
+    throw new VisitError('NOT_FOUND', 'That appointment couldn’t be found.');
   }
   return visit;
 }
@@ -136,7 +136,7 @@ async function findStylist(businessId: string, staffId: string) {
     },
   });
   if (!stylist) {
-    throw new VisitError('NOT_FOUND', 'That stylist could not be found.');
+    throw new VisitError('NOT_FOUND', 'That stylist couldn’t be found.');
   }
   return {
     displayName: stylist.displayName,

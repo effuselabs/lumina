@@ -284,7 +284,7 @@ export function TodayView({
   ];
   if (view.takings !== null) {
     strip.push({
-      label: 'Takings',
+      label: 'Sales',
       value: money.format(view.takings),
       note: 'Sales less refunds, before tax',
     });
@@ -478,7 +478,7 @@ export function TodayView({
         <p className="text-ink-muted text-xs">
           Times are the salon’s ({view.day.timezone.replace(/_/g, ' ')}).
           {mine && view.takings === null
-            ? ' The salon’s takings show here if the owner shares them.'
+            ? ' The salon’s sales show here if the owner shares them.'
             : ''}
         </p>
       </div>

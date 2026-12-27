@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { formatMoney } from '@/lib/booking/booking-format';
 import { format } from 'date-fns';
 import {
   Calendar,
@@ -67,8 +68,19 @@ interface BookingData {
     email?: string;
     phone?: string;
     address?: string;
+    currency: string;
   };
 }
+
+/** Where the visit stands, in words, and the tint that goes with it. */
+const STANDING: Record<string, { said: string; tint: string }> = {
+  SCHEDULED: { said: 'Booked', tint: 'bg-tint-info text-ink-info' },
+  CONFIRMED: { said: 'Confirmed', tint: 'bg-tint-success text-ink-success' },
+  CHECKED_IN: { said: 'Here', tint: 'bg-tint-success text-ink-success' },
+  CANCELLED: { said: 'Cancelled', tint: 'bg-tint-error text-ink-error' },
+  NO_SHOW: { said: 'No-show', tint: 'bg-surface-sunken text-ink-deep' },
+  COMPLETED: { said: 'Done', tint: 'bg-surface-sunken text-ink-deep' },
+};
 
 interface BookingManagementProps {
   bookingId: string;
@@ -92,13 +104,20 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to fetch booking');
+        throw new Error(
+          errorData.error ||
+            'Your booking couldn’t be loaded. Try again in a moment.'
+        );
       }
 
       const data = await response.json();
       setBooking(data.appointment);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load booking');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Your booking couldn’t be loaded. Try again in a moment.'
+      );
     } finally {
       setLoading(false);
     }
@@ -113,13 +132,20 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to cancel booking');
+        throw new Error(
+          errorData.error ||
+            'Your appointment wasn’t cancelled. Try again in a moment.'
+        );
       }
 
       // Refresh booking data
       await fetchBooking();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to cancel booking');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Your appointment wasn’t cancelled. Try again in a moment.'
+      );
     } finally {
       setUpdating(false);
     }
@@ -138,24 +164,26 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to update booking');
+        throw new Error(
+          errorData.error || 'Your notes weren’t saved. Try again in a moment.'
+        );
       }
 
       // Refresh booking data
       await fetchBooking();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update booking');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Your notes weren’t saved. Try again in a moment.'
+      );
     } finally {
       setUpdating(false);
     }
   };
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(price);
-  };
+  const formatPrice = (price: number) =>
+    formatMoney(price, booking?.business.currency ?? 'CAD');
 
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
@@ -176,21 +204,6 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
       date: format(date, 'EEEE, MMMM d, yyyy'),
       time: format(date, 'h:mm a'),
     };
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'SCHEDULED':
-        return 'bg-blue-100 text-blue-800';
-      case 'CONFIRMED':
-        return 'bg-green-100 text-green-800';
-      case 'CANCELLED':
-        return 'bg-red-100 text-red-800';
-      case 'COMPLETED':
-        return 'bg-surface-sunken text-ink-deep';
-      default:
-        return 'bg-surface-sunken text-ink-deep';
-    }
   };
 
   if (loading) {
@@ -234,9 +247,9 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
   if (error) {
     return (
       <div className="mx-auto max-w-2xl py-8 text-center">
-        <p className="mb-4 text-red-600">{error}</p>
+        <p className="text-ink-error mb-4">{error}</p>
         <Button onClick={fetchBooking} variant="outline" size="lg">
-          Try Again
+          Try again
         </Button>
       </div>
     );
@@ -245,11 +258,12 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
   if (!booking) {
     return (
       <div className="mx-auto max-w-2xl py-8 text-center">
-        <p className="text-ink-soft">Booking not found</p>
+        <p className="text-ink-soft">That booking isn’t here any more.</p>
       </div>
     );
   }
 
+  const standing = STANDING[booking.status] ?? STANDING.SCHEDULED;
   const { date, time } = formatDateTime(booking.startTime);
   const endTime = format(new Date(booking.endTime), 'h:mm a');
 
@@ -258,14 +272,12 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-ink-strong text-2xl font-bold">
-            Booking Details
-          </h1>
-          <p className="text-ink-soft">Confirmation ID: {booking.id}</p>
+          <h2 className="text-ink-strong text-2xl font-bold">
+            {booking.business.name}
+          </h2>
+          <p className="text-ink-soft">Reference {booking.id}</p>
         </div>
-        <Badge className={getStatusColor(booking.status)}>
-          {booking.status}
-        </Badge>
+        <Badge className={standing.tint}>{standing.said}</Badge>
       </div>
 
       {/* Error Message */}
@@ -278,9 +290,7 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
       {/* Appointment Details */}
       <Card className="border-neutral-200 shadow-xs dark:border-neutral-700">
         <CardHeader>
-          <CardTitle className="text-ink-brand">
-            Appointment Information
-          </CardTitle>
+          <CardTitle className="text-ink-brand">Appointment</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
@@ -304,9 +314,7 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
             </div>
 
             <div>
-              <Label className="text-ink-soft text-sm font-medium">
-                Staff Member
-              </Label>
+              <Label className="text-ink-soft text-sm font-medium">With</Label>
               <p className="flex items-center space-x-2 font-medium">
                 <User className="h-4 w-4" />
                 <span>{booking.staff.name}</span>
@@ -341,10 +349,10 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
         </CardContent>
       </Card>
 
-      {/* Client Information */}
+      {/* Booked for */}
       <Card className="border-neutral-200 shadow-xs dark:border-neutral-700">
         <CardHeader>
-          <CardTitle className="text-ink-brand">Client Information</CardTitle>
+          <CardTitle className="text-ink-brand">Booked for</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div>
@@ -374,16 +382,14 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
         </CardContent>
       </Card>
 
-      {/* Business Information */}
+      {/* The salon */}
       <Card className="border-neutral-200 shadow-xs dark:border-neutral-700">
         <CardHeader>
-          <CardTitle className="text-ink-brand">Business Information</CardTitle>
+          <CardTitle className="text-ink-brand">The salon</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div>
-            <Label className="text-ink-soft text-sm font-medium">
-              Business Name
-            </Label>
+            <Label className="text-ink-soft text-sm font-medium">Name</Label>
             <p className="font-medium">{booking.business.name}</p>
           </div>
 
@@ -422,9 +428,9 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
       {booking.status !== 'CANCELLED' && booking.status !== 'COMPLETED' && (
         <Card className="border-neutral-200 shadow-xs dark:border-neutral-700">
           <CardHeader>
-            <CardTitle className="text-ink-brand">Manage Booking</CardTitle>
+            <CardTitle className="text-ink-brand">Change of plans?</CardTitle>
             <CardDescription>
-              You can modify or cancel your appointment
+              Add a note, or cancel your appointment.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -436,14 +442,14 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
                     className="flex items-center space-x-2"
                   >
                     <Edit className="h-4 w-4" />
-                    <span>Add Notes</span>
+                    <span>Add a note</span>
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Add Notes</DialogTitle>
+                    <DialogTitle>Add a note</DialogTitle>
                     <DialogDescription>
-                      Add any special requests or notes for your appointment
+                      Anything the salon should know before you come in.
                     </DialogDescription>
                   </DialogHeader>
                   <NotesForm
@@ -461,25 +467,26 @@ export function BookingManagement({ bookingId }: BookingManagementProps) {
                     className="flex items-center space-x-2"
                   >
                     <XCircle className="h-4 w-4" />
-                    <span>Cancel Booking</span>
+                    <span>Cancel appointment</span>
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Cancel Appointment</AlertDialogTitle>
+                    <AlertDialogTitle>
+                      Cancel this appointment?
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                      Are you sure you want to cancel this appointment? This
-                      action cannot be undone.
+                      The time opens up for someone else. You can book again if
+                      you change your mind.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Keep Appointment</AlertDialogCancel>
+                    <AlertDialogCancel>Keep it</AlertDialogCancel>
                     <AlertDialogAction
                       onClick={handleCancelBooking}
                       disabled={updating}
-                      className="bg-red-600 hover:bg-red-700"
                     >
-                      {updating ? 'Cancelling...' : 'Cancel Appointment'}
+                      {updating ? 'Cancelling…' : 'Cancel appointment'}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -514,13 +521,12 @@ function NotesForm({ initialNotes, onSubmit, loading }: NotesFormProps) {
           id="notes"
           value={notes}
           onChange={e => setNotes(e.target.value)}
-          placeholder="Add any special requests or notes..."
           rows={4}
         />
       </div>
       <div className="flex justify-end space-x-2">
         <Button type="submit" loading={loading} variant="primary">
-          Save Notes
+          Save note
         </Button>
       </div>
     </form>

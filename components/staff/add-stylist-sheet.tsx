@@ -121,7 +121,7 @@ export default function AddStylistSheet({
                 htmlFor="new-stylist-services"
                 className="text-ink-strong text-sm font-medium"
               >
-                Does every service on the menu
+                Does every service
               </label>
               <p
                 id="new-stylist-services-note"

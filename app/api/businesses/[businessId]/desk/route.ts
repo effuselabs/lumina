@@ -29,7 +29,7 @@ export async function GET(_request: NextRequest, props: Params) {
 
 /** Someone new: a name is enough (#272). A phone or email adds them to Clients. */
 const newClient = z.object({
-  firstName: z.string().trim().min(1, 'First name is required').max(50),
+  firstName: z.string().trim().min(1, 'Enter a first name').max(50),
   lastName: z.string().trim().max(50).default(''),
   email: z
     .string()

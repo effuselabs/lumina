@@ -185,7 +185,7 @@ test('the owner shares the takings with stylists, and takes them back', async ({
     await signInAsOwner(page);
     await openSettings(page, business.slug);
     const takings = page.getByRole('switch', {
-      name: 'Show stylists the day’s takings',
+      name: 'Show stylists the day’s sales',
     });
     await expect(takings).not.toBeChecked();
     await takings.click();
@@ -198,7 +198,7 @@ test('the owner shares the takings with stylists, and takes them back', async ({
     await stylist.getByRole('button', { name: /^sign in$/i }).click();
     await stylist.waitForURL(/\/dashboard\/[^/]+/, { timeout: 30_000 });
     await expect(
-      stylist.locator('[data-figures] [data-figure="Takings"]')
+      stylist.locator('[data-figures] [data-figure="Sales"]')
     ).toBeVisible({ timeout: 60_000 });
 
     // Settings is the owner's and the manager's: not in a stylist's menus,

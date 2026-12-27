@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 const query = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date looks like 2026-03-14'),
 });
 
 /**
@@ -27,7 +27,11 @@ export async function GET(
   );
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'Invalid query' },
+      {
+        error:
+          parsed.error.issues[0]?.message ??
+          'Choose the day and services again',
+      },
       { status: 400 }
     );
   }
@@ -40,7 +44,7 @@ export async function GET(
   } catch (error) {
     console.error('Calendar day failed:', error);
     return NextResponse.json(
-      { error: 'The calendar could not load. Try again.' },
+      { error: 'The calendar couldn’t load. Try again.' },
       { status: 500 }
     );
   }

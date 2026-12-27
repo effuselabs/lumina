@@ -20,34 +20,28 @@ import { z } from 'zod';
 
 // Validation schemas
 const timeSlotSchema = z.object({
-  startTime: z.string().datetime('Invalid start time format'),
-  endTime: z.string().datetime('Invalid end time format'),
-  staffId: z.string().cuid('Invalid staff ID'),
+  startTime: z.string().datetime('Choose a time'),
+  endTime: z.string().datetime('Choose a time'),
+  staffId: z.string().cuid('Choose a stylist'),
   totalDuration: z.number().min(1).max(480), // Max 8 hours
   totalPrice: z.number().min(0),
 });
 
 const clientDataSchema = z.object({
-  firstName: z.string().min(1, 'First name is required').max(50),
-  lastName: z.string().min(1, 'Last name is required').max(50),
-  email: z.string().email('Invalid email format'),
+  firstName: z.string().min(1, 'Enter your first name').max(50),
+  lastName: z.string().min(1, 'Enter your last name').max(50),
+  email: z.string().email('Enter your email, like name@example.com'),
   phone: z
     .string()
-    .min(10, 'Phone number must be at least 10 digits')
+    .min(10, 'Enter all ten digits of your phone number')
     .max(20)
-    .regex(/^[\d\s()+.-]+$/, 'Invalid phone number'),
-  notes: z
-    .string()
-    .max(500, 'Notes must be less than 500 characters')
-    .optional(),
+    .regex(/^[\d\s()+.-]+$/, 'Enter a phone number, like 204 555 0123'),
+  notes: z.string().max(500, 'Keep notes to 500 characters').optional(),
   marketingOptIn: z.boolean().default(false),
 });
 
 const bookingRequestSchema = z.object({
-  services: z
-    .array(z.string().cuid())
-    .min(1, 'At least one service is required')
-    .max(5),
+  services: z.array(z.string().cuid()).min(1, 'Choose a service').max(5),
   timeSlot: timeSlotSchema,
   client: clientDataSchema,
 });
@@ -192,7 +186,7 @@ export async function POST(
       PublicBookingCreatedResponse.parse({
         appointment: createdAppointment,
         confirmationSent,
-        message: 'Appointment booked successfully!',
+        message: 'Appointment booked',
       }),
       request,
       {
@@ -229,12 +223,9 @@ export async function POST(
         {
           error: {
             type: BookingErrorType.VALIDATION_ERROR,
-            message: 'Invalid booking data',
-            userMessage: 'Please check your booking information and try again.',
-            suggestions: [
-              'Verify all required fields are filled',
-              'Refresh the page and try again',
-            ],
+            message: 'The booking didn’t validate',
+            userMessage:
+              'Some of your details need another look. Check them, then book again.',
             details: error.issues,
           },
         },
@@ -249,13 +240,9 @@ export async function POST(
       {
         error: {
           type: BookingErrorType.SYSTEM_ERROR,
-          message: 'Internal server error',
+          message: 'That didn’t work. Try again in a moment.',
           userMessage:
-            'We are experiencing technical difficulties. Please try again.',
-          suggestions: [
-            'Try refreshing the page',
-            'Contact the business directly if the problem persists',
-          ],
+            'Your appointment wasn’t booked. Try again in a moment, or call the salon.',
         },
       },
       request,

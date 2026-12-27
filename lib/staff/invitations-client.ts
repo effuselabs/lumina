@@ -18,7 +18,7 @@ export class InvitationRequestError extends Error {
 
 async function call<T>(
   url: string,
-  method: 'POST' | 'DELETE',
+  method: 'POST' | 'PUT' | 'DELETE',
   body?: unknown
 ): Promise<T> {
   let response: Response;
@@ -75,6 +75,17 @@ export const addStylist = (
   stylist: { displayName: string; title: string; everyService: boolean }
 ) =>
   call<{ id: string }>(`/api/businesses/${businessId}/staff`, 'POST', stylist);
+
+export const saveStylist = (
+  businessId: string,
+  staffId: string,
+  details: unknown
+) =>
+  call<{ ok: true }>(
+    `/api/businesses/${businessId}/staff/${staffId}`,
+    'PUT',
+    details
+  );
 
 export const removeStylist = (businessId: string, staffId: string) =>
   call<{ ok: true }>(

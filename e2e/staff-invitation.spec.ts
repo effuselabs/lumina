@@ -32,12 +32,13 @@ async function invite(page: Page, slug: string, email: string) {
     }
     await expect(dialog).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 60_000 });
-  await dialog.getByLabel('Email Address').fill(email);
-  await dialog.getByLabel('Display Name').fill('Mia');
-  await dialog.getByRole('button', { name: 'Next' }).click();
-  await dialog.getByRole('button', { name: 'Next' }).click();
-  // Nothing is sent until it has been reviewed.
-  await dialog.getByLabel(/personal message/i).fill('See you Tuesday.');
+  await dialog.getByLabel('Email').fill(email);
+  await dialog.getByLabel('Name clients see').fill('Mia');
+  // What the terms come to, before anything is sent.
+  await expect(dialog).toContainText(
+    'they keep $500 and the salon keeps $500.'
+  );
+  await dialog.getByLabel(/a note to them/i).fill('See you Tuesday.');
   await dialog.getByRole('button', { name: 'Send invitation' }).click();
 }
 
@@ -56,7 +57,7 @@ test('an invited stylist gets the email, joins from it and signs in', async ({
       timeout: 30_000,
     });
     const row = page.locator(`[data-invitation="${email}"]`);
-    await expect(row).toContainText('Emailed.');
+    await expect(row).toContainText('Emailed.', { timeout: 30_000 });
     await expectNoViolations(page, 'main');
 
     const sent = await waitForEmail({

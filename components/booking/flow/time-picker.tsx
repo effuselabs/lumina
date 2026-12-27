@@ -112,7 +112,7 @@ export function TimePicker({
           message:
             error instanceof BookingRequestError
               ? error.userMessage
-              : 'The times could not be loaded. Check your connection and try again.',
+              : 'The times couldn’t be loaded. Check your connection and try again.',
         });
       });
     return () => controller.abort();

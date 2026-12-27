@@ -69,7 +69,7 @@ export async function announceBooking(
         businessId: business.id,
         staffId: staff.id,
         type: 'NEW_BOOKING',
-        title: 'New Appointment Booked',
+        title: 'New appointment',
         message: `New appointment scheduled with ${clientName} for ${serviceName} on ${date} at ${time}.`,
         metadata: {
           appointmentId: appointment.id,

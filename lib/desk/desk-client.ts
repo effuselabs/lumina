@@ -47,7 +47,7 @@ export async function fetchDeskCatalogue(
 ): Promise<DeskCatalogue> {
   return read(
     await fetch(base(businessId), { signal }),
-    'The menu could not be loaded. Try again.'
+    'The services couldn’t be loaded. Try again.'
   );
 }
 
@@ -69,7 +69,7 @@ export async function fetchDeskSlots(
   if (query.anyTime && query.staffId) params.set('anyTime', 'true');
   const { slots } = await read<{ slots: DeskSlot[] }>(
     await fetch(`${base(businessId)}/availability?${params}`, { signal }),
-    'Times could not be loaded. Try again.'
+    'Times couldn’t be loaded. Try again.'
   );
   return slots;
 }
@@ -143,7 +143,7 @@ export async function fetchCalendarDay(
     await fetch(`${base(businessId)}/day?${new URLSearchParams({ date })}`, {
       signal,
     }),
-    'The calendar could not load. Try again.'
+    'The calendar couldn’t load. Try again.'
   );
 }
 

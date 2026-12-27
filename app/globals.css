@@ -126,19 +126,6 @@
   aspect-ratio: 1 / 1;
 }
 
-@utility text-lumina-primary {
-  --tw-sort: forced-color-adjust;
-  /* Brand text is deep teal. Gold on white is 1.44:1, and this class was on
-     113 elements across the dashboard, all on light surfaces. Gold stays the
-     colour of fills and accents (docs/PLAN.md, 3c′). */
-  color: var(--deep-teal);
-}
-
-@utility text-lumina-secondary {
-  --tw-sort: forced-color-adjust;
-  color: var(--ui-ink-brand);
-}
-
 /*
  ===== PREMIUM CARD SYSTEM ===== */ /* =
 ==== TESTIMONIAL CARD PREMIUM ANIMATIONS ===== */
@@ -259,10 +246,6 @@
     --color-error-foreground: var(--theme-dark-background);
     --color-info-foreground: var(--theme-dark-background);
   }
-}
-
-.dark .text-lumina-primary {
-  color: var(--lumina-gold);
 }
 
 /* ===== NEXT.JS FONT OPTIMIZATION ===== */

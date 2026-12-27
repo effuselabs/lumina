@@ -1,4 +1,4 @@
-import { InputSanitizer } from '@/lib/security/rate-limiter';
+import { InputSanitizer } from '@/lib/security/input-sanitizer';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@prisma/client';
 

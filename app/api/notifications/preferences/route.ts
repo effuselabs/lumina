@@ -22,7 +22,7 @@ import { z } from 'zod';
  */
 const updatePreferencesSchema = z.object({
   businessId: z.string().min(1, 'Business ID is required'),
-  email: z.string().email('Valid email address is required'),
+  email: z.string().email('Enter your email, like name@example.com'),
   // From the link in the client's email: it proves the address is theirs.
   token: z.string().min(1),
   receiveConfirmations: z.boolean().optional(),
@@ -37,7 +37,7 @@ const updatePreferencesSchema = z.object({
  */
 const getPreferencesSchema = z.object({
   businessId: z.string().min(1, 'Business ID is required'),
-  email: z.string().email('Valid email address is required'),
+  email: z.string().email('Enter your email, like name@example.com'),
   // From the link in the client's email: it proves the address is theirs.
   token: z.string().min(1),
 });
@@ -81,7 +81,10 @@ export async function GET(request: NextRequest) {
       )
     ) {
       return NextResponse.json(
-        { error: 'Invalid or expired token' },
+        {
+          error:
+            'This link doesn’t match that email. Use the one in your latest message.',
+        },
         { status: 403 }
       );
     }
@@ -94,7 +97,7 @@ export async function GET(request: NextRequest) {
 
     if (!business) {
       return NextResponse.json(
-        { error: 'Business not found' },
+        { error: 'That salon isn’t here any more.' },
         { status: 404 }
       );
     }
@@ -135,7 +138,7 @@ export async function GET(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         {
-          error: 'Validation error',
+          error: 'Some details need another look.',
           details: error.issues.map(e => ({
             field: e.path.join('.'),
             message: e.message,
@@ -151,7 +154,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       {
-        error: 'Failed to fetch email preferences',
+        error: 'Your email choices couldn’t be loaded. Try again in a moment.',
         details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }
@@ -177,7 +180,10 @@ export async function POST(request: NextRequest) {
       )
     ) {
       return NextResponse.json(
-        { error: 'Invalid or expired token' },
+        {
+          error:
+            'This link doesn’t match that email. Use the one in your latest message.',
+        },
         { status: 403 }
       );
     }
@@ -190,7 +196,7 @@ export async function POST(request: NextRequest) {
 
     if (!business) {
       return NextResponse.json(
-        { error: 'Business not found' },
+        { error: 'That salon isn’t here any more.' },
         { status: 404 }
       );
     }
@@ -259,8 +265,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message: validatedData.unsubscribe
-        ? 'Successfully unsubscribed from emails'
-        : 'Email preferences updated successfully',
+        ? 'You won’t get reminders or news from this salon'
+        : 'Email choices saved',
       preferences: {
         businessId: preferences.businessId,
         email: preferences.email,
@@ -275,7 +281,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         {
-          error: 'Validation error',
+          error: 'Some details need another look.',
           details: error.issues.map(e => ({
             field: e.path.join('.'),
             message: e.message,
@@ -291,7 +297,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        error: 'Failed to update email preferences',
+        error: 'Your email choices weren’t saved. Try again in a moment.',
         details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }

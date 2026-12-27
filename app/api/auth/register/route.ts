@@ -10,12 +10,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 const registerSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  name: z.string().min(2, 'Enter your name'),
+  email: z.string().email('Enter your email, like name@example.com'),
+  password: z.string().min(8, 'Use at least 8 characters'),
   businessName: z
     .string()
-    .min(2, 'Business name must be at least 2 characters')
+    .min(2, 'Enter the salon’s name, or leave it empty for now')
     .optional(),
   // No `role`. It used to be accepted from the request body and defaulted to
   // OWNER, so a caller could name their own privileges. Registration creates
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
         {
           success: false,
           message:
-            'Registration is closed on this instance. Ask an owner for an invitation.',
+            'Sign-ups are closed here. Ask the salon’s owner for an invitation.',
         },
         { status: 403 }
       );
@@ -62,7 +62,11 @@ export async function POST(request: NextRequest) {
 
     if (existingUser) {
       return NextResponse.json(
-        { success: false, message: 'User already exists with this email' },
+        {
+          success: false,
+          message:
+            'There’s already an account with that email. Sign in instead.',
+        },
         { status: 400 }
       );
     }
@@ -85,7 +89,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Account created successfully',
+      message: 'Account created',
       data: {
         user: {
           id: user.id,
@@ -102,7 +106,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          message: 'Validation error',
+          message: 'Some details need another look.',
           errors: error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -110,7 +114,10 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: false, message: 'Internal server error' },
+      {
+        success: false,
+        message: 'Your account wasn’t created. Try again in a moment.',
+      },
       { status: 500 }
     );
   }

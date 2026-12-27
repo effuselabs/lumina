@@ -25,7 +25,7 @@ describe('menuSections', () => {
       ['Hair', false, ['Cut', 'Trim']],
       ['Nails', false, ['Manicure']],
       ['Other', false, ['Consultation']],
-      ['Off the menu', true, ['Old perm']],
+      ['Not offered now', true, ['Old perm']],
     ]);
   });
 
@@ -40,7 +40,7 @@ describe('menuSections', () => {
       menuSections([service('Old perm', 'Perms', false)]).map(
         section => section.title
       )
-    ).toEqual(['Off the menu']);
+    ).toEqual(['Not offered now']);
   });
 });
 

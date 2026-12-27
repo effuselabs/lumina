@@ -40,7 +40,8 @@ export async function PATCH(request: NextRequest, props: Params) {
       {
         error: {
           type: 'FORBIDDEN',
-          userMessage: 'Only the owner can share the takings with stylists.',
+          userMessage:
+            'Only the owner can share the day’s sales with stylists.',
         },
       },
       { status: 403 }

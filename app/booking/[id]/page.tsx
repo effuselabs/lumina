@@ -14,8 +14,8 @@ export default function BookingManagementPage() {
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-900">
       <div className="mx-auto max-w-4xl space-y-8 px-4 py-8">
         <PageHeader
-          title="Booking Details"
-          description="View and manage your appointment booking"
+          title="Your booking"
+          description="See or cancel your appointment"
           variant="compact"
           actions={[
             {

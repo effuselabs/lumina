@@ -16,9 +16,7 @@ import { nextTimes, openTimes } from '@/lib/services/open-times';
 const availabilityQuerySchema = z.object({
   serviceIds: z.string().transform(val => val.split(',').filter(Boolean)),
   staffId: z.string().cuid().optional(),
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date looks like 2026-03-14'),
 });
 
 // Error types
@@ -34,18 +32,15 @@ enum AvailabilityErrorType {
 class AvailabilityError extends Error {
   type: AvailabilityErrorType;
   userMessage: string;
-  suggestions?: string[];
 
   constructor(
     type: AvailabilityErrorType,
     message: string,
-    userMessage: string,
-    suggestions?: string[]
+    userMessage: string
   ) {
     super(message);
     this.type = type;
     this.userMessage = userMessage;
-    this.suggestions = suggestions;
     this.name = 'AvailabilityError';
   }
 }
@@ -68,8 +63,7 @@ async function validateBusinessForAvailability(businessId: string) {
       throw new AvailabilityError(
         AvailabilityErrorType.BUSINESS_NOT_FOUND,
         'Business not found',
-        'The business you are looking for could not be found.',
-        ['Please check the booking link and try again']
+        'This booking link doesn’t lead to a salon. Check it, or ask the salon for a new one.'
       );
     }
 
@@ -77,8 +71,7 @@ async function validateBusinessForAvailability(businessId: string) {
       throw new AvailabilityError(
         AvailabilityErrorType.BUSINESS_INACTIVE,
         'Booking disabled for business',
-        'Online booking is currently unavailable for this business.',
-        ['Please call the business directly to check availability']
+        'This salon isn’t taking online bookings right now. Call them to book.'
       );
     }
 
@@ -91,8 +84,7 @@ async function validateBusinessForAvailability(businessId: string) {
     throw new AvailabilityError(
       AvailabilityErrorType.SYSTEM_ERROR,
       'System error during business validation',
-      'We are experiencing technical difficulties. Please try again.',
-      ['Try refreshing the page']
+      'The times couldn’t be loaded. Try again in a moment.'
     );
   }
 }
@@ -115,11 +107,9 @@ export async function GET(
         {
           error: {
             type: 'RATE_LIMIT_EXCEEDED',
-            message:
-              'Too many availability requests. Please wait a moment before trying again.',
+            message: 'Too many availability requests',
             userMessage:
-              'Too many requests. Please wait before checking availability again.',
-            suggestions: ['Wait a moment before trying again'],
+              'Too many tries in a row. Wait a minute, then try again.',
           },
         },
         {
@@ -196,12 +186,8 @@ export async function GET(
         {
           error: {
             type: AvailabilityErrorType.VALIDATION_ERROR,
-            message: 'Invalid request parameters',
-            userMessage: 'Please check your selection and try again.',
-            suggestions: [
-              'Verify the selected services and date',
-              'Refresh the page and try again',
-            ],
+            message: 'The request didn’t validate',
+            userMessage: 'Choose your services and the day again.',
             details: error.issues,
           },
         },
@@ -216,13 +202,8 @@ export async function GET(
       {
         error: {
           type: AvailabilityErrorType.SYSTEM_ERROR,
-          message: 'Internal server error',
-          userMessage:
-            'We are experiencing technical difficulties. Please try again.',
-          suggestions: [
-            'Try refreshing the page',
-            'Contact the business directly if the problem persists',
-          ],
+          message: 'That didn’t work. Try again in a moment.',
+          userMessage: 'The times couldn’t be loaded. Try again in a moment.',
         },
       },
       {

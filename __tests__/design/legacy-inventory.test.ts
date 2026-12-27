@@ -38,13 +38,7 @@ const REFRESH: Record<Stage, string[]> = {
   '5c': [],
   '5d': [],
   '5h': [],
-  '5g': [
-    'dashboard-stats-grid',
-    'text-color-foreground-muted',
-    'text-lumina-primary',
-    'text-lumina-secondary',
-    'touch-target',
-  ],
+  '5g': ['dashboard-stats-grid', 'text-color-foreground-muted', 'touch-target'],
 };
 
 /** Classes that stay, and why. */

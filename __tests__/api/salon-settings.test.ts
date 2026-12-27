@@ -250,7 +250,7 @@ describe('PUT hours', () => {
     expect(response.status).toBe(400);
     const body = await response.json();
     expect(body.error.day).toBe('friday');
-    expect(body.error.userMessage).toMatch(/after opening/);
+    expect(body.error.userMessage).toMatch(/after the opening time/);
     expect(prisma.businessHours.upsert).not.toHaveBeenCalled();
   });
 });

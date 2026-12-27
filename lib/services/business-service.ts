@@ -45,7 +45,7 @@ export const getBusinessForPublicBooking = cache(
         throw new PublicBookingError(
           PublicBookingErrorType.BUSINESS_NOT_FOUND,
           'Business not found or inactive',
-          'Sorry, this business is not available for online booking.'
+          'This booking link doesn’t lead to a salon. Check it, or ask the salon for a new one.'
         );
       }
 
@@ -53,7 +53,7 @@ export const getBusinessForPublicBooking = cache(
         throw new PublicBookingError(
           PublicBookingErrorType.BUSINESS_INACTIVE,
           'Public booking not enabled for this business',
-          'Online booking is not currently available for this business. Please contact them directly.'
+          'This salon isn’t taking online bookings right now. Call them to book.'
         );
       }
 
@@ -99,8 +99,8 @@ export const getBusinessForPublicBooking = cache(
       console.error('Error fetching business for public booking:', error);
       throw new PublicBookingError(
         PublicBookingErrorType.SYSTEM_ERROR,
-        'Failed to fetch business information',
-        'We encountered an error loading the business information. Please try again later.'
+        'The business wasn’t read',
+        'The booking page couldn’t be loaded. Try again in a moment.'
       );
     }
   }

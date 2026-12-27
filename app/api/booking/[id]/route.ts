@@ -89,7 +89,10 @@ function clientEmail(appointment: AppointmentForEmail) {
 }
 
 const NOT_FOUND = () =>
-  NextResponse.json({ error: 'Appointment not found' }, { status: 404 });
+  NextResponse.json(
+    { error: 'That appointment isn’t here any more.' },
+    { status: 404 }
+  );
 
 /**
  * The appointment, if the caller works for its business.
@@ -149,6 +152,7 @@ export async function GET(
             email: true,
             phone: true,
             address: true,
+            currency: true,
           },
         },
       },
@@ -156,7 +160,7 @@ export async function GET(
 
     if (!appointment) {
       return NextResponse.json(
-        { error: 'Appointment not found' },
+        { error: 'That appointment isn’t here any more.' },
         { status: 404 }
       );
     }
@@ -187,13 +191,14 @@ export async function GET(
           email: appointment.business.email,
           phone: appointment.business.phone,
           address: appointment.business.address,
+          currency: appointment.business.currency,
         },
       },
     });
   } catch (error) {
     console.error('Error fetching appointment:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'That didn’t work. Try again in a moment.' },
       { status: 500 }
     );
   }
@@ -214,7 +219,11 @@ export async function PUT(
 
     if (!validation.success) {
       return NextResponse.json(
-        { error: 'Invalid update data', details: validation.error.issues },
+        {
+          error:
+            'Those changes don’t fit together. Check the time, then save again.',
+          details: validation.error.issues,
+        },
         { status: 400 }
       );
     }
@@ -332,20 +341,23 @@ export async function PUT(
   } catch (error) {
     if (error instanceof SlotTakenError) {
       return NextResponse.json(
-        { error: 'Time slot is not available' },
+        { error: 'That time is taken. Choose another one.' },
         { status: 409 }
       );
     }
     if (error instanceof AppointmentGoneError) return NOT_FOUND();
     if (error instanceof TooShortError) {
       return NextResponse.json(
-        { error: 'Invalid update data' },
+        {
+          error:
+            'Those changes don’t fit together. Check the time, then save again.',
+        },
         { status: 400 }
       );
     }
     console.error('Error updating appointment:', error);
     return NextResponse.json(
-      { error: 'Failed to update appointment' },
+      { error: 'The appointment wasn’t changed. Try again in a moment.' },
       { status: 500 }
     );
   }
@@ -369,7 +381,7 @@ export async function DELETE(
 
     if (!appointment) {
       return NextResponse.json(
-        { error: 'Appointment not found' },
+        { error: 'That appointment isn’t here any more.' },
         { status: 404 }
       );
     }
@@ -392,12 +404,12 @@ export async function DELETE(
 
     return NextResponse.json({
       success: true,
-      message: 'Appointment cancelled successfully',
+      message: 'Appointment cancelled',
     });
   } catch (error) {
     console.error('Error cancelling appointment:', error);
     return NextResponse.json(
-      { error: 'Failed to cancel appointment' },
+      { error: 'The appointment wasn’t cancelled. Try again in a moment.' },
       { status: 500 }
     );
   }

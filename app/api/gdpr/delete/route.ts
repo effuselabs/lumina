@@ -16,11 +16,11 @@ import { z } from 'zod';
 // ============================================================================
 
 const DeleteRequestSchema = z.object({
-  clientId: z.string().cuid('Invalid client ID format'),
-  businessId: z.string().cuid('Invalid business ID format'),
+  clientId: z.string().cuid('Not a client ID'),
+  businessId: z.string().cuid('Not a business ID'),
   reason: z
     .string()
-    .min(10, 'Deletion reason must be at least 10 characters')
+    .min(10, 'Say why in at least 10 characters')
     .max(500, 'Deletion reason too long'),
   confirmationCode: z.string().min(6, 'Confirmation code required'),
   acknowledgeIrreversible: z
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
 
     if (!validation.isValid) {
       return NextResponse.json(
-        { error: 'Unauthorized: Only business owners can delete client data' },
+        { error: 'Only the owner can delete a client’s records.' },
         { status: 403 }
       );
     }
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
 
     if (!clientValidation.isValid) {
       return NextResponse.json(
-        { error: 'Client not found or access denied' },
+        { error: 'That client isn’t here.' },
         { status: 404 }
       );
     }
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
       });
 
       return NextResponse.json(
-        { error: 'Invalid confirmation code' },
+        { error: 'That confirmation code doesn’t match. Ask for a new one.' },
         { status: 400 }
       );
     }
@@ -131,7 +131,7 @@ export async function POST(request: NextRequest) {
     // Return success response with deletion summary
     return NextResponse.json({
       success: true,
-      message: 'Client data has been successfully deleted',
+      message: 'The client’s records are deleted',
       deletionSummary: {
         deletedRecords: deletionResult.deletedRecords,
         retainedRecords: deletionResult.retainedRecords,
@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
         reason: reason,
       },
       notice:
-        'Some business records have been anonymized rather than deleted to comply with financial and legal requirements.',
+        'Past sales stay for the salon’s books, with the client’s name taken off.',
     });
   } catch (error) {
     console.error('GDPR deletion error:', error);
@@ -148,7 +148,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         {
-          error: 'Invalid request data',
+          error: 'Something is missing from the request.',
           details: error.issues.map(e => `${e.path.join('.')}: ${e.message}`),
         },
         { status: 400 }
@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { error: 'Failed to delete client data' },
+      { error: 'The client’s records weren’t deleted. Try again in a moment.' },
       { status: 500 }
     );
   }
@@ -204,8 +204,7 @@ export async function GET(request: NextRequest) {
     if (!validation.isValid) {
       return NextResponse.json(
         {
-          error:
-            'Unauthorized: Only business owners can request deletion confirmation codes',
+          error: 'Only the owner can delete a client’s records.',
         },
         { status: 403 }
       );
@@ -223,7 +222,7 @@ export async function GET(request: NextRequest) {
 
     if (!clientValidation.isValid) {
       return NextResponse.json(
-        { error: 'Client not found or access denied' },
+        { error: 'That client isn’t here.' },
         { status: 404 }
       );
     }
@@ -248,13 +247,12 @@ export async function GET(request: NextRequest) {
       success: true,
       confirmationCode,
       expiresIn: '15 minutes',
-      warning:
-        'This deletion is irreversible. Please ensure you have exported any needed data before proceeding.',
+      warning: 'This can’t be undone. Export anything you need to keep first.',
     });
   } catch (error) {
     console.error('Confirmation code generation error:', error);
     return NextResponse.json(
-      { error: 'Failed to generate confirmation code' },
+      { error: 'There’s no confirmation code yet. Try again in a moment.' },
       { status: 500 }
     );
   }

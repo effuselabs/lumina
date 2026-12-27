@@ -462,53 +462,15 @@ export const email = {
  * the shades in use, so it can only shrink.
  */
 export const tailwind3Palette = {
-  blue: {
-    50: '#eff6ff',
-    100: '#dbeafe',
-    200: '#bfdbfe',
-    300: '#93c5fd',
-    500: '#3b82f6',
-    600: '#2563eb',
-    800: '#1e40af',
-  },
   gray: {
-    50: '#f9fafb',
-    100: '#f3f4f6',
     // Also the default border colour: see the compatibility block in globals.css.
     200: '#e5e7eb',
     400: '#9ca3af',
-    500: '#6b7280',
-    700: '#374151',
     900: '#111827',
   },
-  green: {
-    50: '#f0fdf4',
-    100: '#dcfce7',
-    200: '#bbf7d0',
-    300: '#86efac',
-    500: '#22c55e',
-    600: '#16a34a',
-    800: '#166534',
-  },
-  orange: {
-    200: '#fed7aa',
-    400: '#fb923c',
-    500: '#f97316',
-    600: '#ea580c',
-  },
-  purple: {
-    50: '#faf5ff',
-    200: '#e9d5ff',
-    300: '#d8b4fe',
-    600: '#9333ea',
-  },
-  red: {
-    100: '#fee2e2',
-    500: '#ef4444',
-    600: '#dc2626',
-    700: '#b91c1c',
-    800: '#991b1b',
-  },
+  green: { 600: '#16a34a' },
+  purple: { 600: '#9333ea' },
+  red: { 500: '#ef4444' },
 } as const;
 
 export const gradients = {

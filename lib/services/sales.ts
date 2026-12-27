@@ -124,7 +124,7 @@ export async function takeSale(
       select: visitToPay,
     });
     if (!visit) {
-      throw new SaleError('NOT_FOUND', 'That visit could not be found.');
+      throw new SaleError('NOT_FOUND', 'That visit couldn’t be found.');
     }
     if (visit.status !== 'COMPLETED') {
       throw new SaleError('NOT_PAYABLE', 'Mark the visit done first.');
@@ -409,7 +409,7 @@ export async function correctSale(
       },
     });
     if (!sale) {
-      throw new SaleError('NOT_FOUND', 'That sale could not be found.');
+      throw new SaleError('NOT_FOUND', 'That sale couldn’t be found.');
     }
     const { timezone } = sale.business;
     const closedAt = await lastClosed(tx, businessId, dateKeyIn(now, timezone));

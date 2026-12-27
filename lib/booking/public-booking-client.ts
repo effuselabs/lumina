@@ -149,7 +149,7 @@ export async function bookAppointment(
   const token = await fetchPublicBookingCSRFToken(businessId).catch(() => {
     throw new BookingRequestError(
       'SYSTEM_ERROR',
-      'We could not reach the salon’s booking system. Check your connection and try again.'
+      'We couldn’t reach the salon’s booking system. Check your connection and try again.'
     );
   });
   const { slot } = request;

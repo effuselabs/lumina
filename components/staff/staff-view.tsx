@@ -16,19 +16,11 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { InvitationLinkDialog } from './invitation-link-dialog';
 import { PendingInvitations } from './pending-invitations';
 
-/** Loaded when first wanted: the sheet, and the older forms it still uses. */
+/** Loaded when first wanted. */
 const StylistSheet = lazy(() => import('./stylist-sheet'));
 const AddStylistSheet = lazy(() => import('./add-stylist-sheet'));
-const InviteDialog = lazy(() =>
-  import('./staff-invite-dialog').then(module => ({
-    default: module.StaffInviteDialog,
-  }))
-);
-const EditDialog = lazy(() =>
-  import('./staff-edit-dialog').then(module => ({
-    default: module.StaffEditDialog,
-  }))
-);
+const InviteSheet = lazy(() => import('./invite-sheet'));
+const EditStylistSheet = lazy(() => import('./edit-stylist-sheet'));
 
 export interface StaffRow {
   id: string;
@@ -90,6 +82,7 @@ export function StaffView({
   managing,
   today,
   date,
+  currency,
   stylists,
   invitations,
   openStylistId,
@@ -104,6 +97,7 @@ export function StaffView({
   today: number;
   /** The same day, `YYYY-MM-DD`. */
   date: string;
+  currency: string;
   stylists: StaffRow[];
   invitations: RosterInvitation[];
   /** A stylist to open on arrival, when the palette sent someone here. */
@@ -309,10 +303,10 @@ export function StaffView({
       )}
       {inviting && (
         <Suspense fallback={null}>
-          <InviteDialog
+          <InviteSheet
             businessId={businessId}
-            open={inviting}
-            onOpenChange={setInviting}
+            currency={currency}
+            onClose={() => setInviting(false)}
             onInvited={invited}
           />
         </Suspense>
@@ -326,15 +320,16 @@ export function StaffView({
       )}
       {editing?.details && (
         <Suspense fallback={null}>
-          <EditDialog
+          <EditStylistSheet
             businessId={businessId}
+            currency={currency}
             // A role is what someone may do when they sign in.
             canChangeRole={role === 'OWNER' && editing.account}
-            staff={editing.details}
-            open
-            onOpenChange={value => !value && setEditing(null)}
-            onSuccess={() => {
+            stylist={editing.details}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
               setEditing(null);
+              toast.success('Details saved');
               router.refresh();
             }}
           />

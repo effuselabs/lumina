@@ -46,11 +46,11 @@ export default async function SignUpPage() {
              */
             <div className="space-y-4 text-center">
               <h1 className="text-ink-strong text-xl font-semibold">
-                Registration is closed
+                Sign-ups are closed here
               </h1>
               <p className="text-ink-soft text-sm">
-                This Lumina instance does not accept public sign-ups. If you
-                work at a salon that uses it, ask an owner to invite you.
+                If you work at a salon that uses Lumina, ask the owner to invite
+                you.
               </p>
               <p className="text-ink-soft text-sm">
                 Running your own copy?{' '}

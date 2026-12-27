@@ -238,7 +238,7 @@ function ServiceForm({
         <Field
           id="service-category"
           label="Category"
-          hint="Services are listed under it, on the menu and the booking page."
+          hint="Services are listed under it here and on the booking page."
           className="col-span-2"
         >
           <Input
@@ -307,7 +307,7 @@ function ServiceForm({
             ],
             [
               'isActive',
-              'On the menu',
+              'Offered now',
               'Off, and no one can book it. Past visits keep its name.',
             ],
           ] as const

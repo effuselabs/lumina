@@ -126,7 +126,7 @@ export default function BookingSheet({
           message:
             error instanceof DeskRequestError
               ? error.userMessage
-              : 'The menu could not be loaded. Check the connection and try again.',
+              : 'The services couldn’t be loaded. Check the connection and try again.',
         });
       });
     return () => controller.abort();
@@ -466,7 +466,7 @@ function SheetLoading() {
           <Skeleton key={index} className="h-11 w-full rounded-lg" />
         ))}
       </div>
-      <span className="sr-only">Loading the menu</span>
+      <span className="sr-only">Loading the services</span>
     </div>
   );
 }
@@ -853,7 +853,7 @@ function TimePicker({
           message:
             error instanceof DeskRequestError
               ? error.userMessage
-              : 'Times could not be loaded. Try again.',
+              : 'Times couldn’t be loaded. Try again.',
         });
       });
     return () => controller.abort();

@@ -58,7 +58,6 @@ export class BookingError extends Error {
     readonly type: BookingErrorType,
     message: string,
     readonly userMessage: string,
-    readonly suggestions?: string[],
     readonly alternativeSlots?: TimeSlot[],
     /** For PRICE_CHANGED: what the visit costs now. */
     readonly price?: number
@@ -172,8 +171,7 @@ async function loadBusiness(businessId: string, rules: BookingRules) {
     throw new BookingError(
       BookingErrorType.BUSINESS_NOT_FOUND,
       'Business not found',
-      'The business you are trying to book with could not be found.',
-      ['Please check the booking link and try again']
+      'This booking link doesn’t lead to a salon. Check it, or ask the salon for a new one.'
     );
   }
   if (
@@ -183,8 +181,7 @@ async function loadBusiness(businessId: string, rules: BookingRules) {
     throw new BookingError(
       BookingErrorType.BUSINESS_INACTIVE,
       'Booking disabled for business',
-      'Online booking is currently unavailable for this business.',
-      ['Please call the business directly to schedule an appointment']
+      'This salon isn’t taking online bookings right now. Call them to book.'
     );
   }
   return business;
@@ -230,9 +227,8 @@ async function priceVisit(
       BookingErrorType.SERVICES_UNAVAILABLE,
       'Some services are not available',
       online
-        ? 'One or more selected services are no longer available for online booking.'
-        : 'One or more of these services is no longer on the menu.',
-      ['Please select different services']
+        ? 'One of those services can’t be booked online any more. Choose your services again.'
+        : 'One of those services isn’t offered any more. Choose the services again.'
     );
   }
 
@@ -241,8 +237,7 @@ async function priceVisit(
     throw new BookingError(
       BookingErrorType.STAFF_UNAVAILABLE,
       'Staff member cannot perform all selected services',
-      'The selected staff member is not available for all chosen services.',
-      ['Please select a different staff member', 'Choose different services']
+      'That stylist doesn’t do all of those services. Choose someone else, or different services.'
     );
   }
 
@@ -304,17 +299,13 @@ async function slotTakenError({
       startTime,
     });
   } catch (error) {
-    console.error('Failed to fetch alternative slots:', error);
+    console.error('No other times to offer:', error);
   }
 
   return new BookingError(
     BookingErrorType.BOOKING_CONFLICT,
     'Time slot is no longer available',
-    'The selected time slot has been booked by another client.',
-    [
-      'Please select a different time slot',
-      'Refresh the page to see updated availability',
-    ],
+    'Someone else just booked that time. Choose another one.',
     alternativeSlots
   );
 }
@@ -329,8 +320,7 @@ function checkTiming(
     throw new BookingError(
       BookingErrorType.SLOT_UNAVAILABLE,
       'Cannot book appointments in the past',
-      'The selected time slot is in the past.',
-      ['Please select a future time slot']
+      'That time has passed. Choose a later one.'
     );
   }
   if (
@@ -340,11 +330,7 @@ function checkTiming(
     throw new BookingError(
       BookingErrorType.SLOT_UNAVAILABLE,
       'Insufficient notice for booking',
-      `Appointments must be booked at least ${noticeHours} hour${noticeHours === 1 ? '' : 's'} in advance.`,
-      [
-        'Please choose a later time',
-        'Call the business for sooner appointments',
-      ]
+      `Online bookings need at least ${noticeHours} hour${noticeHours === 1 ? '' : 's'} of notice. Choose a later time, or call the salon.`
     );
   }
 }
@@ -368,7 +354,7 @@ async function resolveClient(
       throw new BookingError(
         BookingErrorType.CLIENT_NOT_FOUND,
         'Client not found in this business',
-        'That client could not be found. Search again or add them as new.'
+        'That client couldn’t be found. Search again or add them as new.'
       );
     }
     return {
@@ -398,7 +384,7 @@ async function resolveClient(
       throw new BookingError(
         BookingErrorType.CLIENT_NOT_FOUND,
         'Visit to rebook not found in this business',
-        'That visit could not be found. Search for the client instead.'
+        'That visit couldn’t be found. Search for the client instead.'
       );
     }
     const { firstName, lastName } = visitName(visit);
@@ -461,7 +447,6 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
       'The price is not what the client was shown',
       `The price is now ${formatMoney(visit.price, business.currency)}. Book again if that works for you.`,
       undefined,
-      undefined,
       visit.price
     );
   }
@@ -489,8 +474,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
     throw new BookingError(
       BookingErrorType.SLOT_UNAVAILABLE,
       'Outside the stylist’s hours',
-      `${visit.staff.displayName} isn’t working then.`,
-      ['Please choose one of the times shown']
+      `${visit.staff.displayName} isn’t working then. Choose one of the times shown.`
     );
   }
 

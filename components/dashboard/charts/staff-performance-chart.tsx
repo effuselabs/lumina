@@ -50,7 +50,7 @@ export function StaffPerformanceChart({
       <CardContent>
         {staff.length === 0 ? (
           <p className="text-ink-soft text-sm">
-            No staff revenue or completed appointments in this range.
+            No sales or finished visits in this range.
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -80,7 +80,7 @@ export function StaffPerformanceChart({
                     width={110}
                   />
                   <Tooltip
-                    formatter={value => [money(Number(value)), 'Revenue']}
+                    formatter={value => [money(Number(value)), 'Sales']}
                   />
                   <Bar
                     dataKey="revenue"
@@ -94,7 +94,7 @@ export function StaffPerformanceChart({
               <thead>
                 <tr className="text-ink-soft text-left">
                   <th className="pb-2 font-medium">Stylist</th>
-                  <th className="pb-2 text-right font-medium">Revenue</th>
+                  <th className="pb-2 text-right font-medium">Sales</th>
                   <th className="pb-2 text-right font-medium">Completed</th>
                 </tr>
               </thead>

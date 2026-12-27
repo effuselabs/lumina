@@ -190,7 +190,9 @@ describe('hours', () => {
 
     const error = await failure(bookVisit(request()));
     expect(error.type).toBe(BookingErrorType.SLOT_UNAVAILABLE);
-    expect(error.userMessage).toBe('Mike isn’t working then.');
+    expect(error.userMessage).toBe(
+      'Mike isn’t working then. Choose one of the times shown.'
+    );
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 

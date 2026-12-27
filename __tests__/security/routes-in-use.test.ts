@@ -51,7 +51,7 @@ const CALLED_BY: Record<string, string> = {
     'lib/settings/settings-client.ts',
   '/api/businesses/[businessId]/staff': 'lib/staff/invitations-client.ts',
   '/api/businesses/[businessId]/staff/[staffId]':
-    'components/staff/staff-edit-dialog.tsx',
+    'lib/staff/invitations-client.ts',
   '/api/businesses/[businessId]/staff/[staffId]/hours':
     'lib/settings/settings-client.ts',
   '/api/businesses/[businessId]/staff/[staffId]/time-away':

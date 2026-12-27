@@ -75,7 +75,9 @@ export function ChangeForm({
       .then(setMenu)
       .catch(() => {
         if (!controller.signal.aborted) {
-          setProblem('The menu could not be loaded. Close this and try again.');
+          setProblem(
+            'The services couldn’t be loaded. Close this and try again.'
+          );
         }
       });
     return () => controller.abort();
@@ -163,7 +165,7 @@ export function ChangeForm({
       {!menu && !problem && (
         <div aria-busy="true">
           <Skeleton className="h-32 w-full rounded-lg" />
-          <span className="sr-only">Loading the menu</span>
+          <span className="sr-only">Loading the services</span>
         </div>
       )}
       {menu && (

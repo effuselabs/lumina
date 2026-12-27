@@ -50,7 +50,7 @@ const daySchema = z
     if (day.openTime && day.closeTime && day.openTime >= day.closeTime) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Closing time must be after opening time',
+        message: 'Choose a closing time after the opening time',
         path: ['closeTime'],
       });
     }

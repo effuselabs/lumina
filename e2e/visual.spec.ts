@@ -108,7 +108,7 @@ for (const theme of THEMES) {
           Arrived: '4',
           'Still to come': '8',
           'Free time': '3 h 15 min',
-          Takings: '$1,240.00',
+          Sales: '$1,240.00',
         };
         await page.locator('[data-figure]').evaluateAll((figures, values) => {
           for (const figure of figures) {

@@ -17,7 +17,7 @@ test('analytics shows the seeded salon its own figures', async ({ page }) => {
   await page.goto(`/dashboard/${slug}/analytics?range=7d`);
   const main = page.locator('.dashboard-main');
   await expect(
-    main.getByRole('heading', { name: 'Analytics & Reports' })
+    main.getByRole('heading', { name: 'Analytics', level: 1 })
   ).toBeVisible({ timeout: 30_000 });
   await expect(main.getByText('over the last 7 days')).toBeVisible();
 

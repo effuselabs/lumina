@@ -16,8 +16,8 @@ export async function generateMetadata(props: {
     const business = await getBusinessForPublicBooking(params.businessId);
 
     return {
-      title: `Book Appointment - ${business.name}`,
-      description: `Book your appointment online with ${business.name}. Easy, fast, and convenient scheduling.`,
+      title: `Book an appointment - ${business.name}`,
+      description: `Choose a service and a time at ${business.name}, and book it online.`,
       robots: 'index, follow',
       // A salon's booking link is the salon's: shared, it previews as the
       // salon's own card (opengraph-image.tsx beside this file), never as
@@ -26,7 +26,7 @@ export async function generateMetadata(props: {
     };
   } catch (_error) {
     return {
-      title: 'Book Appointment',
+      title: 'Book an appointment',
       description: 'Book your appointment online',
     };
   }

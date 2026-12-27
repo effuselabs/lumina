@@ -8,10 +8,8 @@ import {
 import { PasswordInput } from '@/components/auth/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { ClientSelect } from '@/components/ui/client-select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SelectItem } from '@/components/ui/select';
 import { CheckCircle, Loader2 } from 'lucide-react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -20,14 +18,13 @@ import { flushSync } from 'react-dom';
 import { z } from '@/lib/validations/browser-zod';
 
 const signUpSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
+  name: z.string().min(2, 'Enter your name'),
   email: z.string().email('Enter your email, like name@example.com'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: z.string().min(8, 'Use at least 8 characters'),
   businessName: z
     .string()
-    .min(2, 'Business name must be at least 2 characters')
+    .min(2, 'Enter the salon’s name, or leave it empty for now')
     .optional(),
-  role: z.enum(['OWNER', 'STAFF']).default('OWNER'),
 });
 
 export function SignUpForm() {
@@ -38,7 +35,6 @@ export function SignUpForm() {
     email: '',
     password: '',
     businessName: '',
-    role: 'OWNER' as 'OWNER' | 'STAFF',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -64,7 +60,7 @@ export function SignUpForm() {
       // Validate form data
       const validatedData = signUpSchema.parse({
         ...formData,
-        // Left blank, or never shown to someone joining as staff.
+        // Left blank, it is asked for when they set up the salon.
         businessName: formData.businessName || undefined,
       });
 
@@ -83,7 +79,10 @@ export function SignUpForm() {
         if (result.errors) {
           refuse(result.errors);
         } else {
-          setGeneralError(result.message || 'Registration failed');
+          setGeneralError(
+            result.message ||
+              'Your account wasn’t created. Try again in a moment.'
+          );
         }
         return;
       }
@@ -122,7 +121,9 @@ export function SignUpForm() {
         });
         refuse(fieldErrors);
       } else {
-        setGeneralError('An unexpected error occurred');
+        setGeneralError(
+          'Lumina couldn’t be reached. Check your connection, then try again.'
+        );
       }
     } finally {
       setIsLoading(false);
@@ -138,21 +139,15 @@ export function SignUpForm() {
     }
   };
 
-  const handleRoleChange = (value: string) => {
-    if (value === 'OWNER' || value === 'STAFF') {
-      setFormData(prev => ({ ...prev, role: value }));
-    }
-  };
-
   if (success) {
     return (
       <div className="w-full max-w-md space-y-6 text-center">
         <div className="flex justify-center">
-          <CheckCircle className="h-16 w-16 text-green-500" />
+          <CheckCircle className="text-ink-success h-16 w-16" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">Account Created!</h1>
-          <p className="mt-2">Welcome to Lumina! Signing you in...</p>
+          <h1 className="text-2xl font-bold">Account created</h1>
+          <p className="mt-2">Signing you in…</p>
         </div>
         <div className="flex justify-center">
           <Loader2 className="text-ink-muted h-6 w-6 animate-spin" />
@@ -165,7 +160,10 @@ export function SignUpForm() {
     <div className="w-full max-w-md space-y-6">
       <div className="text-center">
         <h1 className="text-2xl font-bold">Create your account</h1>
-        <p className="mt-2">Get started with Lumina today</p>
+        <p className="mt-2">
+          For salon and barbershop owners. On the team already? Ask the owner to
+          invite you.
+        </p>
       </div>
 
       {generalError && (
@@ -176,27 +174,14 @@ export function SignUpForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="space-y-2">
-          <Label htmlFor="role">Account Type</Label>
-          <ClientSelect
-            value={formData.role}
-            onValueChange={handleRoleChange}
-            disabled={isLoading}
-            placeholder="Select account type"
-          >
-            <SelectItem value="OWNER">Business Owner</SelectItem>
-            <SelectItem value="STAFF">Staff Member</SelectItem>
-          </ClientSelect>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="name">Full Name</Label>
+          <Label htmlFor="name">Full name</Label>
           <Input
             id="name"
             name="name"
             type="text"
             value={formData.name}
             onChange={handleInputChange}
-            placeholder="Enter your full name"
+            placeholder="Your name"
             disabled={isLoading}
             autoComplete="name"
             {...errorProps('name', errors.name)}
@@ -212,7 +197,7 @@ export function SignUpForm() {
             type="email"
             value={formData.email}
             onChange={handleInputChange}
-            placeholder="Enter your email"
+            placeholder="name@example.com"
             disabled={isLoading}
             autoComplete="username"
             {...errorProps('email', errors.email)}
@@ -220,23 +205,21 @@ export function SignUpForm() {
           <FieldError id="email">{errors.email}</FieldError>
         </div>
 
-        {formData.role === 'OWNER' && (
-          <div className="space-y-2">
-            <Label htmlFor="businessName">Business Name</Label>
-            <Input
-              id="businessName"
-              name="businessName"
-              type="text"
-              value={formData.businessName}
-              onChange={handleInputChange}
-              placeholder="Enter your business name"
-              disabled={isLoading}
-              autoComplete="organization"
-              {...errorProps('businessName', errors.businessName)}
-            />
-            <FieldError id="businessName">{errors.businessName}</FieldError>
-          </div>
-        )}
+        <div className="space-y-2">
+          <Label htmlFor="businessName">Salon name (optional)</Label>
+          <Input
+            id="businessName"
+            name="businessName"
+            type="text"
+            value={formData.businessName}
+            onChange={handleInputChange}
+            placeholder="Your salon"
+            disabled={isLoading}
+            autoComplete="organization"
+            {...errorProps('businessName', errors.businessName)}
+          />
+          <FieldError id="businessName">{errors.businessName}</FieldError>
+        </div>
 
         <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
@@ -245,20 +228,20 @@ export function SignUpForm() {
             name="password"
             value={formData.password}
             onChange={handleInputChange}
-            placeholder="Create a password"
+
             disabled={isLoading}
             autoComplete="new-password"
             {...errorProps('password', errors.password)}
           />
           <FieldError id="password">{errors.password}</FieldError>
-          <p className="text-xs">Password must be at least 8 characters long</p>
+          <p className="text-xs">At least 8 characters.</p>
         </div>
 
         <Button type="submit" className="w-full" disabled={isLoading}>
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Creating account...
+              Creating account…
             </>
           ) : (
             'Create account'

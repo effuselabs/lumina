@@ -26,7 +26,7 @@ export async function GET(_request: NextRequest, props: Params) {
   const money = await visitMoney(access.businessId, appointmentId, access);
   return money
     ? NextResponse.json(money)
-    : refuse(404, 'That visit could not be found.', 'NOT_FOUND');
+    : refuse(404, 'That visit couldn’t be found.', 'NOT_FOUND');
 }
 
 /** POST — record that it was paid. Whoever is at the desk takes payment. */

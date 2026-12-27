@@ -50,12 +50,12 @@ type Rule = keyof typeof RULES;
 
 /** Files that break a rule today, until their screen is rebuilt. */
 const RATCHET: Record<Rule, string[]> = {
-  'transition-all': ['components/staff/employment-type-selector.tsx'],
+  'transition-all': [],
   'hover:scale': [],
   'built class': [],
   'backdrop-*': [],
   'material-glass': [],
-  gradient: ['components/staff/employment-configuration-form.tsx'],
+  gradient: [],
   'brand.coral': [],
 };
 
