@@ -1,5 +1,5 @@
 import { authConfig } from '@/auth.config';
-import { isPublicRoute } from '@/lib/auth/public-routes';
+import { isPublicRoute, isSignedInRoute } from '@/lib/auth/public-routes';
 import { isSiteOnly, isSitePath } from '@/lib/site/site-only';
 import NextAuth from 'next-auth';
 import {
@@ -52,7 +52,18 @@ function site({ nextUrl, headers }: NextRequest) {
 }
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
-  return isSiteOnly() ? site(req) : app(req, event);
+  if (isSiteOnly()) return site(req);
+
+  const { pathname } = req.nextUrl;
+  if (!isPublicRoute(pathname) && !isSignedInRoute(pathname)) {
+    // Nothing at this address. Next's own path for app/not-found.tsx, and
+    // decided here because NextAuth hands `app` a request whose origin is
+    // NEXTAUTH_URL: a rewrite to that is a trip out to the network and back.
+    return NextResponse.rewrite(new URL('/_not-found', req.url), {
+      status: 404,
+    });
+  }
+  return app(req, event);
 }
 
 export const config = {

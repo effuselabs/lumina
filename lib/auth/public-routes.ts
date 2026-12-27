@@ -38,6 +38,9 @@ const PUBLIC_EXACT_ROUTES = [
   // storefront as a client sees it. A static image with no data in it; real
   // salons' logos are stored elsewhere (stage 5e).
   '/demo/salon-logo.svg',
+  // Search engines ask for it with no session, and got the sign-in page
+  // (#251). app/robots.ts: a fixed answer with no data in it.
+  '/robots.txt',
 ] as const;
 
 /**
@@ -65,5 +68,26 @@ export function isPublicRoute(pathname: string): boolean {
   return (
     (PUBLIC_EXACT_ROUTES as readonly string[]).includes(pathname) ||
     PUBLIC_ROUTE_PREFIXES.some(prefix => pathname.startsWith(prefix))
+  );
+}
+
+/**
+ * Where signing in would help: the route trees that need a session. Any other
+ * address that isn't public has nothing at it, and says so rather than asking
+ * a stranger for a password (#251).
+ *
+ * Leaving a new page out of this list hides it from everyone behind "not
+ * found". It can't open it: only the public lists above do that.
+ */
+const SIGNED_IN_ROUTES = [
+  '/dashboard',
+  '/onboarding',
+  '/design-system',
+  '/api',
+];
+
+export function isSignedInRoute(pathname: string): boolean {
+  return SIGNED_IN_ROUTES.some(
+    route => pathname === route || pathname.startsWith(`${route}/`)
   );
 }

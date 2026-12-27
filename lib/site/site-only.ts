@@ -22,6 +22,7 @@ const SITE_PATHS: readonly string[] = [
   '/icon.svg',
   '/apple-icon.png',
   '/opengraph-image.png',
+  '/robots.txt',
   '/api/health',
 ];
 

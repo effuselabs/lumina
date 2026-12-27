@@ -4,5 +4,5 @@ import { type ReactNode } from 'react';
 export const metadata = { title: 'Your booking' };
 
 export default function BookingLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <main id="main-content">{children}</main>;
 }

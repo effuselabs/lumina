@@ -38,7 +38,8 @@ export default async function CounterCardPage(props: {
     settings.logo?.plate === 'dark' ? paper.inkStrong : paper.surface;
 
   return (
-    <div
+    <main
+      id="main-content"
       data-counter-page
       className="bg-canvas text-ink min-h-screen px-4 py-8"
     >
@@ -117,6 +118,6 @@ export default async function CounterCardPage(props: {
           </p>
         </div>
       </article>
-    </div>
+    </main>
   );
 }

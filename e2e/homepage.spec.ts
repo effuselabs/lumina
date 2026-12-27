@@ -76,8 +76,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/');
 
-      // Inside the root layout's <main>, so a header with no banner role.
-      const header = page.locator('header').first();
+      const header = page.getByRole('banner');
       await expect(header.getByRole('link', { name: 'Sign in' })).toBeVisible();
       // A phone's header has no room for it: the page's own is in view.
       await expect(

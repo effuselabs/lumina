@@ -47,11 +47,12 @@ export function DashboardLayout({
         pathname={pathname}
         onSearch={desk?.search}
       />
-      {/* A div: the page's <main> is the root layout's, and one may not sit
-          inside another. */}
-      <div className="dashboard-content max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <main
+        id="main-content"
+        className="dashboard-content max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+      >
         {children}
-      </div>
+      </main>
       <TabBar items={items} overviewHref={overviewHref} pathname={pathname} />
     </div>
   );
