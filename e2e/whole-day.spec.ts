@@ -294,6 +294,7 @@ test('a new salon signs up and runs its first day', async ({
 
     const till = page.locator('[data-till]');
     await expect(async () => {
+      await till.getByLabel('Float it started with').fill('');
       await till.getByLabel('Float it started with').fill('100');
       await expect(till.locator('[data-expected]')).toContainText('120.00', {
         timeout: 2_000,

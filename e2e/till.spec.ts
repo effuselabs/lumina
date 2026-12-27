@@ -59,8 +59,10 @@ test('an owner counts a past day, notes the difference, and counts again', async
     Number(
       (await till.locator(selector).textContent())?.replace(/[^\d.]/g, '')
     );
-  // Typed until it takes: before hydration it does nothing.
+  // Typed until it takes: before hydration it does nothing, and typing the
+  // same again afterwards is no change to React, so it is emptied first.
   await expect(async () => {
+    await till.getByLabel('Float it started with').fill('');
     await till.getByLabel('Float it started with').fill('200');
     expect(await dollars('[data-expected]')).toBeGreaterThan(200);
   }).toPass({ timeout: 30_000 });

@@ -58,7 +58,8 @@ test('forced colours keep the now-line, the category and what is chosen', async 
   }).toPass({ timeout: 30_000 });
   await page.getByRole('heading', { level: 1 }).click();
   expect(await css(add.first(), 'outline-style')).toBe('solid');
-  expect(await css(add.first(), 'outline-color')).toBe(highlight);
+  // The colour eases in.
+  await expect.poll(() => css(add.first(), 'outline-color')).toBe(highlight);
   expect(await css(add.nth(1), 'outline-style')).toBe('none');
 });
 

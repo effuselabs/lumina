@@ -253,7 +253,9 @@ test('someone taken off the team is out at once, and can be invited back', async
     await question
       .getByRole('button', { name: 'Remove from the team' })
       .click();
-    await expect(page.getByText(`${name} is off the team`)).toBeVisible();
+    await expect(page.getByText(`${name} is off the team`)).toBeVisible({
+      timeout: 30_000,
+    });
     await expect(page.locator(`[data-stylist="${name}"]`)).toContainText(
       'No longer active'
     );

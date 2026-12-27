@@ -34,6 +34,10 @@ async function openSettings(page: Page, slug: string) {
 const status = (page: Page, section: string) =>
   page.getByRole('region', { name: section }).getByRole('status').first();
 
+/** The first save of a run waits for the dev server to compile its route. */
+const saved = (page: Page, section: string) =>
+  expect(status(page, section)).toHaveText('Saved', { timeout: 30_000 });
+
 test('opening a day in Settings opens it on the booking page', async ({
   page,
 }) => {
@@ -54,7 +58,7 @@ test('opening a day in Settings opens it on the booking page', async ({
     // No seeded stylist works Sundays: the page says what that means.
     await expect(hours.locator('[data-unstaffed]')).toContainText('Sundays');
     await hours.getByRole('button', { name: 'Save hours' }).click();
-    await expect(status(page, 'Opening hours')).toHaveText('Saved');
+    await saved(page, 'Opening hours');
 
     await page.goto(`/book/${business.id}`);
     await expect(
@@ -92,7 +96,7 @@ test('a colour chosen in Settings is tried on, then painted on /book', async ({
     await expect(page.locator('[data-try-on] figcaption')).toContainText(
       'Lagoon'
     );
-    await expect(status(page, 'Your booking page')).toHaveText('Saved');
+    await saved(page, 'Your booking page');
 
     await page.goto(`/book/${business.id}`);
     await expect(page.locator('[data-salon-band]')).toHaveAttribute(
@@ -145,7 +149,7 @@ test('an uploaded logo is redrawn, served, and given the plate it needs', async 
       .getByRole('region', { name: 'Your booking page' })
       .locator('input[type=file]')
       .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
-    await expect(status(page, 'Your booking page')).toHaveText('Saved');
+    await saved(page, 'Your booking page');
     await expect(
       page.getByText('Its dark marks sit on a light plate')
     ).toBeVisible();
@@ -189,7 +193,7 @@ test('the owner shares the takings with stylists, and takes them back', async ({
     });
     await expect(takings).not.toBeChecked();
     await takings.click();
-    await expect(status(page, 'Stylists')).toHaveText('Saved');
+    await saved(page, 'Stylists');
 
     const stylist = await browser.newPage();
     await stylist.goto('/auth/signin');
@@ -211,7 +215,7 @@ test('the owner shares the takings with stylists, and takes them back', async ({
 
     await takings.click();
     await expect(takings).not.toBeChecked();
-    await expect(status(page, 'Stylists')).toHaveText('Saved');
+    await saved(page, 'Stylists');
   } finally {
     await prisma.business.update({
       where: { id: business.id },
@@ -243,10 +247,18 @@ test('what clients should know reaches the booking page and the next email', asy
     const section = page.getByRole('region', {
       name: 'What clients should know',
     });
-    await section.getByLabel('Before you come in').fill(words);
-    await section.getByLabel('Missed appointments').fill('');
-    await section.getByLabel('Cancellations').focus();
-    await expect(status(page, 'What clients should know')).toHaveText('Saved');
+    // Typed again until it takes: before hydration nothing hears it.
+    await expect(async () => {
+      await section.getByLabel('Before you come in').fill('');
+      await section.getByLabel('Before you come in').fill(words);
+      await section.getByLabel('Missed appointments').fill('');
+      await section.getByLabel('Cancellations').focus();
+      await expect(status(page, 'What clients should know')).toHaveText(
+        /Saving|Saved/,
+        { timeout: 2_000 }
+      );
+    }).toPass({ timeout: 30_000 });
+    await saved(page, 'What clients should know');
 
     await page.goto(`/book/${business.id}`);
     const about = page.getByRole('complementary', {
