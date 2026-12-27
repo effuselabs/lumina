@@ -65,7 +65,14 @@ export default async function RootLayout({
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
 
   return (
-    <html lang="en" suppressHydrationWarning className={fontVariables}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={fontVariables}
+      // The page glides to a link within it (app/booking-mobile.css); going to
+      // another page still starts at its top at once.
+      data-scroll-behavior="smooth"
+    >
       <head>
         {/* The theme, set before the first paint so dark pages never
             flash light: lib/theme/initial-theme.ts. Browsers hide a nonce

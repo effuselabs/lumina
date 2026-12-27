@@ -83,7 +83,7 @@ production build: `npx tsc -p tsconfig.test.json --noEmit`.
 
 ## How it is built
 
-- **Framework** — Next.js 15 (App Router), React 19, TypeScript in strict mode
+- **Framework** — Next.js 16 (App Router), React 19, TypeScript in strict mode
 - **Data** — PostgreSQL 15 with Prisma
 - **Auth** — NextAuth v5, multi-tenant with business-scoped access
 - **Styling** — Tailwind CSS and Radix UI, from a single typed token source

@@ -34,8 +34,8 @@ export const test = base.extend({
 
 export { expect };
 
-/** Next's hot-reload socket, answered here and never by the dev server. */
-const HOT_RELOAD_SOCKET = /\/_next\/webpack-hmr/;
+/** Next's development socket: hot updates, and what React says for debugging. */
+const HOT_RELOAD_SOCKET = /\/_next\/hmr/;
 
 /**
  * A second person in the same test (a client booking while the owner is
@@ -135,7 +135,12 @@ export function takeViolations(): string[] {
 }
 
 async function withoutHotReload(context: BrowserContext) {
-  // Accepted and left silent rather than refused: Next's error pages retry a
-  // socket that fails, and reload once they give up.
-  await context.routeWebSocket(HOT_RELOAD_SOCKET, () => {});
+  // Only the hot updates are dropped, and they are the text messages. React's
+  // debugging data comes down the same socket as binary, and since Next 16 a
+  // page waits for it before it responds to anything.
+  await context.routeWebSocket(HOT_RELOAD_SOCKET, page => {
+    page.connectToServer().onMessage(message => {
+      if (typeof message !== 'string') page.send(message);
+    });
+  });
 }
