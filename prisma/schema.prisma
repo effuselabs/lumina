@@ -34,6 +34,8 @@ model User {
   staffProfile     Staff?
   appointments     Appointment[]     @relation("AppointmentClient")
   transactions     Transaction[]
+  salesTaken       Sale[]            @relation("SaleTakenBy")
+  salesVoided      Sale[]            @relation("SaleVoidedBy")
   staffInvitations StaffInvitation[]
   SecurityLog      SecurityLog[]
   AuditLog         AuditLog[]
@@ -110,6 +112,9 @@ model Business {
   /// Whether stylists see the day's takings on My day (#161). Off by
   /// default: the salon's revenue is the owner's to share.
   showTakingsToStaff Boolean        @default(false)
+  /// The number the last sale was given (#267): sales count up from 1 in
+  /// each salon, with no gaps, which is what a receipt and a tax return need.
+  lastSaleNumber     Int            @default(0)
 
   // Booking Settings
   bookingEnabled          Boolean  @default(true)
@@ -149,6 +154,8 @@ model Business {
   staffInvitations           StaffInvitation[]
   products                   Product[]
   productSales               ProductSale[]
+  sales                      Sale[]
+  taxRates                   TaxRate[]
   giftCards                  GiftCard[]
   promotions                 Promotion[]
   marketingCampaigns         MarketingCampaign[]
@@ -262,6 +269,7 @@ model Staff {
   transactions                Transaction[]
   paymentCalculations         PaymentCalculation[]
   productSales                ProductSale[]
+  saleLines                   SaleLine[]
   reviews                     ClientReview[]
   staffAvailability           StaffAvailability[]
   staffAvailabilityOverrides  StaffAvailabilityOverride[]
@@ -308,6 +316,8 @@ model Service {
   business     Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
   staff        StaffService[]
   appointments AppointmentService[]
+  saleLines    SaleLine[]
+  taxChoices   TaxChoice[]
 
   @@map("services")
 }
@@ -373,6 +383,7 @@ model Client {
   campaignRecipients     CampaignRecipient[]
   loyaltyMemberships     LoyaltyMembership[]
   reviews                ClientReview[]
+  sales                  Sale[]
   communicationHistory   CommunicationHistory[]
   PublicBookingAuditLog  PublicBookingAuditLog[]
   EmailPreference        EmailPreference[]
@@ -434,6 +445,7 @@ model Appointment {
   user                  User?                      @relation("AppointmentClient", fields: [userId], references: [id], onDelete: SetNull)
   services              AppointmentService[]
   transactions          Transaction[]
+  sales                 Sale[]
   productSales          ProductSale[]
   giftCardRedemptions   GiftCardRedemption[]
   promotionUsage        PromotionUsage[]
@@ -528,11 +540,172 @@ model AppointmentPreferences {
 // FINANCIAL & TRANSACTION SYSTEM
 // ============================================================================
 
+/// What a client bought and what it came to (#267). A sale is never edited:
+/// a mistake is voided, with who and why, and taken again; money given back
+/// later is a REFUND transaction against it. `total` is subtotal plus tax;
+/// tips are not part of it. A visit has at most one sale that isn't voided,
+/// which `lib/services/sales.ts` holds under the visit's row lock.
+model Sale {
+  id         String @id @default(cuid())
+  businessId String
+  number     Int
+
+  /// Null for something sold without a visit.
+  appointmentId String?
+  clientId      String?
+
+  subtotal     Decimal @db.Decimal(10, 2)
+  taxTotal     Decimal @default(0) @db.Decimal(10, 2)
+  total        Decimal @db.Decimal(10, 2)
+  /// What rounding a cash total to the nearest coin added, or took off when
+  /// negative. The one signed amount here: it corrects a total rather than
+  /// moving money.
+  cashRounding Decimal @default(0) @db.Decimal(4, 2)
+  currency     String
+
+  takenAt   DateTime @default(now())
+  takenById String?
+
+  voidedAt   DateTime?
+  voidedById String?
+  voidReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  appointment  Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  client       Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  takenBy      User?         @relation("SaleTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+  voidedBy     User?         @relation("SaleVoidedBy", fields: [voidedById], references: [id], onDelete: SetNull)
+  lines        SaleLine[]
+  taxes        SaleTax[]
+  transactions Transaction[]
+
+  @@unique([businessId, number])
+  @@index([businessId, takenAt])
+  @@index([appointmentId])
+  @@index([clientId])
+  @@map("sales")
+}
+
+/// One service or product in a sale, as it was sold: the name and price stay
+/// what they were when the menu changes. Prices are before tax.
+model SaleLine {
+  id       String       @id @default(cuid())
+  saleId   String
+  position Int
+  kind     SaleLineKind
+
+  serviceId String?
+  productId String?
+  /// Who did it or sold it, and so whose sale it counts as.
+  staffId   String?
+
+  name       String
+  quantity   Int      @default(1)
+  unitPrice  Decimal  @db.Decimal(10, 2)
+  amount     Decimal  @db.Decimal(10, 2)
+  /// The tax rates charged on this line, by `TaxRate.id`.
+  taxRateIds String[]
+
+  sale    Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  staff   Staff?   @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([saleId])
+  @@index([staffId])
+  @@map("sale_lines")
+}
+
+/// One tax on a sale, worked out on everything it applies to and rounded
+/// once. The name and rate are copied, so changing a rate changes no past
+/// sale. With a `refundId` it is the part of that tax a refund gave back;
+/// like a refund, the amount is positive and that field says which way.
+model SaleTax {
+  id        String  @id @default(cuid())
+  saleId    String
+  taxRateId String?
+  refundId  String?
+
+  name    String
+  /// A percentage: 5 is 5%, 9.975 is 9.975%.
+  rate    Decimal @db.Decimal(6, 3)
+  taxable Decimal @db.Decimal(10, 2)
+  amount  Decimal @db.Decimal(10, 2)
+
+  sale    Sale         @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  taxRate TaxRate?     @relation(fields: [taxRateId], references: [id], onDelete: SetNull)
+  refund  Transaction? @relation(fields: [refundId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+  @@index([refundId])
+  @@map("sale_taxes")
+}
+
+/// A sales tax the salon charges (#268). Rates and what they apply to are the
+/// owner's settings, never ours: they differ by place and by what is sold,
+/// and they change.
+model TaxRate {
+  id         String @id @default(cuid())
+  businessId String
+
+  name               String
+  /// A percentage: 5 is 5%, 9.975 is 9.975%.
+  rate               Decimal @db.Decimal(6, 3)
+  /// The salon's registration number for it, printed on receipts.
+  registrationNumber String?
+  position           Int     @default(0)
+
+  /// What it applies to unless a `TaxChoice` says otherwise, so a new
+  /// service or product is taxed like the rest from the start.
+  onServices Boolean @default(true)
+  onProducts Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  business  Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  choices   TaxChoice[]
+  saleTaxes SaleTax[]
+
+  @@index([businessId])
+  @@map("tax_rates")
+}
+
+/// One service or product that a rate treats differently from the rest.
+model TaxChoice {
+  id        String  @id @default(cuid())
+  taxRateId String
+  serviceId String?
+  productId String?
+  applies   Boolean
+
+  taxRate TaxRate  @relation(fields: [taxRateId], references: [id], onDelete: Cascade)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([taxRateId, serviceId])
+  @@unique([taxRateId, productId])
+  @@index([serviceId])
+  @@index([productId])
+  @@map("tax_choices")
+}
+
+/// Money that moved. `amount` is never negative, which the database checks:
+/// `type` says which way it went (#118). PAYMENT, TIP and DEPOSIT came in from
+/// a client, REFUND went back to one, COMMISSION was paid to a stylist and
+/// CHAIR_RENTAL came from one. A payment and the tip on it are two rows.
 model Transaction {
   id            String  @id @default(cuid())
   businessId    String
+  saleId        String?
   appointmentId String?
+  /// Whose tip, commission or rent it is. Null on a sale's payments: the
+  /// sale's lines say who did what.
   staffId       String?
+  /// Who recorded it.
   userId        String?
 
   // Transaction Details
@@ -560,12 +733,15 @@ model Transaction {
   updatedAt DateTime @updatedAt
 
   // Relations
-  business    Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
-  staff       Staff?       @relation(fields: [staffId], references: [id], onDelete: SetNull)
-  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  business      Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  sale          Sale?        @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  staff         Staff?       @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  user          User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  refundedTaxes SaleTax[]
 
   @@index([businessId, createdAt])
+  @@index([saleId])
   @@index([staffId, createdAt])
   @@index([businessId, staffEmploymentType])
   @@map("transactions")
@@ -679,14 +855,18 @@ model Product {
   updatedAt DateTime @updatedAt
 
   // Relations
-  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  sales    ProductSale[]
+  business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  sales      ProductSale[]
+  saleLines  SaleLine[]
+  taxChoices TaxChoice[]
 
   @@unique([businessId, sku])
   @@index([businessId, category])
   @@map("products")
 }
 
+/// Not used: what a salon sells is a `SaleLine` (#267). Goes with the other
+/// unused models in #82.
 model ProductSale {
   id            String  @id @default(cuid())
   businessId    String
@@ -1445,6 +1625,11 @@ enum InvitationStatus {
 enum SaleType {
   RETAIL
   WITH_SERVICE
+}
+
+enum SaleLineKind {
+  SERVICE
+  PRODUCT
 }
 
 enum DiscountType {

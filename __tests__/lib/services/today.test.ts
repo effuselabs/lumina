@@ -1,6 +1,6 @@
-import { calculateBusinessRevenue } from '@/lib/financial/transaction-service';
 import { prisma } from '@/lib/prisma';
 import { calendarDay } from '@/lib/services/calendar-day';
+import { revenueBetween } from '@/lib/services/revenue';
 import { todayView } from '@/lib/services/today';
 import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
 
@@ -16,8 +16,8 @@ jest.mock('@/lib/prisma', () => ({
     staff: { findFirst: jest.fn() },
   },
 }));
-jest.mock('@/lib/financial/transaction-service', () => ({
-  calculateBusinessRevenue: jest.fn(),
+jest.mock('@/lib/services/revenue', () => ({
+  revenueBetween: jest.fn(),
 }));
 jest.mock('@/lib/services/calendar-day', () => ({
   calendarDay: jest.fn(),
@@ -75,7 +75,7 @@ function business(showTakingsToStaff = false) {
 beforeEach(() => {
   jest.clearAllMocks();
   asMock(calendarDay).mockResolvedValue(DAY);
-  asMock(calculateBusinessRevenue).mockResolvedValue({ netRevenue: 412.5 });
+  asMock(revenueBetween).mockResolvedValue(412.5);
   asMock(prisma.staff.findFirst).mockResolvedValue({ id: 'emma' });
 });
 
@@ -102,7 +102,7 @@ describe('todayView', () => {
     expect(view.mode).toBe('salon');
     expect(view.day.visits).toHaveLength(2);
     expect(view.takings).toBe(412.5);
-    expect(calculateBusinessRevenue).toHaveBeenCalledWith(
+    expect(revenueBetween).toHaveBeenCalledWith(
       'business-1',
       new Date('2026-12-09T06:00:00Z'),
       new Date('2026-12-10T06:00:00Z')
@@ -123,7 +123,7 @@ describe('todayView', () => {
     expect(view.mode).toBe('stylist');
     expect(view.day.visits.map(each => each.id)).toEqual(['v2']);
     expect(view.takings).toBeNull();
-    expect(calculateBusinessRevenue).not.toHaveBeenCalled();
+    expect(revenueBetween).not.toHaveBeenCalled();
   });
 
   it('gives a stylist the takings once the owner turns them on', async () => {
@@ -158,7 +158,7 @@ describe('todayView', () => {
       NOW
     );
     expect(view.takings).toBeNull();
-    expect(calculateBusinessRevenue).not.toHaveBeenCalled();
+    expect(revenueBetween).not.toHaveBeenCalled();
     expect(view.day.visits[0].client).toMatchObject({
       name: 'Ana M.',
       lastName: 'M.',

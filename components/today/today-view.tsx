@@ -112,7 +112,7 @@ export function TodayView({
     strip.push({
       label: 'Takings',
       value: money.format(view.takings),
-      note: 'Payments less refunds',
+      note: 'Sales less refunds, before tax',
     });
   }
 

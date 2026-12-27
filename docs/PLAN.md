@@ -54,7 +54,7 @@ limits, and `/api/health` on staging the deployed commit.
 | 4 — Make the booking loop work                 | Done, as tested; the sign-up half in Phase 7 |                                                                                                                                                                                                                                                                                         |
 | 5 — Design system collapse                     | Done; milestone closed 2026-10-27            | [1](https://github.com/effuselabs/lumina/milestone/1)                                                                                                                                                                                                                                   |
 | 6 — UI/UX rebuild                              | Done; what was left moved to Phase 7         | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126                                                                                                                                                                                                                        |
-| **7 — From staging to launch, in five stages** | **In progress: stage 1**                     | [1](https://github.com/effuselabs/lumina/milestone/5), [2](https://github.com/effuselabs/lumina/milestone/6), [3](https://github.com/effuselabs/lumina/milestone/7), [4](https://github.com/effuselabs/lumina/milestone/8), [5](https://github.com/effuselabs/lumina/milestone/2); #167 |
+| **7 — From staging to launch, in five stages** | **In progress: stages 1 and 2**              | [1](https://github.com/effuselabs/lumina/milestone/5), [2](https://github.com/effuselabs/lumina/milestone/6), [3](https://github.com/effuselabs/lumina/milestone/7), [4](https://github.com/effuselabs/lumina/milestone/8), [5](https://github.com/effuselabs/lumina/milestone/2); #167 |
 | 8 — Ratchet and expand                         | Not started; after launch                    | [3](https://github.com/effuselabs/lumina/milestone/3)                                                                                                                                                                                                                                   |
 
 ## Waiting on Jeremy
@@ -70,7 +70,8 @@ limits, and `/api/health` on staging the deployed commit.
 ## Phase 7 — from staging to launch
 
 Agreed by Jeremy on 2026-12-27. Each stage is finished before the next one
-starts, and is a milestone. The launch as a whole is
+starts, and is a milestone; stage 2 began while the last of stage 1 waited on
+Jeremy. The launch as a whole is
 [#167](https://github.com/effuselabs/lumina/issues/167).
 
 | Stage               | Done when                                                                                                                            |
@@ -111,7 +112,6 @@ visit in parts.
 | **A visit in parts**                              | [#277](https://github.com/effuselabs/lumina/issues/277) | M    |
 | Finish a visit, or mark a no-show                 | [#266](https://github.com/effuselabs/lumina/issues/266) | M    |
 | Tax by service and product                        | [#268](https://github.com/effuselabs/lumina/issues/268) | M    |
-| One meaning for a refund                          | [#118](https://github.com/effuselabs/lumina/issues/118) | S    |
 | The day's total, and closing the till             | [#269](https://github.com/effuselabs/lumina/issues/269) | M    |
 | Holidays, days off, sick days, breaks             | [#270](https://github.com/effuselabs/lumina/issues/270) | M    |
 | Change a visit's services, length and price       | [#271](https://github.com/effuselabs/lumina/issues/271) | M    |
@@ -126,6 +126,10 @@ visit in parts.
 | Touch targets and faint lines                     | [#252](https://github.com/effuselabs/lumina/issues/252) | S    |
 | Older screens in Lumina's voice                   | [#250](https://github.com/effuselabs/lumina/issues/250) | S    |
 | **The whole day, proven**                         | [#280](https://github.com/effuselabs/lumina/issues/280) | M    |
+
+A sale is stored with its lines, taxes, payments and tips, is never edited, and
+is what every revenue figure reads. Refunds are positive amounts whose type says
+which way the money went ([#118](https://github.com/effuselabs/lumina/issues/118)).
 
 Cards stay on the salon's own terminal. Lumina records what was paid and does
 not take it. The old card code is gone: it paid every salon into one account, and

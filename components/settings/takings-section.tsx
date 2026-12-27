@@ -42,8 +42,8 @@ export function TakingsSection({
             Show stylists the day’s takings
           </label>
           <p id={`${id}-note`} className="text-ink-soft max-w-prose text-sm">
-            The salon’s payments less refunds for the day, on each stylist’s My
-            day. Only you can change this.
+            The day’s sales less refunds, before tax and tips, on each stylist’s
+            My day. Only you can change this.
           </p>
         </div>
       </div>

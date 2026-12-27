@@ -58,7 +58,7 @@ This directory contains the enhanced seed infrastructure for generating comprehe
 - **Staff**: 8 staff members across different specialties
 - **Services**: 30+ services across 6 categories with packages
 - **Historical Data**: 6 months of appointment history
-- **Financial Data**: Realistic payment method and transaction distributions
+- **Financial Data**: One sale per finished visit, with payment methods, tips and refunds
 
 ### Service Categories
 
@@ -165,7 +165,7 @@ The infrastructure now includes fully implemented factory classes:
 2. ✅ **StaffFactory** - Creates staff with specialties, employment configurations, and schedules
 3. ✅ **ServiceFactory** - Generates comprehensive service menus with packages and pricing tiers
 4. 🔄 **AppointmentFactory** - Create historical appointment data (Next: Task 5)
-5. 🔄 **TransactionFactory** - Generate financial transaction history (Next: Task 6)
+5. ✅ **seedSales** - A sale for every finished visit, as taking payment records it
 
 ### Factory Implementation Status
 

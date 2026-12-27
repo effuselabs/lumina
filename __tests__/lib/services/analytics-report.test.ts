@@ -13,6 +13,7 @@ import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    sale: { findMany: jest.fn() },
     transaction: { findMany: jest.fn() },
     appointment: { findMany: jest.fn() },
     staff: { findMany: jest.fn() },
@@ -28,21 +29,20 @@ const TOMORROW = new Date('2026-12-01T08:00:00Z');
 
 const money = (value: number) => ({ toNumber: () => value });
 
-function payment(at: string, amount: number, staffId: string | null = null) {
+function sale(at: string, amount: number, staffId: string | null = null) {
   return {
-    type: 'PAYMENT',
-    amount: money(amount),
-    createdAt: new Date(at),
-    staffId,
+    subtotal: money(amount),
+    takenAt: new Date(at),
+    lines: [{ staffId, amount: money(amount) }],
   };
 }
 
 function refund(at: string, amount: number, staffId: string | null = null) {
   return {
-    type: 'REFUND',
     amount: money(amount),
     createdAt: new Date(at),
-    staffId,
+    refundedTaxes: [],
+    sale: { lines: [{ staffId, amount: money(amount) }] },
   };
 }
 
@@ -85,6 +85,7 @@ describe('parseAnalyticsRange', () => {
 describe('analyticsReport', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    asMock(prisma.sale.findMany).mockResolvedValue([]);
     asMock(prisma.transaction.findMany).mockResolvedValue([]);
     asMock(prisma.appointment.findMany).mockResolvedValue([]);
     asMock(prisma.staff.findMany).mockResolvedValue([]);
@@ -101,13 +102,12 @@ describe('analyticsReport', () => {
         },
       })
     );
-    expect(prisma.transaction.findMany).toHaveBeenCalledWith(
+    expect(prisma.sale.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           businessId: 'business-1',
-          status: 'COMPLETED',
-          type: { in: ['PAYMENT', 'REFUND'] },
-          createdAt: { gte: new Date('2026-11-17T08:00:00Z'), lt: TOMORROW },
+          voidedAt: null,
+          takenAt: { gte: new Date('2026-11-17T08:00:00Z'), lt: TOMORROW },
         },
       })
     );
@@ -123,10 +123,10 @@ describe('analyticsReport', () => {
   });
 
   describe('revenue', () => {
-    it("puts a late-evening payment on the salon's day, not UTC's", async () => {
-      asMock(prisma.transaction.findMany).mockResolvedValue([
+    it("puts a late-evening sale on the salon's day, not UTC's", async () => {
+      asMock(prisma.sale.findMany).mockResolvedValue([
         // 22:30 on 29 November in Los Angeles; already 30 November in UTC.
-        payment('2026-11-30T06:30:00Z', 120),
+        sale('2026-11-30T06:30:00Z', 120),
       ]);
 
       const report = await analyticsReport('business-1', LA, '7d', NOW);
@@ -139,11 +139,13 @@ describe('analyticsReport', () => {
       ).toBe(0);
     });
 
-    it('is payments less refunds, whichever sign a refund was stored with', async () => {
+    it('is sales less refunds', async () => {
+      asMock(prisma.sale.findMany).mockResolvedValue([
+        sale('2026-11-25T20:00:00Z', 100),
+        sale('2026-11-26T20:00:00Z', 50.5),
+      ]);
       asMock(prisma.transaction.findMany).mockResolvedValue([
-        payment('2026-11-25T20:00:00Z', 100),
-        payment('2026-11-26T20:00:00Z', 50.5),
-        refund('2026-11-26T21:00:00Z', -20),
+        refund('2026-11-26T21:00:00Z', 20),
         refund('2026-11-27T21:00:00Z', 10),
       ]);
 
@@ -153,10 +155,10 @@ describe('analyticsReport', () => {
     });
 
     it('compares with the same number of days just before', async () => {
-      asMock(prisma.transaction.findMany).mockResolvedValue([
-        payment('2026-11-20T20:00:00Z', 300),
-        payment('2026-11-23T07:59:00Z', 40), // 23:59 on 22 November, LA
-        payment('2026-11-28T20:00:00Z', 200),
+      asMock(prisma.sale.findMany).mockResolvedValue([
+        sale('2026-11-20T20:00:00Z', 300),
+        sale('2026-11-23T07:59:00Z', 40), // 23:59 on 22 November, LA
+        sale('2026-11-28T20:00:00Z', 200),
       ]);
 
       const report = await analyticsReport('business-1', LA, '7d', NOW);
@@ -164,7 +166,7 @@ describe('analyticsReport', () => {
       expect(report.revenue).toMatchObject({ total: 200, previous: 340 });
     });
 
-    it('is 0 for a salon with no payments, not an invented figure', async () => {
+    it('is 0 for a salon with no sales, not an invented figure', async () => {
       asMock(prisma.appointment.findMany).mockResolvedValue([
         appointment('2026-11-28T18:00:00Z', 'COMPLETED'),
       ]);
@@ -236,10 +238,10 @@ describe('analyticsReport', () => {
   });
 
   it('groups twelve weeks into weeks ending today', async () => {
-    asMock(prisma.transaction.findMany).mockResolvedValue([
-      payment('2026-11-30T15:00:00Z', 10), // this morning
-      payment('2026-11-23T20:00:00Z', 20), // 23 November: the week before
-      payment('2026-11-24T20:00:00Z', 30), // 24 November: this week
+    asMock(prisma.sale.findMany).mockResolvedValue([
+      sale('2026-11-30T15:00:00Z', 10), // this morning
+      sale('2026-11-23T20:00:00Z', 20), // 23 November: the week before
+      sale('2026-11-24T20:00:00Z', 30), // 24 November: this week
     ]);
 
     const report = await analyticsReport('business-1', LA, '12w', NOW);
@@ -274,18 +276,20 @@ describe('analyticsReport', () => {
     ]);
   });
 
-  it('credits each stylist with their own payments and completed appointments', async () => {
+  it('credits each stylist with their own sales and completed appointments', async () => {
     asMock(prisma.staff.findMany).mockResolvedValue([
       staffMember('staff-1', 'Sam'),
       staffMember('staff-2', 'Ari'),
       staffMember('staff-3', 'Idle'),
     ]);
     asMock(prisma.transaction.findMany).mockResolvedValue([
-      payment('2026-11-25T20:00:00Z', 80, 'staff-1'),
-      payment('2026-11-26T20:00:00Z', 200, 'staff-2'),
       refund('2026-11-26T21:00:00Z', 30, 'staff-2'),
-      payment('2026-11-26T22:00:00Z', 15), // no stylist on the payment
-      payment('2026-11-20T20:00:00Z', 999, 'staff-1'), // previous range
+    ]);
+    asMock(prisma.sale.findMany).mockResolvedValue([
+      sale('2026-11-25T20:00:00Z', 80, 'staff-1'),
+      sale('2026-11-26T20:00:00Z', 200, 'staff-2'),
+      sale('2026-11-26T22:00:00Z', 15), // no stylist on the sale
+      sale('2026-11-20T20:00:00Z', 999, 'staff-1'), // previous range
     ]);
     asMock(prisma.appointment.findMany).mockResolvedValue([
       appointment('2026-11-25T18:00:00Z', 'COMPLETED', 'staff-1'),

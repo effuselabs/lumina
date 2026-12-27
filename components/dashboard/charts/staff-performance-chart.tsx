@@ -43,7 +43,7 @@ export function StaffPerformanceChart({
           Staff
         </CardTitle>
         <CardDescription>
-          Payments less refunds attributed to each stylist, and their completed
+          Each stylist’s sales less refunds, before tax, and their completed
           appointments
         </CardDescription>
       </CardHeader>

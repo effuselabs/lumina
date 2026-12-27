@@ -7,6 +7,7 @@
  */
 
 import { PrismaClient } from '@prisma/client';
+import { toCents } from '../../lib/sales/totals';
 import {
   getEnvironmentConfig,
   loadSeedConfig,
@@ -436,6 +437,14 @@ export class DataResetManager {
             `  Deleted ${appointmentServicesDeleted.count} appointment services`
           );
 
+        // Delete sales, which takes their lines, taxes and payments
+        const salesDeleted = await tx.sale.deleteMany({
+          where: { businessId },
+        });
+        deletedCounts['sales'] = salesDeleted.count;
+        if (options.verbose)
+          console.log(`  Deleted ${salesDeleted.count} sales`);
+
         // Delete transactions
         const transactionsDeleted = await tx.transaction.deleteMany({
           where: { businessId },
@@ -793,38 +802,30 @@ export class DataResetManager {
       });
     }
 
-    // Validate transaction amounts match appointment totals
-    const appointmentsWithTransactions = await this.prisma.appointment.findMany(
-      {
-        where: {
-          businessId,
-          transactions: {
-            some: {},
-          },
-        },
-        include: {
-          services: true,
-          transactions: true,
-        },
-      }
-    );
+    // A sale that still stands is paid in full: its payments come to its
+    // total, give or take the coin a cash total rounds to.
+    const sales = await this.prisma.sale.findMany({
+      where: { businessId, voidedAt: null },
+      select: {
+        number: true,
+        total: true,
+        cashRounding: true,
+        transactions: { where: { type: 'PAYMENT' }, select: { amount: true } },
+      },
+    });
 
-    for (const appointment of appointmentsWithTransactions) {
-      const serviceTotal = appointment.services.reduce(
-        (sum, service) => sum + service.price.toNumber(),
+    for (const sale of sales) {
+      const due = toCents(sale.total) + toCents(sale.cashRounding);
+      const paid = sale.transactions.reduce(
+        (sum, transaction) => sum + toCents(transaction.amount),
         0
       );
-      const transactionTotal = appointment.transactions.reduce(
-        (sum, transaction) => sum + transaction.amount.toNumber(),
-        0
-      );
-
-      if (Math.abs(serviceTotal - transactionTotal) > 0.01) {
+      if (due !== paid) {
         errors.push({
           type: 'business_logic',
-          entity: 'appointment',
-          field: 'total_amount',
-          message: `Appointment ${appointment.id} service total (${serviceTotal}) doesn't match transaction total (${transactionTotal})`,
+          entity: 'sale',
+          field: 'total',
+          message: `Sale ${sale.number} came to ${due / 100} but ${paid / 100} was paid`,
           severity: 'medium',
         });
       }
