@@ -5,13 +5,16 @@ import {
   earliestStart,
   onlineNoticeHours,
 } from '@/lib/booking/booking-rules';
+import { formatMoney } from '@/lib/booking/booking-format';
 import type { SalonPolicies } from '@/lib/booking/salon-policies';
 import type { TimeSlot } from '@/types/booking';
-import { AvailabilityCacheInvalidation } from './availability-cache-invalidation';
-import { AvailabilityCalculator } from './availability-calculator';
-import { dateKeyIn } from './business-time';
+import { startTimes } from '@/lib/calendar/working-hours';
+import { dateKeyIn, minutesIntoBusinessDay } from './business-time';
 import { ClientService } from './client-service';
+import { timesNear } from './open-times';
 import { claimSlot, hasOverlappingAppointment } from './staff-schedule-lock';
+import { workingDay } from './working-day';
+import { visitName } from './visit-name';
 
 /**
  * The one way an appointment is booked (#159).
@@ -28,10 +31,10 @@ import { claimSlot, hasOverlappingAppointment } from './staff-schedule-lock';
  * | salon's minimum notice           | needed | —    | —             |
  * | inside the stylist's hours       | needed | needed | —           |
  * | not already started              | needed | the current 15 minutes may have | same |
- * | not double-booked (the lock)     | needed | needed | needed      |
+ * | not double-booked (the lock)     | needed | needed, unless `over` | same |
  *
  * Who may use `desk-any-time` is the caller's decision (owners and managers;
- * see `canBookAnyTime`); nothing here trusts a client to say so.
+ * see `canBookAnyTime`), and so is who may book `over`; nothing here trusts a client to say so.
  */
 export type { BookingRules };
 export { canBookAnyTime, earliestStart } from '@/lib/booking/booking-rules';
@@ -44,6 +47,7 @@ export enum BookingErrorType {
   BOOKING_CONFLICT = 'BOOKING_CONFLICT',
   SERVICES_UNAVAILABLE = 'SERVICES_UNAVAILABLE',
   STAFF_UNAVAILABLE = 'STAFF_UNAVAILABLE',
+  PRICE_CHANGED = 'PRICE_CHANGED',
   CLIENT_NOT_FOUND = 'CLIENT_NOT_FOUND',
   SUSPICIOUS_ACTIVITY = 'SUSPICIOUS_ACTIVITY',
   SYSTEM_ERROR = 'SYSTEM_ERROR',
@@ -54,8 +58,9 @@ export class BookingError extends Error {
     readonly type: BookingErrorType,
     message: string,
     readonly userMessage: string,
-    readonly suggestions?: string[],
-    readonly alternativeSlots?: TimeSlot[]
+    readonly alternativeSlots?: TimeSlot[],
+    /** For PRICE_CHANGED: what the visit costs now. */
+    readonly price?: number
   ) {
     super(message);
     this.name = 'BookingError';
@@ -66,9 +71,12 @@ export class BookingError extends Error {
 export interface NewClient {
   firstName: string;
   lastName: string;
-  /** Required online; optional at the desk, where a caller may give none. */
+  /**
+   * Both required online. The desk may have neither (#272): someone who
+   * walked in and gave a name, with no client record to find or make.
+   */
   email?: string;
-  phone: string;
+  phone?: string;
   notes?: string;
   marketingOptIn?: boolean;
 }
@@ -79,7 +87,12 @@ export interface VisitRequest {
   serviceIds: string[];
   staffId: string;
   startTime: Date;
-  client: NewClient | { clientId: string };
+  /** `sameAs`: rebooking, for whoever that visit was for (#273). */
+  client: NewClient | { clientId: string } | { sameAs: string };
+  /** What the person booking was told it costs; checked when given (#222). */
+  price?: number;
+  /** Over someone already booked then (#274): at the desk only. */
+  over?: boolean;
   /** The visit's notes, shown to the client. */
   notes?: string;
   /** For tests: the moment the booking is made. */
@@ -115,7 +128,8 @@ export interface BookedVisit {
   staff: { id: string; displayName: string; title?: string };
   /** As typed for a new client; from the record for an existing one. */
   client: {
-    id: string;
+    /** Null for a walk-in with no way to reach them, so no record. */
+    id: string | null;
     isNew: boolean;
     firstName: string;
     lastName: string;
@@ -127,6 +141,8 @@ export interface BookedVisit {
 }
 
 const MINUTE = 60 * 1000;
+
+const cents = (amount: number) => Math.round(amount * 100);
 
 const isOnline = (rules: BookingRules) => rules === 'online';
 
@@ -155,8 +171,7 @@ async function loadBusiness(businessId: string, rules: BookingRules) {
     throw new BookingError(
       BookingErrorType.BUSINESS_NOT_FOUND,
       'Business not found',
-      'The business you are trying to book with could not be found.',
-      ['Please check the booking link and try again']
+      'This booking link doesn’t lead to a salon. Check it, or ask the salon for a new one.'
     );
   }
   if (
@@ -166,8 +181,7 @@ async function loadBusiness(businessId: string, rules: BookingRules) {
     throw new BookingError(
       BookingErrorType.BUSINESS_INACTIVE,
       'Booking disabled for business',
-      'Online booking is currently unavailable for this business.',
-      ['Please call the business directly to schedule an appointment']
+      'This salon isn’t taking online bookings right now. Call them to book.'
     );
   }
   return business;
@@ -213,9 +227,8 @@ async function priceVisit(
       BookingErrorType.SERVICES_UNAVAILABLE,
       'Some services are not available',
       online
-        ? 'One or more selected services are no longer available for online booking.'
-        : 'One or more of these services is no longer on the menu.',
-      ['Please select different services']
+        ? 'One of those services can’t be booked online any more. Choose your services again.'
+        : 'One of those services isn’t offered any more. Choose the services again.'
     );
   }
 
@@ -224,8 +237,7 @@ async function priceVisit(
     throw new BookingError(
       BookingErrorType.STAFF_UNAVAILABLE,
       'Staff member cannot perform all selected services',
-      'The selected staff member is not available for all chosen services.',
-      ['Please select a different staff member', 'Choose different services']
+      'That stylist doesn’t do all of those services. Choose someone else, or different services.'
     );
   }
 
@@ -249,64 +261,51 @@ async function priceVisit(
 }
 
 /**
- * Whether the stylist works at `start` for `duration` minutes: the same
- * question, answered by the same calculator, as the listing the time was
- * picked from. Without it a request could book any minute of the night.
- * Returns whether a slot exists and whether it is free; a taken slot is left
- * to the caller, which offers alternatives.
+ * Whether `start` is one of the times this stylist's day has for a visit of
+ * `duration` minutes, taken or not. Without it a request could book any
+ * minute of the night.
  */
-async function slotInHours(
+async function inHours(
   businessId: string,
   staffId: string,
-  serviceId: string,
   start: Date,
   duration: number,
   timezone: string
-): Promise<{ inHours: boolean; free: boolean }> {
-  const result = await AvailabilityCalculator.calculateAvailability({
+): Promise<boolean> {
+  const { stylists } = await workingDay(
     businessId,
-    staffId,
-    serviceId,
-    // A day label at UTC midnight, as the availability routes pass it.
-    date: new Date(dateKeyIn(start, timezone)),
-    duration,
-  });
-  const slot = result.slots.find(
-    candidate => candidate.startTime.getTime() === start.getTime()
+    dateKeyIn(start, timezone),
+    [staffId]
   );
-  return { inHours: Boolean(slot), free: Boolean(slot?.isAvailable) };
+  return startTimes(stylists.get(staffId) ?? [], duration).includes(
+    minutesIntoBusinessDay(start, timezone)
+  );
 }
 
-async function slotTakenError(
-  businessId: string,
-  staffId: string,
-  startTime: Date,
-  serviceIds: string[]
-): Promise<BookingError> {
+async function slotTakenError({
+  businessId,
+  staffId,
+  startTime,
+  serviceIds,
+  rules,
+}: VisitRequest): Promise<BookingError> {
   let alternativeSlots: TimeSlot[] = [];
   try {
-    const { AlternativeSlotsService } =
-      await import('./alternative-slots-service');
-    alternativeSlots = (await AlternativeSlotsService.findNearbyAlternatives({
+    alternativeSlots = await timesNear({
       businessId,
       serviceIds,
-      originalStartTime: startTime,
       staffId,
-      maxAlternatives: 6,
-      timeWindowHours: 4,
-    })) as unknown as TimeSlot[];
+      rules: isOnline(rules) ? 'online' : 'desk',
+      startTime,
+    });
   } catch (error) {
-    console.error('Failed to fetch alternative slots:', error);
+    console.error('No other times to offer:', error);
   }
 
   return new BookingError(
     BookingErrorType.BOOKING_CONFLICT,
     'Time slot is no longer available',
-    'The selected time slot has been booked by another client.',
-    [
-      'Please select a different time slot',
-      'Refresh the page to see updated availability',
-    ],
+    'Someone else just booked that time. Choose another one.',
     alternativeSlots
   );
 }
@@ -321,8 +320,7 @@ function checkTiming(
     throw new BookingError(
       BookingErrorType.SLOT_UNAVAILABLE,
       'Cannot book appointments in the past',
-      'The selected time slot is in the past.',
-      ['Please select a future time slot']
+      'That time has passed. Choose a later one.'
     );
   }
   if (
@@ -332,11 +330,7 @@ function checkTiming(
     throw new BookingError(
       BookingErrorType.SLOT_UNAVAILABLE,
       'Insufficient notice for booking',
-      `Appointments must be booked at least ${noticeHours} hour${noticeHours === 1 ? '' : 's'} in advance.`,
-      [
-        'Please choose a later time',
-        'Call the business for sooner appointments',
-      ]
+      `Online bookings need at least ${noticeHours} hour${noticeHours === 1 ? '' : 's'} of notice. Choose a later time, or call the salon.`
     );
   }
 }
@@ -360,7 +354,7 @@ async function resolveClient(
       throw new BookingError(
         BookingErrorType.CLIENT_NOT_FOUND,
         'Client not found in this business',
-        'That client could not be found. Search again or add them as new.'
+        'That client couldn’t be found. Search again or add them as new.'
       );
     }
     return {
@@ -373,14 +367,50 @@ async function resolveClient(
     };
   }
 
+  if ('sameAs' in client) {
+    const visit = await prisma.appointment.findFirst({
+      where: { id: client.sameAs, businessId },
+      select: {
+        clientId: true,
+        clientName: true,
+        clientEmail: true,
+        clientPhone: true,
+        client: {
+          select: { firstName: true, lastName: true, email: true, phone: true },
+        },
+      },
+    });
+    if (!visit) {
+      throw new BookingError(
+        BookingErrorType.CLIENT_NOT_FOUND,
+        'Visit to rebook not found in this business',
+        'That visit couldn’t be found. Search for the client instead.'
+      );
+    }
+    const { firstName, lastName } = visitName(visit);
+    return {
+      id: visit.clientId,
+      isNew: false,
+      firstName,
+      lastName,
+      email: visit.clientEmail ?? visit.client?.email ?? undefined,
+      phone: visit.clientPhone ?? visit.client?.phone ?? undefined,
+    };
+  }
+
   // A booking attaches to an existing client but never edits their record;
   // everything said back to the person booking uses what they typed.
   const typed = {
-    firstName: InputSanitizer.sanitizeString(client.firstName),
-    lastName: InputSanitizer.sanitizeString(client.lastName),
+    firstName: InputSanitizer.sanitizeString(client.firstName).trim(),
+    lastName: InputSanitizer.sanitizeString(client.lastName).trim(),
     email: client.email?.toLowerCase().trim() || undefined,
-    phone: client.phone,
+    phone: client.phone?.trim() || undefined,
   };
+  // Nothing to find them by again: the visit keeps the name, and the client
+  // book is spared a second Ana every time one walks in (#272).
+  if (!typed.email && !typed.phone) {
+    return { id: null, isNew: false, ...typed };
+  }
   const { client: record, created } =
     await ClientService.findOrCreateForBooking({
       businessId,
@@ -408,6 +438,19 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
   const business = await loadBusiness(businessId, rules);
   const visit = await priceVisit(businessId, rules, serviceIds, staffId);
 
+  if (
+    request.price !== undefined &&
+    cents(request.price) !== cents(visit.price)
+  ) {
+    throw new BookingError(
+      BookingErrorType.PRICE_CHANGED,
+      'The price is not what the client was shown',
+      `The price is now ${formatMoney(visit.price, business.currency)}. Book again if that works for you.`,
+      undefined,
+      visit.price
+    );
+  }
+
   // The end is the services' length from the start, never what was sent.
   const endTime = new Date(startTime.getTime() + visit.duration * MINUTE);
 
@@ -418,34 +461,33 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
     onlineNoticeHours(business.publicBookingConfig)
   );
 
-  if (rules !== 'desk-any-time') {
-    const { inHours, free } = await slotInHours(
+  if (
+    rules !== 'desk-any-time' &&
+    !(await inHours(
       businessId,
       staffId,
-      serviceIds[0],
       startTime,
       visit.duration,
       business.timezone
+    ))
+  ) {
+    throw new BookingError(
+      BookingErrorType.SLOT_UNAVAILABLE,
+      'Outside the stylist’s hours',
+      `${visit.staff.displayName} isn’t working then. Choose one of the times shown.`
     );
-    if (!inHours) {
-      throw new BookingError(
-        BookingErrorType.SLOT_UNAVAILABLE,
-        'Outside the stylist’s hours',
-        `${visit.staff.displayName} isn’t working then.`,
-        ['Please choose one of the times shown']
-      );
-    }
-    if (!free) {
-      throw await slotTakenError(businessId, staffId, startTime, serviceIds);
-    }
   }
 
   const parts = [{ staffId, startTime, endTime }];
+  const over = request.over === true && !isOnline(rules);
 
   // The fast path: a slot that is plainly taken fails before a client record
   // is written. It cannot be the guarantee — that is the lock below.
-  if (await hasOverlappingAppointment(prisma, { businessId, parts })) {
-    throw await slotTakenError(businessId, staffId, startTime, serviceIds);
+  if (
+    !over &&
+    (await hasOverlappingAppointment(prisma, { businessId, parts }))
+  ) {
+    throw await slotTakenError(request);
   }
 
   const client = await resolveClient(businessId, request.client);
@@ -458,7 +500,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
   // member's lock, so of several concurrent requests for one slot exactly
   // one is booked and the rest see the slot taken.
   const created = await prisma.$transaction(async tx => {
-    if (!(await claimSlot(tx, { businessId, parts }))) {
+    if (!(await claimSlot(tx, { businessId, parts, over }))) {
       return null;
     }
     const appointment = await tx.appointment.create({
@@ -475,7 +517,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
         // As typed, beside the client record a booking never edits, so
         // staff can see when someone booked under an existing client's
         // email or phone with different details.
-        clientName: `${client.firstName} ${client.lastName}`,
+        clientName: `${client.firstName} ${client.lastName}`.trim(),
         clientEmail: client.email,
         clientPhone: client.phone,
         internalNotes: `Confirmation: ${number}`,
@@ -505,26 +547,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
 
   // Alternatives are searched after the transaction, not holding the lock.
   if (!created) {
-    throw await slotTakenError(businessId, staffId, startTime, serviceIds);
-  }
-
-  try {
-    await AvailabilityCacheInvalidation.handleAppointmentEvent({
-      type: 'appointment_created',
-      businessId,
-      staffId,
-      clientId: client.id,
-      appointmentId: created.id,
-      affectedDate: startTime,
-      metadata: {
-        newStartTime: startTime,
-        newEndTime: endTime,
-        serviceIds,
-      },
-    });
-  } catch (error) {
-    // The booking stands; a stale listing is corrected by the lock.
-    console.error('Cache invalidation failed after booking:', error);
+    throw await slotTakenError(request);
   }
 
   return {

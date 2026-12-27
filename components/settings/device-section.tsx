@@ -34,7 +34,7 @@ export function DeviceSection() {
       <div className="space-y-5">
         <Toggle
           label="Shared device"
-          note="For the front desk: clients by first name and initial, phone numbers masked until tapped, no takings, a privacy screen after 2 minutes and sign-out after 30."
+          note="For the front desk: clients by first name and initial, phone numbers masked until tapped, no sales figures, a privacy screen after 2 minutes and sign-out after 30."
           checked={preferences.shared}
           onChange={on => set(SHARED_DEVICE_COOKIE, on ? '1' : null)}
         />

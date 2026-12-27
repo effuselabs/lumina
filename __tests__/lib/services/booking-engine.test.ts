@@ -3,7 +3,6 @@
  */
 import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
 import { prisma } from '@/lib/prisma';
-import { AvailabilityCalculator } from '@/lib/services/availability-calculator';
 import {
   BookingError,
   BookingErrorType,
@@ -15,6 +14,7 @@ import {
 } from '@/lib/services/booking-engine';
 import { ClientService } from '@/lib/services/client-service';
 import { claimSlot } from '@/lib/services/staff-schedule-lock';
+import { workingDay } from '@/lib/services/working-day';
 
 /**
  * The booking engine is the one write path for `/book` and the desk (#159).
@@ -27,22 +27,15 @@ jest.mock('@/lib/prisma', () => ({
     business: { findUnique: jest.fn() },
     service: { findMany: jest.fn() },
     client: { findFirst: jest.fn() },
-    appointment: { create: jest.fn() },
+    appointment: { create: jest.fn(), findFirst: jest.fn() },
     appointmentPart: { findFirst: jest.fn() },
     appointmentService: { create: jest.fn() },
     $transaction: jest.fn(),
   },
 }));
-jest.mock('@/lib/services/availability-calculator', () => ({
-  AvailabilityCalculator: { calculateAvailability: jest.fn() },
-}));
-jest.mock('@/lib/services/availability-cache-invalidation', () => ({
-  AvailabilityCacheInvalidation: { handleAppointmentEvent: jest.fn() },
-}));
-jest.mock('@/lib/services/alternative-slots-service', () => ({
-  AlternativeSlotsService: {
-    findNearbyAlternatives: jest.fn().mockResolvedValue([]),
-  },
+jest.mock('@/lib/services/working-day', () => ({ workingDay: jest.fn() }));
+jest.mock('@/lib/services/open-times', () => ({
+  timesNear: jest.fn().mockResolvedValue([]),
 }));
 jest.mock('@/lib/services/client-service', () => ({
   ClientService: { findOrCreateForBooking: jest.fn() },
@@ -86,9 +79,12 @@ function request(overrides: Partial<VisitRequest> = {}): VisitRequest {
   };
 }
 
-const slotAt = (start: Date, isAvailable = true) => ({
-  slots: [{ startTime: start, endTime: start, isAvailable }],
-});
+/** Mike works these minutes of the day; START is 10:00 there. */
+const works = (...windows: { start: number; end: number }[]) =>
+  asMock(workingDay).mockResolvedValue({
+    salon: { start: 540, end: 1080 },
+    stylists: new Map([[STYLIST, windows]]),
+  });
 
 async function failure(promise: Promise<unknown>): Promise<BookingError> {
   try {
@@ -110,14 +106,13 @@ beforeEach(() => {
     phone: null,
     address: null,
     timezone: 'America/Winnipeg',
+    currency: 'CAD',
     bookingEnabled: true,
     onlineBooking: false,
     publicBookingConfig: { minimumNoticeHours: 2 },
   });
   asMock(prisma.service.findMany).mockResolvedValue([service(CUT, 45, 60)]);
-  asMock(AvailabilityCalculator.calculateAvailability).mockResolvedValue(
-    slotAt(START)
-  );
+  works({ start: 540, end: 1020 });
   asMock(ClientService.findOrCreateForBooking).mockResolvedValue({
     client: { id: 'clclient' },
     created: true,
@@ -185,33 +180,28 @@ describe('the rules', () => {
 
   it('books a desk visit that starts in the current quarter hour', async () => {
     const now = new Date('2026-12-08T15:00:00Z');
-    asMock(AvailabilityCalculator.calculateAvailability).mockResolvedValue(
-      slotAt(now)
-    );
     await expect(bookVisit(request({ startTime: now }))).resolves.toBeDefined();
   });
 });
 
 describe('hours', () => {
   it('refuses a time outside the stylist’s hours, online and at the desk', async () => {
-    asMock(AvailabilityCalculator.calculateAvailability).mockResolvedValue({
-      slots: [],
-    });
+    works();
 
     const error = await failure(bookVisit(request()));
     expect(error.type).toBe(BookingErrorType.SLOT_UNAVAILABLE);
-    expect(error.userMessage).toBe('Mike isn’t working then.');
+    expect(error.userMessage).toBe(
+      'Mike isn’t working then. Choose one of the times shown.'
+    );
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('lets desk-any-time book outside hours, still under the lock', async () => {
-    asMock(AvailabilityCalculator.calculateAvailability).mockResolvedValue({
-      slots: [],
-    });
+    works();
 
     await bookVisit(request({ rules: 'desk-any-time' }));
 
-    expect(AvailabilityCalculator.calculateAvailability).not.toHaveBeenCalled();
+    expect(workingDay).not.toHaveBeenCalled();
     expect(claimSlot).toHaveBeenCalledWith(prisma, {
       businessId: SALON,
       parts: [
@@ -221,27 +211,51 @@ describe('hours', () => {
           endTime: new Date('2026-12-09T15:45:00Z'),
         },
       ],
+      over: false,
     });
   });
 
-  it('is asked of the calculator for the salon’s day and the visit’s length', async () => {
+  it('books over someone when the desk asks, and never online (#274)', async () => {
+    const asked = { businessId: SALON, over: true };
+
+    await bookVisit(request({ rules: 'desk-any-time', over: true }));
+    expect(claimSlot).toHaveBeenLastCalledWith(
+      prisma,
+      expect.objectContaining(asked)
+    );
+    const salon = await prisma.business.findUnique({ where: { id: SALON } });
+    asMock(prisma.business.findUnique).mockResolvedValue({
+      ...salon,
+      onlineBooking: true,
+    });
+    await bookVisit(request({ rules: 'online', over: true }));
+    expect(claimSlot).toHaveBeenLastCalledWith(
+      prisma,
+      expect.objectContaining({ ...asked, over: false })
+    );
+  });
+
+  it('is asked for the salon’s day and the visit’s whole length', async () => {
+    // 9:00 to 11:15: the cut fits at 10:00, the two together don't.
+    works({ start: 540, end: 675 });
+    await expect(bookVisit(request())).resolves.toBeDefined();
+
     asMock(prisma.service.findMany).mockResolvedValue([
       service(CUT, 45, 60),
       service(COLOUR, 90, 120),
     ]);
-    asMock(AvailabilityCalculator.calculateAvailability).mockResolvedValue(
-      slotAt(START)
+    const error = await failure(
+      bookVisit(request({ serviceIds: [CUT, COLOUR] }))
     );
+    expect(error.type).toBe(BookingErrorType.SLOT_UNAVAILABLE);
+    expect(workingDay).toHaveBeenCalledWith(SALON, '2026-12-09', [STYLIST]);
+  });
 
-    await bookVisit(request({ serviceIds: [CUT, COLOUR] }));
-
-    expect(AvailabilityCalculator.calculateAvailability).toHaveBeenCalledWith({
-      businessId: SALON,
-      staffId: STYLIST,
-      serviceId: CUT,
-      date: new Date('2026-12-09'),
-      duration: 135,
-    });
+  it('refuses a minute that isn’t one of the times offered', async () => {
+    const error = await failure(
+      bookVisit(request({ startTime: new Date('2026-12-09T15:07:00Z') }))
+    );
+    expect(error.type).toBe(BookingErrorType.SLOT_UNAVAILABLE);
   });
 });
 
@@ -266,6 +280,22 @@ describe('the write', () => {
     ]);
   });
 
+  it('books at the price the client was shown, or says what it is now (#222)', async () => {
+    const own = service(CUT, 45, 60);
+    asMock(prisma.service.findMany).mockResolvedValue([
+      { ...own, staff: [{ ...own.staff[0], customPrice: '72.50' }] },
+    ]);
+
+    const error = await failure(bookVisit(request({ price: 60 })));
+    expect(error.type).toBe(BookingErrorType.PRICE_CHANGED);
+    expect(error.price).toBe(72.5);
+    expect(error.userMessage).toContain('$72.50');
+    expect(prisma.appointment.create).not.toHaveBeenCalled();
+
+    const visit = await bookVisit(request({ price: 72.5 }));
+    expect(visit.totalPrice).toBe(72.5);
+  });
+
   it('answers a lost race with the slot taken, and writes nothing', async () => {
     asMock(claimSlot).mockResolvedValue(false);
 
@@ -273,6 +303,55 @@ describe('the write', () => {
 
     expect(error.type).toBe(BookingErrorType.BOOKING_CONFLICT);
     expect(prisma.appointment.create).not.toHaveBeenCalled();
+  });
+
+  it('books a walk-in under their name, with no client record (#272)', async () => {
+    const visit = await bookVisit(
+      request({ client: { firstName: 'Ana ', lastName: '' } })
+    );
+
+    expect(ClientService.findOrCreateForBooking).not.toHaveBeenCalled();
+    expect(visit.client).toMatchObject({ id: null, isNew: false });
+    expect(asMock(prisma.appointment.create).mock.calls[0][0].data).toEqual(
+      expect.objectContaining({ clientId: null, clientName: 'Ana' })
+    );
+  });
+
+  it('rebooks whoever the visit was for, on whoever’s card it was (#273)', async () => {
+    asMock(prisma.appointment.findFirst).mockResolvedValueOnce({
+      clientId: 'clana',
+      clientName: 'Ben Ruiz',
+      clientEmail: null,
+      clientPhone: '204 555 0100',
+      client: {
+        firstName: 'Ana',
+        lastName: 'Ruiz',
+        email: 'ana@example.com',
+        phone: '+12045550100',
+      },
+    });
+
+    await bookVisit(request({ client: { sameAs: 'clvisit' } }));
+
+    expect(asMock(prisma.appointment.findFirst).mock.calls[0][0].where).toEqual(
+      { id: 'clvisit', businessId: SALON }
+    );
+    expect(asMock(prisma.appointment.create).mock.calls[0][0].data).toEqual(
+      expect.objectContaining({
+        clientId: 'clana',
+        clientName: 'Ben Ruiz',
+        clientEmail: 'ana@example.com',
+      })
+    );
+  });
+
+  it('rebooks a visit only from this salon', async () => {
+    asMock(prisma.appointment.findFirst).mockResolvedValueOnce(null);
+    const error = await failure(
+      bookVisit(request({ client: { sameAs: 'clvisit' } }))
+    );
+    expect(error.type).toBe(BookingErrorType.CLIENT_NOT_FOUND);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('books an existing client only from this salon', async () => {

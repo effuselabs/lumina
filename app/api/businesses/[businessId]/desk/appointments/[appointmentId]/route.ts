@@ -3,6 +3,7 @@ import { canBookAnyTime } from '@/lib/booking/booking-rules';
 import {
   VisitError,
   cancelVisit,
+  changeVisit,
   checkIn,
   finishVisit,
   moveVisit,
@@ -17,12 +18,15 @@ const quarterHour = z
   .string()
   .regex(/^([01]\d|2[0-3]):(00|15|30|45)$/, 'Times snap to the quarter hour');
 
+/** Seen that someone is booked then, and wants both (#274). */
+const over = z.boolean().default(false);
+
 const action = z.discriminatedUnion('action', [
   z.object({ action: z.literal('check-in') }),
   z.object({ action: z.literal('undo-check-in') }),
   z.object({ action: z.literal('finish') }),
   z.object({ action: z.literal('no-show') }),
-  z.object({ action: z.literal('reopen') }),
+  z.object({ action: z.literal('reopen'), over }),
   z.object({
     action: z.literal('move'),
     staffId: z.string().cuid(),
@@ -30,6 +34,36 @@ const action = z.discriminatedUnion('action', [
     time: quarterHour,
     /** Asked to move outside the stylist's hours. Owners and managers only. */
     anyTime: z.boolean().default(false),
+    over,
+  }),
+  z.object({
+    action: z.literal('change'),
+    staffId: z.string().cuid(),
+    services: z
+      .array(
+        z.object({
+          id: z.string().cuid(),
+          duration: z
+            .number()
+            .int()
+            .min(5, 'Each service takes at least 5 minutes')
+            .max(600, 'Each service takes at most 10 hours'),
+          price: z
+            .number()
+            .min(0)
+            .max(10_000, 'Check the prices: one is over $10,000')
+            .multipleOf(0.01),
+        })
+      )
+      .min(1, 'Keep at least one service, or cancel the visit')
+      .max(10)
+      .refine(
+        services =>
+          new Set(services.map(each => each.id)).size === services.length,
+        'Each service can be on a visit once'
+      ),
+    anyTime: z.boolean().default(false),
+    over,
   }),
   z.object({
     action: z.literal('cancel'),
@@ -38,6 +72,7 @@ const action = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('reinstate'),
     status: z.enum(['SCHEDULED', 'CONFIRMED']).default('SCHEDULED'),
+    over,
   }),
 ]);
 
@@ -50,8 +85,8 @@ const refuse = (status: number, userMessage: string, type: string) =>
 
 /**
  * PATCH /api/businesses/[businessId]/desk/appointments/[appointmentId] — what
- * staff do to a visit from the calendar (#160): check in, move, cancel, mark
- * done or a no-show (#266), and undo each. One action per request. Anyone on
+ * staff do to a visit from the calendar (#160): check in, move, change what
+ * it is for (#271), cancel, mark done or a no-show (#266), and undo each. One action per request. Anyone on
  * the team may, as with checking in: whoever is at the desk.
  */
 export async function PATCH(request: NextRequest, props: Params) {
@@ -68,6 +103,22 @@ export async function PATCH(request: NextRequest, props: Params) {
     );
   }
   const body = parsed.data;
+
+  if ('anyTime' in body && body.anyTime && !canBookAnyTime(access.role)) {
+    return refuse(
+      403,
+      'Only owners and managers can put a visit outside hours.',
+      'NOT_ALLOWED'
+    );
+  }
+
+  if ('over' in body && body.over && !canBookAnyTime(access.role)) {
+    return refuse(
+      403,
+      'Only owners and managers can book over another visit.',
+      'NOT_ALLOWED'
+    );
+  }
 
   try {
     switch (body.action) {
@@ -91,16 +142,25 @@ export async function PATCH(request: NextRequest, props: Params) {
       }
       case 'reopen':
         return NextResponse.json(
-          await reopenVisit(access.businessId, appointmentId, access.userId)
+          await reopenVisit(
+            access.businessId,
+            appointmentId,
+            access.userId,
+            body.over
+          )
         );
+      case 'change': {
+        await changeVisit({
+          businessId: access.businessId,
+          appointmentId,
+          staffId: body.staffId,
+          services: body.services,
+          anyTime: body.anyTime,
+          over: body.over,
+        });
+        return NextResponse.json({ changed: true });
+      }
       case 'move': {
-        if (body.anyTime && !canBookAnyTime(access.role)) {
-          return refuse(
-            403,
-            'Only owners and managers can move a visit outside hours.',
-            'NOT_ALLOWED'
-          );
-        }
         const { from, to } = await moveVisit({
           businessId: access.businessId,
           appointmentId,
@@ -108,6 +168,7 @@ export async function PATCH(request: NextRequest, props: Params) {
           date: body.date,
           time: body.time,
           anyTime: body.anyTime,
+          over: body.over,
         });
         return NextResponse.json({
           from: { ...from, startTime: from.startTime.toISOString() },
@@ -132,7 +193,8 @@ export async function PATCH(request: NextRequest, props: Params) {
           access.businessId,
           appointmentId,
           access.userId,
-          body.status
+          body.status,
+          body.over
         );
         return NextResponse.json({ status: body.status });
     }

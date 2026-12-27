@@ -47,7 +47,7 @@ export async function fetchDeskCatalogue(
 ): Promise<DeskCatalogue> {
   return read(
     await fetch(base(businessId), { signal }),
-    'The menu could not be loaded. Try again.'
+    'The services couldn’t be loaded. Try again.'
   );
 }
 
@@ -69,7 +69,7 @@ export async function fetchDeskSlots(
   if (query.anyTime && query.staffId) params.set('anyTime', 'true');
   const { slots } = await read<{ slots: DeskSlot[] }>(
     await fetch(`${base(businessId)}/availability?${params}`, { signal }),
-    'Times could not be loaded. Try again.'
+    'Times couldn’t be loaded. Try again.'
   );
   return slots;
 }
@@ -86,6 +86,15 @@ export async function searchDeskClients(
     'Search failed. Try again.'
   );
   return clients;
+}
+
+/** Whoever a visit was for, as this device may see them. */
+export interface RebookedClient {
+  visitId: string;
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+  email: string | null;
 }
 
 export interface NewDeskClient {
@@ -108,7 +117,9 @@ export async function bookAtDesk(
     staffId: string;
     startTime: string;
     anyTime: boolean;
-    client: { clientId: string } | NewDeskClient;
+    /** Over someone already booked then; owners and managers only. */
+    over: boolean;
+    client: { clientId: string } | { sameAs: string } | NewDeskClient;
     notes?: string;
   }
 ): Promise<DeskBooked> {
@@ -132,12 +143,15 @@ export async function fetchCalendarDay(
     await fetch(`${base(businessId)}/day?${new URLSearchParams({ date })}`, {
       signal,
     }),
-    'The calendar could not load. Try again.'
+    'The calendar couldn’t load. Try again.'
   );
 }
 
 /** What staff do to a visit from the calendar: one action per call. */
-export type VisitAction =
+export type VisitAction = {
+  /** Seen that someone is booked then, and wants both (#274). */
+  over?: boolean;
+} & (
   | { action: 'check-in' }
   | { action: 'undo-check-in' }
   | { action: 'finish' }
@@ -150,8 +164,18 @@ export type VisitAction =
       time: string;
       anyTime: boolean;
     }
+  | {
+      action: 'change';
+      staffId: string;
+      services: { id: string; duration: number; price: number }[];
+      anyTime: boolean;
+    }
   | { action: 'cancel' }
-  | { action: 'reinstate'; status: 'SCHEDULED' | 'CONFIRMED' };
+  | {
+      action: 'reinstate';
+      status: 'SCHEDULED' | 'CONFIRMED';
+    }
+);
 
 export async function actOnVisit(
   businessId: string,

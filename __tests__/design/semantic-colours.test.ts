@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import postcss, { type Rule } from 'postcss';
+import postcss, { type AtRule, type Rule } from 'postcss';
 import { theme } from '@/lib/design/tailwind-theme';
 import {
   bookThemed,
@@ -36,6 +36,7 @@ const ROLE = {
   'ink-faint': 'inkFaint',
   line: 'line',
   'line-strong': 'lineStrong',
+  'line-control': 'lineControl',
 } as const;
 
 describe('themed colours', () => {
@@ -102,7 +103,12 @@ describe('themed colours', () => {
       '.dark',
       ':root:has([data-book])',
     ]);
-    expect(rules.every(rule => rule.parent?.type === 'root')).toBe(true);
+    // `.dark` is for screens only: every page prints light (#252).
+    expect(
+      rules.map(({ parent }) =>
+        parent?.type === 'atrule' ? (parent as AtRule).params : parent?.type
+      )
+    ).toEqual(['root', 'not print', 'root']);
   });
 });
 

@@ -30,7 +30,10 @@ export async function GET(
     Object.fromEntries(new URL(request.url).searchParams)
   );
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid query' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Search for a name, phone number or email' },
+      { status: 400 }
+    );
   }
 
   const page = await clientBook(access.businessId, {

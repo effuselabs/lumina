@@ -164,9 +164,9 @@ class PublicBookingCSRFProtection {
           {
             error: {
               type: 'CSRF_TOKEN_INVALID',
-              message: 'Invalid or missing CSRF token',
+              message: 'CSRF token missing or out of date',
               userMessage:
-                'Security validation failed. Please refresh the page and try again.',
+                'This page has been open a while. Refresh it, then try again.',
             },
           },
           {

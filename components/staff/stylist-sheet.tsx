@@ -33,6 +33,13 @@ import type { EditableDay } from '@/lib/staff/week-summary';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { StaffRow } from './staff-view';
+import { TimeAway } from './time-away';
+
+interface AwayFor {
+  businessSlug: string;
+  role: string;
+  today: string;
+}
 
 const HEADING = 'text-ink-strong text-sm font-semibold';
 
@@ -44,12 +51,15 @@ const HEADING = 'text-ink-strong text-sm font-semibold';
 export default function StylistSheet({
   businessId,
   stylist,
+  timeAway,
   onClose,
   onInvited,
   onEditDetails,
 }: {
   businessId: string;
   stylist: StaffRow | null;
+  /** For whoever may enter days off for the team (#270). */
+  timeAway: AwayFor | null;
   onClose: () => void;
   onInvited: (sent: InvitationSent) => void;
   onEditDetails: (stylist: StaffRow) => void;
@@ -72,6 +82,7 @@ export default function StylistSheet({
             key={stylist.id}
             businessId={businessId}
             stylist={stylist}
+            timeAway={timeAway}
             onInvited={onInvited}
             onEditDetails={onEditDetails}
             onRemoved={onClose}
@@ -85,12 +96,14 @@ export default function StylistSheet({
 function SheetBody({
   businessId,
   stylist,
+  timeAway,
   onInvited,
   onEditDetails,
   onRemoved,
 }: {
   businessId: string;
   stylist: StaffRow;
+  timeAway: AwayFor | null;
   onInvited: (sent: InvitationSent) => void;
   onEditDetails: (stylist: StaffRow) => void;
   onRemoved: () => void;
@@ -120,6 +133,10 @@ function SheetBody({
           staffId={stylist.id}
           initial={stylist.week}
         />
+      )}
+
+      {timeAway && stylist.active && (
+        <TimeAway businessId={businessId} stylist={stylist} {...timeAway} />
       )}
 
       <section aria-labelledby="stylist-services">

@@ -63,7 +63,7 @@ const FIELDS: {
 ];
 
 const field =
-  'border-line-strong bg-surface text-ink-strong focus:border-ink-strong focus:outline-focus mt-1.5 block h-11 w-full rounded-lg border px-3 text-base focus:outline-2 focus:outline-offset-1 aria-invalid:border-ink-error';
+  'border-line-control bg-surface text-ink-strong focus:border-ink-strong focus:outline-focus mt-1.5 block h-11 w-full rounded-lg border px-3 text-base focus:outline-2 focus:outline-offset-1 aria-invalid:border-ink-error';
 
 /**
  * Screen three: who is coming. No account, nothing to install; the salon
@@ -152,7 +152,7 @@ export function DetailsForm({
           )}
 
           <details className="group">
-            <summary className="text-ink-strong decoration-line-strong hover:decoration-ink-strong w-fit cursor-pointer list-none text-sm underline underline-offset-4">
+            <summary className="text-ink-strong decoration-line-strong hover:decoration-ink-strong w-fit cursor-pointer list-none text-sm underline underline-offset-4 pointer-coarse:py-3">
               Add a note for the salon
             </summary>
             <label htmlFor="client-notes" className="sr-only">
@@ -203,15 +203,18 @@ function Checkbox({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-start gap-3 pointer-coarse:gap-0">
       <input
         id={id}
         type="checkbox"
         checked={checked}
         onChange={event => onChange(event.target.checked)}
-        className="accent-ink-strong focus-visible:outline-focus mt-0.5 size-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="accent-ink-strong focus-visible:outline-focus mt-0.5 size-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 pointer-coarse:mt-3"
       />
-      <label htmlFor={id} className="text-ink text-sm leading-6">
+      <label
+        htmlFor={id}
+        className="text-ink text-sm leading-6 pointer-coarse:grow pointer-coarse:py-2.5 pointer-coarse:pl-3"
+      >
         {children}
       </label>
     </div>

@@ -3,11 +3,13 @@ import { prisma } from '@/lib/prisma';
 import { InputSanitizer } from '@/lib/security/input-sanitizer';
 import type { Prisma } from '@prisma/client';
 import { canBookAnyTime } from '@/lib/booking/booking-rules';
-import { businessTimeToInstant } from './business-time';
+import { withinWindows } from '@/lib/calendar/working-hours';
+import { businessTimeToInstant, minutesIntoBusinessDay } from './business-time';
 import { clientSearchWhere } from './client-search';
 import type { BookableService } from './public-booking-catalogue';
-import { RealTimeAvailabilityService } from './real-time-availability-service';
+import { openTimes } from './open-times';
 import { busyTimes } from './visit-parts';
+import { workingDay } from './working-day';
 
 /**
  * What the front desk's booking sheet reads (#159). Everything is scoped by
@@ -66,7 +68,10 @@ export async function deskCatalogue(
         duration: true,
         staff: {
           where: deskStaff,
-          select: { staff: { select: { id: true, displayName: true } } },
+          select: {
+            customPrice: true,
+            staff: { select: { id: true, displayName: true } },
+          },
         },
       },
       orderBy: [{ category: 'asc' }, { name: 'asc' }],
@@ -95,9 +100,10 @@ export async function deskCatalogue(
       category: service.category ? clean(service.category) : 'Services',
       price: Number(service.price),
       duration: service.duration,
-      staff: service.staff.map(({ staff: person }) => ({
+      staff: service.staff.map(({ staff: person, customPrice }) => ({
         id: person.id,
         displayName: clean(person.displayName),
+        price: Number(customPrice ?? service.price),
       })),
     })),
     staff: staff.map(person => ({
@@ -116,6 +122,8 @@ export interface DeskSlot {
   staffName: string;
   /** False only for the extra times "Any time" adds. */
   inHours: boolean;
+  /** Someone is booked then: only "Any time" lists these (#274). */
+  taken: boolean;
 }
 
 /** The span "Any time" lays out, on the salon's clock. */
@@ -127,8 +135,8 @@ const QUARTER_HOUR = 15 * 60 * 1000;
 /**
  * The times to offer on one day. Inside hours, the same listing `/book` uses
  * with the desk's rules. With `anyTime`, for one stylist, every quarter hour
- * from 06:00 to 23:00 that has not started and does not overlap something
- * already booked, each marked with whether it is inside their hours.
+ * from 06:00 to 23:00 that has not started, each marked with whether it is
+ * inside their hours and whether someone is already booked then.
  */
 export async function deskSlots(request: {
   businessId: string;
@@ -138,20 +146,21 @@ export async function deskSlots(request: {
   anyTime?: boolean;
   now?: Date;
 }): Promise<DeskSlot[]> {
-  const listing = await RealTimeAvailabilityService.getAvailableSlots({
+  const times = await openTimes({
     businessId: request.businessId,
     serviceIds: request.serviceIds,
-    date: new Date(request.date),
+    date: request.date,
     staffId: request.staffId,
     rules: 'desk',
-    includeNextAvailableDate: false,
+    now: request.now,
   });
-  const inHours: DeskSlot[] = listing.slots.map(slot => ({
+  const inHours: DeskSlot[] = times.map(slot => ({
     startTime: slot.startTime.toISOString(),
     endTime: slot.endTime.toISOString(),
     staffId: slot.staffId,
     staffName: slot.staffName,
     inHours: true,
+    taken: false,
   }));
   if (!request.anyTime || !request.staffId) return inHours;
 
@@ -176,16 +185,19 @@ export async function deskSlots(request: {
 
   const from = businessTimeToInstant(request.date, ANY_TIME_FROM, timezone);
   const until = businessTimeToInstant(request.date, ANY_TIME_UNTIL, timezone);
-  const booked = await busyTimes(prisma, {
-    businessId: request.businessId,
-    staffIds: [staffId],
-    from,
-    until,
-  });
+  const [booked, { stylists }] = await Promise.all([
+    busyTimes(prisma, {
+      businessId: request.businessId,
+      staffIds: [staffId],
+      from,
+      until,
+    }),
+    workingDay(request.businessId, request.date, [staffId]),
+  ]);
 
   const now = (request.now ?? new Date()).getTime();
   const earliest = Math.floor(now / QUARTER_HOUR) * QUARTER_HOUR;
-  const listed = new Set(inHours.map(slot => slot.startTime));
+  const windows = stylists.get(staffId) ?? [];
   const slots: DeskSlot[] = [];
   for (
     let start = from.getTime();
@@ -194,19 +206,23 @@ export async function deskSlots(request: {
   ) {
     if (start < earliest) continue;
     const end = start + length;
-    const clash = booked.some(
+    const taken = booked.some(
       appointment =>
         appointment.startTime.getTime() < end &&
         appointment.endTime.getTime() > start
     );
-    if (clash) continue;
     const startTime = new Date(start).toISOString();
     slots.push({
       startTime,
       endTime: new Date(end).toISOString(),
       staffId,
       staffName: InputSanitizer.sanitizeString(stylist.displayName),
-      inHours: listed.has(startTime),
+      inHours: withinWindows(
+        windows,
+        minutesIntoBusinessDay(new Date(start), timezone),
+        minutesIntoBusinessDay(new Date(start), timezone) + length / 60_000
+      ),
+      taken,
     });
   }
   return slots;

@@ -196,7 +196,7 @@ class PublicBookingAuditLogger {
     req: NextRequest,
     eventData: {
       appointmentId: string;
-      clientId: string;
+      clientId?: string;
       serviceIds: string[];
       staffId: string;
       totalAmount?: number;

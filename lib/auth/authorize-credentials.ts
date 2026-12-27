@@ -2,8 +2,8 @@ import { CredentialsSignin } from 'next-auth';
 import { z } from 'zod';
 
 const credentialsSchema = z.object({
-  email: z.string().email('Invalid email format'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  email: z.string().email('Enter your email, like name@example.com'),
+  password: z.string().min(6, 'Enter your password'),
 });
 
 /**
@@ -92,7 +92,7 @@ export async function authorizeCredentials(
     };
   } catch (error) {
     if (error instanceof TooManyAttempts) throw error;
-    deps.logError('Credentials sign-in could not be checked', error);
+    deps.logError('Credentials sign-in couldn’t be checked', error);
     throw new ServiceUnavailable();
   }
 }

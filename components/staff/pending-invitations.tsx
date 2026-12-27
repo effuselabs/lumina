@@ -7,6 +7,7 @@ import type { RosterInvitation } from '@/lib/services/staff-roster';
 import {
   InvitationRequestError,
   cancelInvitation,
+  restoreInvitation,
   sendInvitationAgain,
 } from '@/lib/staff/invitations-client';
 import { useRouter } from 'next/navigation';
@@ -32,7 +33,7 @@ export function PendingInvitations({
 }) {
   const router = useRouter();
   const [sending, setSending] = useState<string | null>(null);
-  /** Gone from the list, with a few seconds to take that back. */
+  /** Gone from the list as soon as it is asked for. */
   const [cancelled, setCancelled] = useState<string[]>([]);
   const waiting = invitations.filter(({ id }) => !cancelled.includes(id));
 
@@ -48,21 +49,27 @@ export function PendingInvitations({
     }
   };
 
-  const cancel = ({ id, email }: RosterInvitation) => {
+  const cancel = async ({ id, email }: RosterInvitation) => {
     const putBack = () =>
       setCancelled(ids => ids.filter(cancelledId => cancelledId !== id));
     setCancelled(ids => [...ids, id]);
+    try {
+      await cancelInvitation(businessId, id);
+    } catch (error) {
+      putBack();
+      toast.error(said(error));
+      return;
+    }
     toastUndo({
       message: `Invitation to ${email} cancelled`,
-      onUndo: putBack,
-      onKeep: async () => {
+      onUndo: async () => {
         try {
-          await cancelInvitation(businessId, id);
-          router.refresh();
-        } catch (error) {
+          await restoreInvitation(businessId, id);
           putBack();
+        } catch (error) {
           toast.error(said(error));
         }
+        router.refresh();
       },
     });
   };

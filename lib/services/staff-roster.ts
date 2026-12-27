@@ -28,7 +28,7 @@ interface RosterStylist {
   week: WeeklyHours;
   services: { id: string; name: string }[];
   pay: string;
-  /** What the details form starts from (the legacy edit dialog). */
+  /** What the details form starts from. */
   details: PayTerms & {
     displayName: string;
     title: string | null;

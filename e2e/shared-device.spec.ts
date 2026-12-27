@@ -64,7 +64,7 @@ test('sends no takings or surnames, and masks a phone number until tapped', asyn
   // Today: no takings on the screen, and none in what the server sent.
   await openToday(page, business.slug);
   await expect(
-    page.locator('[data-figures] [data-figure="Takings"]')
+    page.locator('[data-figures] [data-figure="Sales"]')
   ).toHaveCount(0);
   const html = await (
     await page.request.get(`/dashboard/${business.slug}`)

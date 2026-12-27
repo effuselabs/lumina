@@ -18,7 +18,7 @@ export class InvitationRequestError extends Error {
 
 async function call<T>(
   url: string,
-  method: 'POST' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   body?: unknown
 ): Promise<T> {
   let response: Response;
@@ -61,6 +61,9 @@ export const sendInvitationAgain = (businessId: string, id: string) =>
 export const cancelInvitation = (businessId: string, id: string) =>
   call<{ ok: true }>(`${base(businessId)}/${id}`, 'DELETE');
 
+export const restoreInvitation = (businessId: string, id: string) =>
+  call<{ ok: true }>(`${base(businessId)}/${id}`, 'PATCH');
+
 export const readInvitation = (token: string) =>
   call<InvitationOffer>('/api/staff/invite/verify', 'POST', { token });
 
@@ -75,6 +78,17 @@ export const addStylist = (
   stylist: { displayName: string; title: string; everyService: boolean }
 ) =>
   call<{ id: string }>(`/api/businesses/${businessId}/staff`, 'POST', stylist);
+
+export const saveStylist = (
+  businessId: string,
+  staffId: string,
+  details: unknown
+) =>
+  call<{ ok: true }>(
+    `/api/businesses/${businessId}/staff/${staffId}`,
+    'PUT',
+    details
+  );
 
 export const removeStylist = (businessId: string, staffId: string) =>
   call<{ ok: true }>(

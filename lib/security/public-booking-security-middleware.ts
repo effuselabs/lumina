@@ -171,7 +171,8 @@ class PublicBookingSecurityMiddleware {
             error: {
               type: 'SECURITY_ERROR',
               message: 'Security validation failed',
-              userMessage: 'We encountered a security issue. Please try again.',
+              userMessage:
+                'That didn’t go through. Refresh the page, then try again.',
             },
           },
           {
@@ -226,7 +227,7 @@ class PublicBookingSecurityMiddleware {
   ): Promise<SecurityValidationResult> {
     try {
       // Validate business ID format
-      const businessIdSchema = z.string().cuid('Invalid business ID format');
+      const businessIdSchema = z.string().cuid('Not a business ID');
       const validationResult = businessIdSchema.safeParse(businessId);
 
       if (!validationResult.success) {
@@ -236,8 +237,9 @@ class PublicBookingSecurityMiddleware {
             {
               error: {
                 type: 'INVALID_BUSINESS_ID',
-                message: 'Invalid business ID format',
-                userMessage: 'The booking link appears to be invalid.',
+                message: 'Not a business ID',
+                userMessage:
+                  'This booking link is incomplete. Check it, or ask the salon for a new one.',
               },
             },
             {
@@ -270,7 +272,7 @@ class PublicBookingSecurityMiddleware {
                 type: 'BUSINESS_NOT_FOUND',
                 message: 'Business not found',
                 userMessage:
-                  'The business you are looking for could not be found.',
+                  'This booking link doesn’t lead to a salon. Check it, or ask the salon for a new one.',
               },
             },
             {
@@ -289,7 +291,8 @@ class PublicBookingSecurityMiddleware {
               error: {
                 type: 'BUSINESS_INACTIVE',
                 message: 'Business is inactive',
-                userMessage: 'This business is currently unavailable.',
+                userMessage:
+                  'This salon isn’t taking online bookings right now. Call them to book.',
               },
             },
             {
@@ -309,7 +312,7 @@ class PublicBookingSecurityMiddleware {
                 type: 'BOOKING_DISABLED',
                 message: 'Online booking is disabled',
                 userMessage:
-                  'Online booking is currently unavailable for this business.',
+                  'This salon isn’t taking online bookings right now. Call them to book.',
               },
             },
             {
@@ -330,8 +333,7 @@ class PublicBookingSecurityMiddleware {
             error: {
               type: 'SYSTEM_ERROR',
               message: 'System error during business validation',
-              userMessage:
-                'We are experiencing technical difficulties. Please try again.',
+              userMessage: 'That didn’t work. Try again in a moment.',
             },
           },
           {
@@ -362,7 +364,7 @@ class PublicBookingSecurityMiddleware {
               type: 'RATE_LIMIT_EXCEEDED',
               message: 'Rate limit exceeded',
               userMessage:
-                'Too many requests. Please wait before trying again.',
+                'Too many tries in a row. Wait a few minutes, then try again.',
             },
           },
           {
@@ -440,7 +442,7 @@ class PublicBookingSecurityMiddleware {
                 type: 'SUSPICIOUS_ACTIVITY',
                 message: 'Suspicious activity detected',
                 userMessage:
-                  'Your request appears suspicious. Please contact us directly if you need assistance.',
+                  'This couldn’t be booked online. Call the salon and they’ll book it for you.',
               },
             },
             {
@@ -509,7 +511,8 @@ class PublicBookingSecurityMiddleware {
               error: {
                 type: 'VALIDATION_ERROR',
                 message: 'Input validation failed',
-                userMessage: 'Please check your input and try again.',
+                userMessage:
+                  'Some of your details need another look. Check them, then try again.',
                 violations: criticalViolations,
               },
             },
@@ -535,7 +538,8 @@ class PublicBookingSecurityMiddleware {
             error: {
               type: 'SANITIZATION_ERROR',
               message: 'Input sanitization failed',
-              userMessage: 'Invalid request format. Please try again.',
+              userMessage:
+                'That didn’t go through. Refresh the page, then try again.',
             },
           },
           {

@@ -13,6 +13,9 @@ export async function POST() {
     await endSession();
     return NextResponse.json({ success: true });
   } catch {
-    return NextResponse.json({ error: 'Failed to sign out' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'You weren’t signed out. Try again.' },
+      { status: 500 }
+    );
   }
 }

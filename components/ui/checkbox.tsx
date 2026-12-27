@@ -15,7 +15,7 @@ const Checkbox = React.forwardRef<
     className={cn(
       'peer focus-visible:outline-focus h-4 w-4 shrink-0 rounded-sm border-2 transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
       // Theme-aware border and checked state colors
-      'border-ink-faint data-[state=checked]:border-ink-strong data-[state=checked]:bg-ink-strong data-[state=checked]:text-canvas',
+      'border-line-control data-[state=checked]:border-ink-strong data-[state=checked]:bg-ink-strong data-[state=checked]:text-canvas',
       // Enhanced hover states
       'hover:border-ink-muted',
       className

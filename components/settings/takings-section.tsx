@@ -39,7 +39,7 @@ export function TakingsSection({
         />
         <div>
           <label htmlFor={id} className="text-ink-strong text-sm font-medium">
-            Show stylists the day’s takings
+            Show stylists the day’s sales
           </label>
           <p id={`${id}-note`} className="text-ink-soft max-w-prose text-sm">
             The day’s sales less refunds, before tax and tips, on each stylist’s

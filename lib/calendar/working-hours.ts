@@ -1,13 +1,14 @@
 /**
  * When a stylist works on one day, in minutes past midnight on the salon's
- * clock (#160). Pure, so the calendar's shading and the move check agree with
- * each other and with the availability calculator, whose rules this mirrors:
+ * clock (#160). Pure; `lib/services/working-day.ts` reads what it needs and is
+ * what everything asks:
  *
  * - the salon closed that day, or on a holiday: nobody works;
- * - a stylist on approved time off: they don't work;
  * - a date override wins over the weekly pattern, and can say "not working";
- * - no weekly hours at all: not working (the calculator offers no times);
+ * - no weekly hours at all: not working;
  * - otherwise each weekly period, clipped to the salon's hours.
+ *
+ * Time away comes out of the result: `time-away.ts`.
  */
 
 export interface ClockWindow {
@@ -31,8 +32,6 @@ export interface StylistDay {
     startTime: string | null;
     endTime: string | null;
   } | null;
-  /** On approved time off, or the salon is on holiday. */
-  away?: boolean;
 }
 
 /** `HH:MM` as minutes past midnight. */
@@ -63,11 +62,10 @@ export function salonWindow(
 }
 
 export function workingWindows(
-  salon: SalonDay | null | undefined,
+  open: ClockWindow | null,
   stylist: StylistDay
 ): ClockWindow[] {
-  const open = salonWindow(salon);
-  if (!open || stylist.away) return [];
+  if (!open) return [];
 
   const periods = stylist.override
     ? stylist.override.isAvailable &&
@@ -98,4 +96,22 @@ export function withinWindows(
   end: number
 ): boolean {
   return windows.some(window => start >= window.start && end <= window.end);
+}
+
+/**
+ * The starts to offer for a visit of `length` minutes: every quarter hour
+ * from when each window opens, while the visit still fits in it.
+ */
+export function startTimes(
+  windows: ClockWindow[],
+  length: number,
+  every = 15
+): number[] {
+  return windows.flatMap(({ start, end }) => {
+    const fits = Math.floor((end - start - length) / every) + 1;
+    return Array.from(
+      { length: Math.max(0, fits) },
+      (_, i) => start + i * every
+    );
+  });
 }

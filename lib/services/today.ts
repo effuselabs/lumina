@@ -55,19 +55,16 @@ export async function todayView(
   const salonDay = await calendarDay(
     businessId,
     salonToday(business.timezone, now),
+    viewer,
     now
   );
 
   const mode = viewer.role === 'STAFF' ? 'stylist' : 'salon';
   let day = salonDay;
   if (mode === 'stylist') {
-    const staff = await prisma.staff.findFirst({
-      where: { businessId, userId: viewer.userId },
-      select: { id: true },
-    });
     // A member with no stylist record has no column: an empty day, not the
     // salon's.
-    day = stylistsDay(salonDay, staff?.id ?? '');
+    day = stylistsDay(salonDay, salonDay.own ?? '');
   }
 
   const minute = minutesIntoBusinessDay(now, business.timezone);

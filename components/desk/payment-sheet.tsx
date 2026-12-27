@@ -51,7 +51,7 @@ export default function PaymentSheet({
         setFailure(
           error instanceof DeskRequestError
             ? error.userMessage
-            : 'This visit could not be loaded. Check the connection and try again.'
+            : 'This visit couldn’t be loaded. Check the connection and try again.'
         );
       });
     return () => controller.abort();

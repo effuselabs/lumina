@@ -7,9 +7,8 @@ import {
   publicBookingSecurityHeaders,
   withPublicBookingRateLimit,
 } from '../../../../../../lib/security/public-booking-rate-limiter';
-import { AlternativeSlotsService } from '../../../../../../lib/services/alternative-slots-service';
-import { businessTimeToInstant } from '../../../../../../lib/services/business-time';
-import { RealTimeAvailabilityService } from '../../../../../../lib/services/real-time-availability-service';
+import { dateKeyIn } from '@/lib/services/business-time';
+import { nextTimes, openTimes } from '@/lib/services/open-times';
 
 // Using dedicated public booking rate limiters
 
@@ -17,13 +16,7 @@ import { RealTimeAvailabilityService } from '../../../../../../lib/services/real
 const availabilityQuerySchema = z.object({
   serviceIds: z.string().transform(val => val.split(',').filter(Boolean)),
   staffId: z.string().cuid().optional(),
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'),
-  duration: z
-    .string()
-    .transform(val => parseInt(val, 10))
-    .pipe(z.number().min(1).max(480)), // Max 8 hours
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date looks like 2026-03-14'),
 });
 
 // Error types
@@ -39,36 +32,17 @@ enum AvailabilityErrorType {
 class AvailabilityError extends Error {
   type: AvailabilityErrorType;
   userMessage: string;
-  suggestions?: string[];
 
   constructor(
     type: AvailabilityErrorType,
     message: string,
-    userMessage: string,
-    suggestions?: string[]
+    userMessage: string
   ) {
     super(message);
     this.type = type;
     this.userMessage = userMessage;
-    this.suggestions = suggestions;
     this.name = 'AvailabilityError';
   }
-}
-
-interface _TimeSlot {
-  startTime: Date;
-  endTime: Date;
-  staffId: string;
-  staffName: string;
-  isAvailable: boolean;
-  totalDuration: number;
-  totalPrice: number;
-  services: {
-    id: string;
-    name: string;
-    duration: number;
-    price: number;
-  }[];
 }
 
 // Business context validation (simplified for availability)
@@ -89,8 +63,7 @@ async function validateBusinessForAvailability(businessId: string) {
       throw new AvailabilityError(
         AvailabilityErrorType.BUSINESS_NOT_FOUND,
         'Business not found',
-        'The business you are looking for could not be found.',
-        ['Please check the booking link and try again']
+        'This booking link doesn’t lead to a salon. Check it, or ask the salon for a new one.'
       );
     }
 
@@ -98,8 +71,7 @@ async function validateBusinessForAvailability(businessId: string) {
       throw new AvailabilityError(
         AvailabilityErrorType.BUSINESS_INACTIVE,
         'Booking disabled for business',
-        'Online booking is currently unavailable for this business.',
-        ['Please call the business directly to check availability']
+        'This salon isn’t taking online bookings right now. Call them to book.'
       );
     }
 
@@ -112,14 +84,10 @@ async function validateBusinessForAvailability(businessId: string) {
     throw new AvailabilityError(
       AvailabilityErrorType.SYSTEM_ERROR,
       'System error during business validation',
-      'We are experiencing technical difficulties. Please try again.',
-      ['Try refreshing the page']
+      'The times couldn’t be loaded. Try again in a moment.'
     );
   }
 }
-
-// Real-time availability is now handled by RealTimeAvailabilityService
-// which integrates with Calendar Infrastructure
 
 // GET /api/public/booking/[businessId]/availability
 export async function GET(
@@ -139,11 +107,9 @@ export async function GET(
         {
           error: {
             type: 'RATE_LIMIT_EXCEEDED',
-            message:
-              'Too many availability requests. Please wait a moment before trying again.',
+            message: 'Too many availability requests',
             userMessage:
-              'Too many requests. Please wait before checking availability again.',
-            suggestions: ['Wait a moment before trying again'],
+              'Too many tries in a row. Wait a minute, then try again.',
           },
         },
         {
@@ -166,62 +132,39 @@ export async function GET(
       serviceIds: searchParams.get('serviceIds') || '',
       staffId: searchParams.get('staffId') || undefined,
       date: searchParams.get('date') || '',
-      duration: searchParams.get('duration') || '0',
     };
 
     const validatedQuery = availabilityQuerySchema.parse(queryParams);
 
-    // Get available slots using Real-time Availability Service
-    const availabilityResult =
-      await RealTimeAvailabilityService.getAvailableSlots({
-        businessId: params.businessId,
-        serviceIds: validatedQuery.serviceIds,
-        date: new Date(validatedQuery.date),
-        staffId: validatedQuery.staffId,
-        duration: validatedQuery.duration,
-      });
-
-    // An empty day comes with other times to offer. This ran in the browser
-    // once, where it imports Prisma and could never work.
-    const alternatives =
-      availabilityResult.slots.length === 0
-        ? (
-            await AlternativeSlotsService.findAlternativeSlots({
-              businessId: params.businessId,
-              serviceIds: validatedQuery.serviceIds,
-              // The salon's midnight on the requested day. `new Date(date)`
-              // is UTC midnight, which west of Greenwich is the evening
-              // before — and the search started a day early.
-              originalStartTime: businessTimeToInstant(
-                validatedQuery.date,
-                '00:00',
-                business.timezone
-              ),
-              staffId: validatedQuery.staffId,
-              maxAlternatives: 6,
-            })
-          ).alternatives
-        : [];
+    const wanted = {
+      businessId: params.businessId,
+      serviceIds: validatedQuery.serviceIds,
+      staffId: validatedQuery.staffId,
+      date: validatedQuery.date,
+    };
+    const times = await openTimes(wanted);
+    // An empty day comes with other times to offer.
+    const alternatives = times.length === 0 ? await nextTimes(wanted) : [];
 
     const response = {
-      availableSlots: availabilityResult.slots,
+      availableSlots: times,
       alternatives,
-      nextAvailableDate: availabilityResult.nextAvailableDate,
+      nextAvailableDate:
+        alternatives[0] &&
+        dateKeyIn(alternatives[0].startTime, business.timezone),
       requestedDate: validatedQuery.date,
       // Slot instants are absolute; rendering them without this shows the
       // viewer's own zone, which is how a 9-to-6 salon offered 4 AM slots.
       timezone: business.timezone,
-      totalSlotsFound: availabilityResult.slots.length,
+      totalSlotsFound: times.length,
     };
 
     return NextResponse.json(PublicAvailabilityResponse.parse(response), {
       headers: {
         ...publicBookingSecurityHeaders,
         ...rateLimitResult.headers,
-        // Shorter cache time for real-time availability with proper invalidation
-        'Cache-Control': 'public, max-age=30, s-maxage=30', // Cache for 30 seconds
-        'X-Availability-Source': 'calendar-infrastructure',
-        'X-Real-Time-Validation': 'enabled',
+        // Long enough to go back a step without asking again.
+        'Cache-Control': 'private, max-age=30',
       },
     });
   } catch (error) {
@@ -243,12 +186,8 @@ export async function GET(
         {
           error: {
             type: AvailabilityErrorType.VALIDATION_ERROR,
-            message: 'Invalid request parameters',
-            userMessage: 'Please check your selection and try again.',
-            suggestions: [
-              'Verify the selected services and date',
-              'Refresh the page and try again',
-            ],
+            message: 'The request didn’t validate',
+            userMessage: 'Choose your services and the day again.',
             details: error.issues,
           },
         },
@@ -263,13 +202,8 @@ export async function GET(
       {
         error: {
           type: AvailabilityErrorType.SYSTEM_ERROR,
-          message: 'Internal server error',
-          userMessage:
-            'We are experiencing technical difficulties. Please try again.',
-          suggestions: [
-            'Try refreshing the page',
-            'Contact the business directly if the problem persists',
-          ],
+          message: 'That didn’t work. Try again in a moment.',
+          userMessage: 'The times couldn’t be loaded. Try again in a moment.',
         },
       },
       {

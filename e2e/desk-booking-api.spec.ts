@@ -27,6 +27,7 @@ interface DeskSlot {
   startTime: string;
   staffId: string;
   inHours: boolean;
+  taken: boolean;
 }
 
 async function signIn(page: Page, email = DEMO_OWNER_EMAIL) {
@@ -166,7 +167,7 @@ test.describe('desk booking API', () => {
       date,
       anyTime: 'true',
     });
-    const early = anyTime.find(slot => !slot.inHours);
+    const early = anyTime.find(slot => !slot.inHours && !slot.taken);
     if (!early) throw new Error('No time outside the stylist’s hours');
     const client = {
       firstName: 'Early',
@@ -207,6 +208,22 @@ test.describe('desk booking API', () => {
       client,
     });
     expect(booked.status(), await booked.text()).toBe(201);
+
+    // And over the visit just made, once they've said both (#274).
+    const second = {
+      serviceIds: [serviceId],
+      staffId,
+      startTime: early.startTime,
+      anyTime: true,
+      client,
+    };
+    const taken = await book(page.request, business.id, second);
+    expect(taken.status()).toBe(409);
+    const both = await book(page.request, business.id, {
+      ...second,
+      over: true,
+    });
+    expect(both.status(), await both.text()).toBe(201);
   });
 
   test('finds an existing client by name and by phone digits', async ({

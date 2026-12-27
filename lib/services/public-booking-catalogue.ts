@@ -1,4 +1,4 @@
-import { InputSanitizer } from '@/lib/security/rate-limiter';
+import { InputSanitizer } from '@/lib/security/input-sanitizer';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@prisma/client';
 
@@ -30,8 +30,8 @@ export interface BookableService {
   price: number;
   /** Minutes. */
   duration: number;
-  /** Who can do it, by the name the salon shows. */
-  staff: { id: string; displayName: string }[];
+  /** Who can do it, by the name the salon shows, and what they charge. */
+  staff: { id: string; displayName: string; price: number }[];
 }
 
 export async function listBookableServices(
@@ -48,7 +48,10 @@ export async function listBookableServices(
       duration: true,
       staff: {
         where: bookableStaff,
-        select: { staff: { select: { id: true, displayName: true } } },
+        select: {
+          customPrice: true,
+          staff: { select: { id: true, displayName: true } },
+        },
       },
     },
     orderBy: [{ category: 'asc' }, { name: 'asc' }],
@@ -65,9 +68,10 @@ export async function listBookableServices(
       : 'Services',
     price: Number(service.price),
     duration: service.duration,
-    staff: service.staff.map(({ staff }) => ({
+    staff: service.staff.map(({ staff, customPrice }) => ({
       id: staff.id,
       displayName: InputSanitizer.sanitizeString(staff.displayName),
+      price: Number(customPrice ?? service.price),
     })),
   }));
 }

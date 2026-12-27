@@ -3,6 +3,7 @@ import {
   Calendar,
   LayoutDashboard,
   type LucideIcon,
+  Receipt,
   Scissors,
   Settings2,
   UserCheck,
@@ -24,13 +25,13 @@ export interface NavigationItem {
 }
 
 /**
- * Analytics shows the salon's revenue, and Settings changes the salon:
- * owners' and managers' both.
+ * Sales and Analytics show the salon's revenue, and Settings changes the
+ * salon: owners' and managers' all.
  */
 const MANAGING_ROLES = ['OWNER', 'MANAGER'];
 
 /** The salon's revenue, which a shared front-desk device never shows (#163). */
-const REVENUE = ['analytics'];
+const REVENUE = ['sales', 'analytics'];
 
 export function navigationFor(
   businessSlug: string,
@@ -49,9 +50,17 @@ export function navigationFor(
     {
       id: 'appointments',
       label: 'Appointments',
-      href: `${base}/appointments`,
+      href: `${base}/appointments/calendar`,
       icon: Calendar,
       tab: true,
+    },
+    {
+      id: 'sales',
+      label: 'Sales',
+      href: `${base}/sales`,
+      icon: Receipt,
+      tab: false,
+      roles: MANAGING_ROLES,
     },
     {
       id: 'clients',
@@ -99,8 +108,7 @@ export function navigationFor(
 
 /**
  * Whether `pathname` is in this entry's section: the overview only at its
- * own address, every other entry at its address and anything beneath it
- * (the calendar is part of Appointments).
+ * own address, every other entry at its address and anything beneath it.
  */
 export function isCurrent(
   item: NavigationItem,

@@ -140,6 +140,8 @@ export const palette = {
     raised: '#191F21', // oklch(0.235 0.010 220)
     line: '#2B3234', // oklch(0.31 0.010 220)
     lineStrong: '#3D4446', // oklch(0.38 0.010 220)
+    /** What outlines a control: 3:1 on every surface (#252). */
+    lineControl: '#646C6E', // oklch(0.53 0.010 220)
     inkStrong: '#F0F4F6', // oklch(0.965 0.005 220)
     ink: '#D2D9DB', // oklch(0.88 0.008 220)
     inkSoft: '#B8BFC2', // oklch(0.80 0.009 220)
@@ -155,6 +157,7 @@ export const palette = {
     raised: '#F2F6F7', // oklch(0.97 0.004 220)
     line: '#DBE1E2', // oklch(0.905 0.006 220)
     lineStrong: '#CCD2D4', // oklch(0.86 0.007 220)
+    lineControl: '#848C8F', // oklch(0.64 0.010 220)
     inkStrong: '#111A1D', // oklch(0.21 0.015 220)
     ink: '#2D373B', // oklch(0.33 0.015 220)
     inkSoft: '#444F53', // oklch(0.42 0.015 220)
@@ -289,6 +292,11 @@ export function themed() {
     'line-strong': {
       light: palette.light.lineStrong,
       dark: palette.dark.lineStrong,
+    },
+    /** The edge of a field, a checkbox or a switch: held to 3:1 (#252). */
+    'line-control': {
+      light: palette.light.lineControl,
+      dark: palette.dark.lineControl,
     },
     'line-soft': { light: palette.light.sunken, dark: palette.dark.raised },
     gold: { light: palette.fill.bottom, dark: palette.fill.bottom },
@@ -454,53 +462,15 @@ export const email = {
  * the shades in use, so it can only shrink.
  */
 export const tailwind3Palette = {
-  blue: {
-    50: '#eff6ff',
-    100: '#dbeafe',
-    200: '#bfdbfe',
-    300: '#93c5fd',
-    500: '#3b82f6',
-    600: '#2563eb',
-    800: '#1e40af',
-  },
   gray: {
-    50: '#f9fafb',
-    100: '#f3f4f6',
     // Also the default border colour: see the compatibility block in globals.css.
     200: '#e5e7eb',
     400: '#9ca3af',
-    500: '#6b7280',
-    700: '#374151',
     900: '#111827',
   },
-  green: {
-    50: '#f0fdf4',
-    100: '#dcfce7',
-    200: '#bbf7d0',
-    300: '#86efac',
-    500: '#22c55e',
-    600: '#16a34a',
-    800: '#166534',
-  },
-  orange: {
-    200: '#fed7aa',
-    400: '#fb923c',
-    500: '#f97316',
-    600: '#ea580c',
-  },
-  purple: {
-    50: '#faf5ff',
-    200: '#e9d5ff',
-    300: '#d8b4fe',
-    600: '#9333ea',
-  },
-  red: {
-    100: '#fee2e2',
-    500: '#ef4444',
-    600: '#dc2626',
-    700: '#b91c1c',
-    800: '#991b1b',
-  },
+  green: { 600: '#16a34a' },
+  purple: { 600: '#9333ea' },
+  red: { 500: '#ef4444' },
 } as const;
 
 export const gradients = {
@@ -922,6 +892,22 @@ export function paletteContrastPairs(): ReadonlyArray<ContrastPair> {
         ];
       })
     ),
+    // A visit on the calendar: its words on every category's tint, at the
+    // share the block takes (`components/calendar/day-grid.tsx`). Finished
+    // ones sit on `surface`, above (#279).
+    ...themes.flatMap(theme =>
+      Object.entries(categoryHues).flatMap(([hue, colour]) =>
+        (['inkStrong', 'inkSoft', 'inkMuted'] as const).map(role => ({
+          name: `${theme}: ${role} on the ${hue} tint`,
+          foreground: palette[theme][role],
+          background: composite(
+            colour[theme],
+            palette[theme].surface,
+            theme === 'dark' ? 0.14 : 0.1
+          ),
+        }))
+      )
+    ),
     // Glass, with no credit for the blur: the dark theme's canvas at its
     // tint over pure white, the light theme's over pure black, the worst a
     // page could scroll beneath it. And the fallback, at its own tint.
@@ -964,12 +950,31 @@ export function paletteContrastPairs(): ReadonlyArray<ContrastPair> {
       foreground: base.white,
       background: status.error,
     },
-    // The focus ring is not text: 3:1 against what it sits on.
+    // Lines that mean something are not text: 3:1 against what they sit on
+    // (WCAG 1.4.11). The gold now-line cannot reach it on a light page, so it
+    // always carries its time beside it (e2e/calendar.spec.ts, #252).
     ...themes.flatMap(theme =>
-      surfaces.map(surface => ({
-        name: `${theme}: focus ring on ${surface}`,
-        foreground: palette.focus[theme],
-        background: palette[theme][surface],
+      surfaces.flatMap(surface => [
+        {
+          name: `${theme}: focus ring on ${surface}`,
+          foreground: palette.focus[theme],
+          background: palette[theme][surface],
+          largeText: true,
+        },
+        {
+          name: `${theme}: a control's edge on ${surface}`,
+          foreground: palette[theme].lineControl,
+          background: palette[theme][surface],
+          largeText: true,
+        },
+      ])
+    ),
+    // A visit's category, as the bar down its side.
+    ...themes.flatMap(theme =>
+      Object.entries(categoryHues).map(([hue, colour]) => ({
+        name: `${theme}: the ${hue} bar on a visit`,
+        foreground: colour[theme],
+        background: palette[theme].surface,
         largeText: true,
       }))
     ),
@@ -1059,7 +1064,15 @@ export function themedVariablesBlock(theme: 'light' | 'dark'): string {
   const body = Object.entries(themed())
     .map(([name, value]) => `  --ui-${name}: ${value[theme].toLowerCase()};`)
     .join('\n');
-  return `${theme === 'light' ? ':root' : '.dark'} {\n${body}\n}`;
+  return theme === 'light' ? `:root {\n${body}\n}` : onScreen(body);
+}
+
+/**
+ * The dark theme is for screens: on paper it is pale grey ink on white, so a
+ * page prints light whichever theme it is in (#252).
+ */
+function onScreen(body: string): string {
+  return `@media not print {\n.dark {\n${body}\n}\n}`;
 }
 
 /**
@@ -1087,12 +1100,13 @@ export function motionVariablesBlock(): string {
     ].join('\n');
   return [
     ':root {',
+    `  --touch-target: ${touchTarget / 16}rem;`,
     ...durations,
     ...springs.map(([name, spring]) => `  --ease-${name}: ${spring.easing};`),
     themed('light'),
     '}',
     '',
-    `.dark {\n${themed('dark')}\n}`,
+    onScreen(themed('dark')),
     '',
     '@supports not (transition-timing-function: linear(0, 1)) {',
     '  :root {',
@@ -1184,6 +1198,39 @@ export function materialGlassBlock(): string {
     '  }',
     '}',
   ].join('\n');
+}
+
+/**
+ * The least a finger is asked to hit, in pixels (#252): WCAG 2.5.5 and both
+ * phone makers' own guides. `--touch-target`, which globals.css gives every
+ * control where the pointer is a finger; e2e/touch.spec.ts measures them.
+ */
+export const touchTarget = 44;
+
+/**
+ * Windows' high-contrast themes drop every fill, so what a fill alone said is
+ * said again in a system colour (#252): the gold now-line and its dots, and
+ * whatever is chosen, pressed or current, which gets an outline. Important,
+ * because globals.css imports this file into the base layer.
+ */
+export function forcedColoursBlock(): string {
+  return [
+    '@media (forced-colors: active) {',
+    '  .bg-gold:empty {',
+    '    background-color: Highlight !important;',
+    '  }',
+    '',
+    "  :is([aria-pressed='true'], [aria-selected='true'], [aria-current='page'], [data-state='on'], :has(> input:checked)):not(:focus-visible, :has(:focus-visible)) {",
+    '    outline: 2px solid Highlight !important;',
+    '    outline-offset: -2px;',
+    '  }',
+    '}',
+  ].join('\n');
+}
+
+/** ThemeProvider sets the scheme on <html> itself; paper is always light. */
+export function printBlock(): string {
+  return '@media print {\n  :root {\n    color-scheme: light !important;\n  }\n}';
 }
 
 /**

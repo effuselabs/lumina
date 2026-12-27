@@ -11,6 +11,7 @@ import {
   offHours,
   offsetFor,
 } from '@/lib/calendar/day-layout';
+import { AWAY_NAMES } from '@/lib/calendar/time-away';
 import { withinWindows } from '@/lib/calendar/working-hours';
 import type {
   CalendarDay,
@@ -19,21 +20,10 @@ import type {
 } from '@/lib/services/calendar-day';
 import { cn } from '@/lib/utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { HUE, NowLine, VISIT_BOX, VisitFace } from './visit-face';
 
-/**
- * The eight category hues as whole class names, so Tailwind finds them: the
- * 3px bar in the hue, on a tint of it (10% light, 14% dark).
- */
-const HUES = [
-  { bar: 'bg-hue-rose', tint: 'bg-hue-rose/10 dark:bg-hue-rose/14' },
-  { bar: 'bg-hue-clay', tint: 'bg-hue-clay/10 dark:bg-hue-clay/14' },
-  { bar: 'bg-hue-sage', tint: 'bg-hue-sage/10 dark:bg-hue-sage/14' },
-  { bar: 'bg-hue-jade', tint: 'bg-hue-jade/10 dark:bg-hue-jade/14' },
-  { bar: 'bg-hue-lagoon', tint: 'bg-hue-lagoon/10 dark:bg-hue-lagoon/14' },
-  { bar: 'bg-hue-sky', tint: 'bg-hue-sky/10 dark:bg-hue-sky/14' },
-  { bar: 'bg-hue-iris', tint: 'bg-hue-iris/10 dark:bg-hue-iris/14' },
-  { bar: 'bg-hue-orchid', tint: 'bg-hue-orchid/10 dark:bg-hue-orchid/14' },
-] as const;
+/** In the order categories take them (`hueIndex`). */
+const HUES = Object.values(HUE);
 
 export function hueFor(day: CalendarDay, visit: CalendarVisit) {
   return HUES[hueIndex(day.categories, visit.services[0]?.category ?? '')];
@@ -49,6 +39,12 @@ export interface Drop {
   /** The stylist there doesn't do every service in the visit. */
   unable: boolean;
 }
+
+type DayAway = CalendarDay['away'][number];
+
+/** What it's called to this viewer; others see only that they're away. */
+const awayName = (away: DayAway | undefined) =>
+  away?.kind ? AWAY_NAMES[away.kind] : 'Away';
 
 /** A part of a visit, drawn in its stylist's column. */
 interface Block extends CalendarPart {
@@ -89,6 +85,7 @@ export function DayGrid({
   arrived,
   onOpen,
   onEmpty,
+  onAway,
   onDrop,
 }: {
   day: CalendarDay;
@@ -98,9 +95,10 @@ export function DayGrid({
   arrived: ReadonlySet<string>;
   onOpen: (visit: CalendarVisit) => void;
   onEmpty: (staffId: string, start: number) => void;
+  onAway: (away: DayAway) => void;
   onDrop: (drop: Drop) => void;
 }) {
-  const { span } = day;
+  const { span, away } = day;
   const height = (span.end - span.start) * PX_PER_MINUTE;
   const scroller = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -274,7 +272,10 @@ export function DayGrid({
     if (touch) timer = window.setTimeout(lift, PRESS_MS);
   };
 
-  const columns = `3.5rem repeat(${Math.max(day.stylists.length, 1)}, minmax(9.5rem, 1fr))`;
+  // Eight fit across a 1440px screen; a phone shows two and the edge of a
+  // third, so it is plain there are more (#275).
+  const count = Math.max(day.stylists.length, 1);
+  const columns = `3.5rem repeat(${count}, minmax(8.5rem, 1fr))`;
 
   return (
     <div
@@ -282,13 +283,19 @@ export function DayGrid({
       className="border-line bg-surface relative max-h-[calc(100dvh-13rem)] min-h-96 overflow-auto overscroll-contain rounded-lg border"
       data-calendar-grid
     >
-      <div className="grid min-w-max" style={{ gridTemplateColumns: columns }}>
+      <div
+        className="grid"
+        style={{
+          gridTemplateColumns: columns,
+          minWidth: `${3.5 + count * 8.5}rem`,
+        }}
+      >
         {/* The stylists, across the top. */}
         <div className="bg-surface border-line sticky top-0 left-0 z-30 border-b" />
         {day.stylists.map(stylist => (
           <div
             key={stylist.id}
-            className="bg-surface border-line text-ink-strong sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-l px-3 text-sm font-semibold"
+            className="bg-surface border-line text-ink-strong sticky top-0 z-20 flex h-12 min-w-0 items-center gap-2 border-b border-l px-2.5 text-sm font-semibold"
           >
             <span
               aria-hidden="true"
@@ -299,7 +306,13 @@ export function DayGrid({
             <span className="truncate">{stylist.displayName}</span>
             {stylist.windows.length === 0 && (
               <span className="text-ink-muted ml-auto text-xs font-normal">
-                Off
+                {away.some(each => each.staffId === stylist.id && each.allDay)
+                  ? awayName(
+                      away.find(
+                        each => each.staffId === stylist.id && each.allDay
+                      )
+                    )
+                  : 'Off'}
               </span>
             )}
           </div>
@@ -360,6 +373,17 @@ export function DayGrid({
                 name={stylist.displayName}
                 onPick={start => onEmpty(stylist.id, start)}
               />
+              {away
+                .filter(each => each.staffId === stylist.id)
+                .map(each => (
+                  <AwayBlock
+                    key={each.id}
+                    away={each}
+                    span={span}
+                    stylist={stylist.displayName}
+                    onClick={() => onAway(each)}
+                  />
+                ))}
               {blocks.map(block => (
                 <VisitBlock
                   key={block.id}
@@ -433,6 +457,77 @@ function EmptySlots({
   );
 }
 
+/**
+ * Time off the board (#270): hatched like a crossed-out line in a paper
+ * book, under any visit still booked in it. A button for whoever may change
+ * it; for anyone else the quarter hours behind it still answer.
+ */
+function AwayBlock({
+  away,
+  span,
+  stylist,
+  onClick,
+}: {
+  away: DayAway;
+  span: CalendarDay['span'];
+  stylist: string;
+  onClick: () => void;
+}) {
+  const start = Math.max(away.start, span.start);
+  const end = Math.min(away.end, span.end);
+  if (end <= start) return null;
+  const height = (end - start) * PX_PER_MINUTE - 2;
+  const look = {
+    className:
+      'border-line-strong text-ink-soft absolute inset-x-0.5 flex items-start overflow-hidden rounded-md border border-dashed text-left text-[0.6875rem] leading-tight',
+    style: {
+      top: offsetFor(start, span) + 1,
+      height,
+      backgroundImage:
+        'repeating-linear-gradient(135deg, var(--ui-line) 0 1px, transparent 1px 7px)',
+    },
+  };
+  const words = (
+    <span
+      className={cn(
+        'bg-surface-sunken dark:bg-canvas max-w-full truncate rounded-br-md px-2',
+        height > 24 && 'py-1'
+      )}
+    >
+      <span className="font-medium">{awayName(away)}</span>
+      {away.note && `: ${away.note}`}
+      <span className="sr-only">
+        , {stylist}
+        {away.allDay
+          ? ', all day'
+          : `, ${clockLabel(away.start)} to ${clockLabel(away.end)}`}
+      </span>
+    </span>
+  );
+  return away.mine ? (
+    <button
+      type="button"
+      data-away={away.id}
+      onClick={onClick}
+      {...look}
+      className={cn(
+        look.className,
+        'hover:border-ink-soft focus-visible:outline-focus focus-visible:outline-2'
+      )}
+    >
+      {words}
+    </button>
+  ) : (
+    <div
+      data-away={away.id}
+      {...look}
+      className={cn(look.className, 'pointer-events-none')}
+    >
+      {words}
+    </div>
+  );
+}
+
 function VisitBlock({
   day,
   block: { visit, start, end },
@@ -454,20 +549,11 @@ function VisitBlock({
   onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => void;
   onClick: () => void;
 }) {
-  const hue = hueFor(day, visit);
   const height = (end - start) * PX_PER_MINUTE - 2;
   const finished = visit.status === 'COMPLETED' || visit.status === 'NO_SHOW';
-  const arrived = Boolean(visit.checkedInAt);
+  // Once it's over, how it went is what matters, not that they came.
+  const arrived = Boolean(visit.checkedInAt) && !finished;
   const inProgress = now !== null && now >= start && now < end && !finished;
-  const services = visit.services.map(service => service.name).join(', ');
-  const time = `${clockLabel(start)}–${clockLabel(end)}`;
-  const state = arrived
-    ? 'arrived'
-    : visit.status === 'NO_SHOW'
-      ? 'no-show'
-      : visit.status === 'COMPLETED'
-        ? 'done'
-        : null;
 
   return (
     <button
@@ -477,10 +563,10 @@ function VisitBlock({
       onPointerDown={onPointerDown}
       onClick={onClick}
       className={cn(
-        'group/visit bg-surface text-ink-strong focus-visible:outline-focus absolute z-[1] flex touch-manipulation flex-col overflow-hidden rounded-md text-left text-xs leading-tight select-none focus-visible:outline-2 focus-visible:outline-offset-1',
+        VISIT_BOX,
+        'focus-visible:outline-focus z-[1] touch-manipulation text-left select-none focus-visible:outline-2 focus-visible:outline-offset-1',
         'transition-[opacity,box-shadow] duration-(--duration-fast)',
         lifted && 'opacity-40',
-        finished && 'opacity-60',
         inProgress && 'shadow-[0_0_0_1px_var(--ui-gold)]'
       )}
       style={{
@@ -490,61 +576,25 @@ function VisitBlock({
         width: `calc(${100 / lane.of}% - 4px)`,
       }}
     >
-      {/* The tint on a solid base, so the rules and shading stay behind. */}
-      <span aria-hidden="true" className={cn('absolute inset-0', hue.tint)} />
-      {/* Checked in: the success tint sweeps across, under the words. */}
-      {arrived && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            'bg-tint-success absolute inset-0 origin-left',
-            sweep && 'animate-sweep motion-reduce:animate-none'
-          )}
-        />
-      )}
-      <span
-        aria-hidden="true"
-        className={cn('absolute inset-y-0 left-0 w-[3px]', hue.bar)}
+      <VisitFace
+        name={visit.client.name}
+        services={visit.services.map(service => service.name).join(', ')}
+        time={`${clockLabel(start)}–${clockLabel(end)}`}
+        stylist={stylist}
+        hue={hueFor(day, visit)}
+        state={
+          visit.status === 'COMPLETED'
+            ? 'done'
+            : visit.status === 'NO_SHOW'
+              ? 'no-show'
+              : arrived
+                ? 'arrived'
+                : 'booked'
+        }
+        height={height}
+        narrow={lane.of > 1}
+        sweep={sweep}
       />
-      <span className="relative flex min-w-0 flex-col gap-0.5 py-1 pr-1.5 pl-2.5">
-        <span className="flex items-center gap-1.5">
-          <span
-            className={cn(
-              'truncate font-semibold',
-              visit.status === 'NO_SHOW' && 'line-through'
-            )}
-          >
-            {visit.client.name}
-          </span>
-          {arrived && (
-            <span className="text-ink-success ml-auto flex shrink-0 items-center gap-1 text-[0.6875rem] font-medium">
-              <span
-                aria-hidden="true"
-                className="bg-ink-success size-1.5 rounded-full"
-              />
-              Arrived
-            </span>
-          )}
-        </span>
-        {/* What a short block has no room to show is still read out, so
-            the button's name is its words in the order they are seen
-            (axe's label-content-name-mismatch: a separate aria-label read
-            "9:00 AM to 10:00 AM" where the block said "9:00 AM–10:00 AM"). */}
-        <span className={height > 30 ? 'text-ink-soft truncate' : 'sr-only'}>
-          <span className="sr-only">, </span>
-          {services}
-        </span>
-        <span
-          className={height > 46 ? 'text-ink-muted tabular-nums' : 'sr-only'}
-        >
-          <span className="sr-only">, </span>
-          {time}
-        </span>
-        <span className="sr-only">
-          , with {stylist}
-          {state && state !== 'arrived' ? `, ${state}` : ''}
-        </span>
-      </span>
     </button>
   );
 }
@@ -582,28 +632,6 @@ function DropGhost({ day, drag }: { day: CalendarDay; drag: Drag }) {
               ? ' · outside hours'
               : ''}
         </span>
-      </span>
-    </div>
-  );
-}
-
-/**
- * The gold now-line (signature moment 1): 2px of gold with its glow, a dot
- * and the time at the gutter. Apart from the primary button, the only gold on
- * the screen, so "now" reads from across the salon.
- */
-function NowLine({ top, label }: { top: number; label: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      data-now-line
-      className="pointer-events-none absolute right-0 left-0 z-[15]"
-      style={{ top }}
-    >
-      <div className="bg-gold absolute right-0 left-14 h-0.5 -translate-y-1/2 shadow-[0_0_12px_color-mix(in_oklch,var(--ui-gold)_55%,transparent)]" />
-      <div className="bg-gold absolute left-[3.25rem] size-2 -translate-y-1/2 rounded-full" />
-      <span className="text-ink-gold bg-surface absolute left-0 w-12 -translate-y-1/2 pr-1 text-right text-[0.6875rem] font-semibold tabular-nums">
-        {label}
       </span>
     </div>
   );

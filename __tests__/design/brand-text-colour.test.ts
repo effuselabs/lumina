@@ -6,7 +6,7 @@ import { join, relative } from 'path';
  *
  * Gold on white is 1.44:1 against the 4.5:1 that body text needs. Measured
  * in the browser before this rule, 115 text elements across 21 pages were
- * gold on a light surface — 113 of them through `.text-lumina-primary` —
+ * gold on a light surface — 113 of them through one class, now gone —
  * and none was on a dark one. Text is deep teal; gold is for fills and
  * accents, and for text in dark mode, where it reaches 9.3:1 on deep teal.
  * Decided by Jeremy on 2026-10-01 (docs/PLAN.md, 3c′).
@@ -42,14 +42,6 @@ describe('no gold text in light mode', () => {
       expect(offenders).toEqual([]);
     }
   );
-
-  it('keeps .text-lumina-primary off gold', () => {
-    const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
-    // The light rule, not `.dark .text-lumina-primary`, which is gold. Under
-    // Tailwind 4 it is written `@utility text-lumina-primary { … }`.
-    const rule = css.match(/@utility text-lumina-primary\s*\{([^}]*)\}/);
-    expect(rule?.[1]).toMatch(/deep-teal/);
-  });
 });
 
 /**

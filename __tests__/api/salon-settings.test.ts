@@ -192,6 +192,29 @@ describe('PATCH settings', () => {
   });
 });
 
+describe('PATCH what clients should know', () => {
+  it('stores a text as written, and nothing where it is emptied (#254)', async () => {
+    signedInAs('MANAGER');
+    const answer = await patch({
+      noShowPolicy: ' Call us and we’ll find another time. ',
+      cancellationPolicy: '  ',
+    });
+    expect(answer.status).toBe(200);
+    expect(asMock(prisma.business.update).mock.calls[0][0]).toEqual({
+      where: { id: SALON },
+      data: {
+        noShowPolicy: 'Call us and we’ll find another time.',
+        cancellationPolicy: null,
+      },
+    });
+  });
+
+  it('refuses more than 2,000 characters', async () => {
+    signedInAs('OWNER');
+    expect((await patch({ noShowPolicy: 'a'.repeat(2001) })).status).toBe(400);
+  });
+});
+
 describe('PUT hours', () => {
   beforeEach(() => signedInAs('OWNER'));
 
@@ -227,7 +250,7 @@ describe('PUT hours', () => {
     expect(response.status).toBe(400);
     const body = await response.json();
     expect(body.error.day).toBe('friday');
-    expect(body.error.userMessage).toMatch(/after opening/);
+    expect(body.error.userMessage).toMatch(/after the opening time/);
     expect(prisma.businessHours.upsert).not.toHaveBeenCalled();
   });
 });

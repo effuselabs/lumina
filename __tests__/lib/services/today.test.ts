@@ -13,7 +13,6 @@ import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     business: { findUniqueOrThrow: jest.fn() },
-    staff: { findFirst: jest.fn() },
   },
 }));
 jest.mock('@/lib/services/revenue', () => ({
@@ -56,6 +55,9 @@ const DAY = {
   today: '2026-12-09',
   timezone: TZ,
   salon: { start: 540, end: 1020 },
+  special: null,
+  own: 'emma',
+  away: [],
   span: { start: 540, end: 1020 },
   now: 670,
   categories: [],
@@ -78,7 +80,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   asMock(calendarDay).mockResolvedValue(DAY);
   asMock(revenueBetween).mockResolvedValue(412.5);
-  asMock(prisma.staff.findFirst).mockResolvedValue({ id: 'emma' });
 });
 
 describe('todayView', () => {
@@ -89,7 +90,12 @@ describe('todayView', () => {
       { userId: 'u1', role: 'OWNER' },
       NOW
     );
-    expect(calendarDay).toHaveBeenCalledWith('business-1', '2026-12-09', NOW);
+    expect(calendarDay).toHaveBeenCalledWith(
+      'business-1',
+      '2026-12-09',
+      { userId: 'u1', role: 'OWNER' },
+      NOW
+    );
     expect(view.now).toBe(11 * 60 + 10);
     expect(view.currency).toBe('CAD');
   });
@@ -118,10 +124,6 @@ describe('todayView', () => {
       { userId: 'u2', role: 'STAFF' },
       NOW
     );
-    expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-      where: { businessId: 'business-1', userId: 'u2' },
-      select: { id: true },
-    });
     expect(view.mode).toBe('stylist');
     expect(view.day.visits.map(each => each.id)).toEqual(['v2']);
     expect(view.takings).toBeNull();
@@ -200,7 +202,7 @@ describe('todayView', () => {
 
   it('gives a member with no stylist record an empty day, not the salon', async () => {
     business();
-    asMock(prisma.staff.findFirst).mockResolvedValue(null);
+    asMock(calendarDay).mockResolvedValue({ ...DAY, own: null });
     const view = await todayView(
       'business-1',
       { userId: 'u3', role: 'STAFF' },

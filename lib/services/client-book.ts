@@ -4,6 +4,7 @@ import { canSeeTakings } from '@/lib/calendar/today';
 import { privateCard } from '@/lib/device/private-view';
 import type { AppointmentStatus, BusinessRole, Prisma } from '@prisma/client';
 import { clientSearchWhere } from './client-search';
+import { nameOnFile, visitName } from './visit-name';
 
 /**
  * The salon's client book (#164): everyone who has booked or been booked,
@@ -142,6 +143,8 @@ export interface ClientCardVisit extends ClientVisit {
    * see takings (`canSeeTakings`).
    */
   price: number | null;
+  /** Who it was booked for, when that isn't this client's name (#273). */
+  bookedFor: string | null;
 }
 
 export interface ClientCard {
@@ -169,6 +172,8 @@ const cardVisit = {
   startTime: true,
   status: true,
   totalPrice: true,
+  clientName: true,
+  client: { select: { firstName: true, lastName: true } },
   staff: { select: { displayName: true } },
   services: {
     orderBy: { serviceOrder: 'asc' },
@@ -180,6 +185,7 @@ const cardVisit = {
 type CardVisitRow = Prisma.AppointmentGetPayload<{ select: typeof cardVisit }>;
 
 const toCardVisit = (row: CardVisitRow): ClientCardVisit => ({
+  bookedFor: nameOnFile(row) && clean(visitName(row).full),
   id: row.id,
   at: row.startTime.toISOString(),
   stylist: clean(row.staff.displayName),

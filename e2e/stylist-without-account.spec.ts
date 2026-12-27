@@ -43,7 +43,10 @@ test('a stylist is added by name, bookable at once, and signs in later as the sa
     await expectNoViolations(page, '[role="dialog"]');
     await sheet.getByLabel('Name').fill(name);
     await sheet.getByRole('button', { name: 'Add stylist' }).click();
-    await expect(page.getByText(`${name} is on the calendar`)).toBeVisible();
+    // The first call of a route is compiled as it is made.
+    await expect(page.getByText(`${name} is on the calendar`)).toBeVisible({
+      timeout: 30_000,
+    });
 
     const added = await prisma.staff.findFirstOrThrow({
       where,

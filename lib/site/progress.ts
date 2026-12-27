@@ -49,7 +49,18 @@ export const works: ProgressItem[] = [
     lane: 'desk',
     title: 'Phone-ins and walk-ins',
     detail:
-      'Booked in one sheet by name and phone number, with the calendar still in view.',
+      'Booked in one sheet, with the calendar still in view. A first name is enough.',
+  },
+  {
+    lane: 'desk',
+    title: 'Finishing a visit and recording payment',
+    detail:
+      'In cash, by card or both, with tax and tips. Cards stay on your terminal.',
+  },
+  {
+    lane: 'desk',
+    title: 'Holidays, days off and breaks',
+    detail: 'Entered once, and gone from online booking.',
   },
   {
     lane: 'desk',
@@ -66,6 +77,11 @@ export const works: ProgressItem[] = [
     lane: 'owner',
     title: 'A page for today',
     detail: 'The whole salon for the owner; their own clients for a stylist.',
+  },
+  {
+    lane: 'owner',
+    title: 'The day’s sales and the till',
+    detail: 'What came in and how, whose tips, and the cash counted at close.',
   },
   {
     lane: 'owner',
@@ -92,18 +108,6 @@ export const beforeLaunch: ProgressItem[] = [
     title: 'Changing or cancelling online',
     detail: 'From a link in the confirmation, without calling the salon.',
     issue: 84,
-  },
-  {
-    lane: 'desk',
-    title: 'Finishing a visit and recording payment',
-    detail: 'With tax, tips and the day’s total. Cards stay on your terminal.',
-    issue: 267,
-  },
-  {
-    lane: 'desk',
-    title: 'Holidays, days off and breaks',
-    detail: 'Entered on the calendar, and gone from online booking.',
-    issue: 270,
   },
   {
     lane: 'desk',

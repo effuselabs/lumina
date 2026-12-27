@@ -52,7 +52,7 @@ describe('the shell navigation', () => {
     expect(current('OWNER', `${overview}/staff`)).toEqual(['staff']);
   });
 
-  it.each(['analytics', 'settings'])(
+  it.each(['sales', 'analytics', 'settings'])(
     'shows %s to owners and managers only',
     id => {
       const ids = (role: string) =>

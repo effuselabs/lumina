@@ -65,7 +65,7 @@ test('the owner sees Today, and checks a client in from Now and next', async ({
     'Arrived',
     'Still to come',
     'Free time',
-    'Takings',
+    'Sales',
   ]) {
     await expect(strip.locator(`[data-figure="${label}"]`)).toBeVisible();
   }
@@ -179,7 +179,7 @@ test('a stylist sees My day, and not the salon’s takings', async ({ page }) =>
   await expect(page.getByText('My day', { exact: true })).toBeVisible();
   const strip = page.locator('[data-figures]');
   await expect(strip.locator('[data-figure="Your visits"]')).toBeVisible();
-  await expect(strip.locator('[data-figure="Takings"]')).toHaveCount(0);
+  await expect(strip.locator('[data-figure="Sales"]')).toHaveCount(0);
 
   // Not sent either: the page as the server sends it carries no figure.
   const html = await (

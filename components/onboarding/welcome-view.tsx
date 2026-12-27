@@ -49,7 +49,7 @@ export function WelcomeView({
         <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_23rem]">
           {bookable === 0 && (
             <Section
-              title="Add your menu"
+              title="Add your services"
               description="Clients can book once there’s something to book. Add the services you offer, with how long each takes and what it costs."
             >
               <Link
@@ -66,7 +66,7 @@ export function WelcomeView({
               href={`/dashboard/${businessSlug}`}
               className={buttonVariants({ variant: 'outline' })}
             >
-              Go to Overview
+              Go to your overview
             </Link>
           </section>
         </div>

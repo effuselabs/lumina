@@ -116,9 +116,7 @@ export function ServiceMenuView({
         {sections.length === 0 ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
             <ScissorsDrawing className="text-ink-strong mb-4" />
-            <p className="text-ink-strong font-medium">
-              Nothing on the menu yet
-            </p>
+            <p className="text-ink-strong font-medium">No services yet</p>
             <p className="text-ink-soft mt-1 max-w-sm text-sm">
               {managing
                 ? 'Add what you offer, with its price and how long it takes. Clients book from this list.'

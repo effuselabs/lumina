@@ -26,7 +26,7 @@ interface AnalyticsDashboardProps {
 }
 
 /**
- * Analytics & Reports. Every figure is computed on the server from the
+ * Analytics. Every figure is computed on the server from the
  * salon's records, in the salon's timezone, and passed in
  * (`lib/services/analytics-report.ts`).
  */
@@ -96,8 +96,8 @@ function AnalyticsContent({
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
-          title="Analytics & Reports"
-          description={`Revenue, appointments, services and staff over ${report.rangeLabel}, on your salon's calendar.`}
+          title="Analytics"
+          description={`Sales, appointments, services and staff over ${report.rangeLabel}, on your salon's calendar.`}
         />
         <RangePicker businessSlug={businessSlug} current={report.range} />
       </div>
@@ -105,7 +105,7 @@ function AnalyticsContent({
       <div className="dashboard-stats-grid">
         <Figure
           icon={TrendingUp}
-          title="Revenue"
+          title="Sales"
           value={money(revenue.total)}
           note={revenueChange(report)}
         />
@@ -122,10 +122,10 @@ function AnalyticsContent({
         <Figure
           icon={Users}
           title="Top earner"
-          value={topEarner?.name ?? 'No revenue yet'}
+          value={topEarner?.name ?? 'No sales yet'}
           note={
             topEarner
-              ? `${money(topEarner.revenue)} revenue`
+              ? `${money(topEarner.revenue)} in sales`
               : 'No payments attributed to staff'
           }
         />
@@ -179,7 +179,7 @@ function RangePicker({
           href={`/dashboard/${businessSlug}/analytics?range=${range}`}
           aria-current={range === current ? 'page' : undefined}
           className={cn(
-            'rounded px-3 py-1.5 text-sm font-medium',
+            'flex items-center rounded px-3 py-1.5 text-sm font-medium pointer-coarse:min-h-11',
             range === current
               ? 'bg-surface-strong text-ink-strong'
               : 'text-ink-soft hover:text-ink-strong'

@@ -1,8 +1,10 @@
 import {
   bookVariablesBlock,
   cssVariablesBlock,
+  forcedColoursBlock,
   materialGlassBlock,
   motionVariablesBlock,
+  printBlock,
   themedVariablesBlock,
   viewTransitionBlock,
 } from './tokens';
@@ -22,6 +24,10 @@ export function tokenStylesheet(): string {
     motionVariablesBlock(),
     '',
     materialGlassBlock(),
+    '',
+    forcedColoursBlock(),
+    '',
+    printBlock(),
     '',
     viewTransitionBlock(),
     '',

@@ -19,7 +19,6 @@ export interface BrandSectionsProps {
   presets: PresetOption[];
   themes: { light: PhoneTheme; dark: PhoneTheme };
   menu: PreviewService[];
-  currency: string;
   salonLine: string;
 }
 
@@ -37,7 +36,6 @@ export function BrandSections({
   presets,
   themes,
   menu,
-  currency,
   salonLine,
 }: BrandSectionsProps) {
   const [preset, setPreset] = useState(settings.preset);
@@ -75,7 +73,6 @@ export function BrandSections({
         logo={logo}
         themes={themes}
         menu={menu}
-        currency={currency}
       />
     </>
   );

@@ -14,21 +14,7 @@ import { join, relative } from 'path';
  * now (#68). A class scoped to dark mode (`dark:bg-gray-800`)
  * is not counted.
  */
-const ALLOWED: Record<string, { classes: string[]; why: string }> = {
-  'components/staff/employment-type-selector.tsx': {
-    classes: [
-      'bg-gray-500',
-      'bg-blue-50/50',
-      'bg-green-50/50',
-      'bg-purple-50/50',
-    ],
-    why: 'a badge with white text, which needs a fixed mid-grey fill; and the three employment types, which are categories, not statuses, and move to the category hues when staff is rebuilt (5g)',
-  },
-  'components/appointments/month-view.tsx': {
-    classes: ['bg-gray-400'],
-    why: 'a status dot with a white ring, the same in both themes',
-  },
-};
+const ALLOWED: Record<string, { classes: string[]; why: string }> = {};
 
 const HARDCODED =
   /(?<![\w:/-])((?:[a-z0-9-]+:)*)(bg-(?:green|emerald|red|yellow|amber|orange|blue|purple)-50(?:\/\d+)?|bg-white|bg-gray-\d+|text-gray-\d+|border-gray-\d+|divide-gray-\d+|(?:from|via|to)-gray-\d+|text-deep-teal|text-brand-deepTeal)(?![\w/-])/g;

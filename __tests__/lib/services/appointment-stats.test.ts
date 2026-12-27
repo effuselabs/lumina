@@ -1,15 +1,6 @@
-import {
-  appointmentStats,
-  statsWindows,
-} from '@/lib/services/appointment-stats';
-import { prisma } from '@/lib/prisma';
-import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
+import { statsWindows } from '@/lib/services/appointment-stats';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-
-jest.mock('@/lib/prisma', () => ({
-  prisma: { appointment: { count: jest.fn(), groupBy: jest.fn() } },
-}));
 
 /**
  * The appointments page showed 8 appointments today, 42 this week and a 3.2%
@@ -44,54 +35,10 @@ describe('statsWindows', () => {
   });
 });
 
-describe('appointmentStats', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  it("counts this business's booked appointments, not cancelled ones", async () => {
-    asMock(prisma.appointment.count)
-      .mockResolvedValueOnce(2)
-      .mockResolvedValueOnce(9);
-    asMock(prisma.appointment.groupBy).mockResolvedValue([
-      { status: 'COMPLETED', _count: { _all: 18 } },
-      { status: 'NO_SHOW', _count: { _all: 2 } },
-    ]);
-
-    const stats = await appointmentStats(
-      'business-1',
-      'America/Los_Angeles',
-      new Date('2026-10-07T03:00:00Z')
-    );
-
-    expect(stats).toEqual({ today: 2, thisWeek: 9, noShowRate: 0.1 });
-    for (const [query] of asMock(prisma.appointment.count).mock.calls) {
-      expect(query.where).toMatchObject({
-        businessId: 'business-1',
-        status: { not: 'CANCELLED' },
-      });
-    }
-    expect(
-      asMock(prisma.appointment.groupBy).mock.calls[0][0].where
-    ).toMatchObject({
-      businessId: 'business-1',
-      status: { in: ['COMPLETED', 'NO_SHOW'] },
-    });
-  });
-
-  it('has no no-show rate until an appointment has finished', async () => {
-    asMock(prisma.appointment.count).mockResolvedValue(0);
-    asMock(prisma.appointment.groupBy).mockResolvedValue([]);
-
-    const stats = await appointmentStats('business-1', 'UTC');
-
-    expect(stats.noShowRate).toBeNull();
-  });
-});
-
 describe('dashboard figures come from data', () => {
   it.each([
     'components/dashboard/dashboard-header.tsx',
     'components/dashboard/navigation.ts',
-    'components/appointments/appointments-page-content.tsx',
   ])('%s hardcodes no counts, trends or invented people', path => {
     const source = readFileSync(join(process.cwd(), path), 'utf8');
 

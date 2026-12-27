@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { type Page } from '@playwright/test';
 import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
+import { expectNoViolations } from './support/axe';
 import { signInAsOwner } from './support/sign-in';
 import {
   nextOpenDate,
@@ -200,7 +201,7 @@ test('checks a client in, moves them from the panel, and cancels with Undo', asy
     .toBe('SCHEDULED');
 });
 
-test('drags a visit to a later time, and the lock refuses a drop onto another', async ({
+test('drags a visit to a later time, and asks before a drop onto another', async ({
   page,
   isMobile,
 }) => {
@@ -245,8 +246,8 @@ test('drags a visit to a later time, and the lock refuses a drop onto another', 
   const held = block(page, `Calendar Held ${stamp}`);
   await expect(dragged).toBeVisible();
 
-  // Onto the other visit: the screen moves it, the lock refuses, and it
-  // goes back with the reason.
+  // Onto the other visit: the lock refuses, the owner is asked, and going
+  // back puts it where it was (#274).
   const from = (await dragged.boundingBox())!;
   const onto = (await held.boundingBox())!;
   await page.mouse.move(from.x + 10, from.y + 4);
@@ -255,7 +256,11 @@ test('drags a visit to a later time, and the lock refuses a drop onto another', 
   await page.mouse.move(from.x + 10, onto.y + 4, { steps: 8 });
   await expect(page.locator('[data-drop-ghost]')).toBeVisible();
   await page.mouse.up();
-  await expect(page.getByText(/already has someone then/)).toBeVisible();
+  const over = page.locator('[data-over-dialog]');
+  await expect(over).toContainText(/already has someone then/);
+  await expectNoViolations(page, '[data-over-dialog]');
+  await over.getByRole('button', { name: 'Go back' }).click();
+  await expect(over).toBeHidden();
   await expect
     .poll(async () => (await dragged.boundingBox())!.y)
     .toBeCloseTo(from.y, 0);
@@ -278,17 +283,167 @@ test('drags a visit to a later time, and the lock refuses a drop onto another', 
       ).startTime.toISOString()
     )
     .toBe(expected);
+
+  // Onto it again, on purpose: both, side by side.
+  const now = (await dragged.boundingBox())!;
+  await page.mouse.move(now.x + 10, now.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(now.x + 12, now.y + 12, { steps: 3 });
+  await page.mouse.move(now.x + 10, onto.y + 4, { steps: 8 });
+  await page.mouse.up();
+  await over.getByRole('button', { name: 'Book both' }).click();
+  await expect(over).toBeHidden();
+  await expect
+    .poll(async () => (await dragged.boundingBox())!.x)
+    .not.toBeCloseTo((await held.boundingBox())!.x, 0);
+  await expect
+    .poll(async () =>
+      (
+        await prisma.appointment.findUniqueOrThrow({
+          where: { id: first },
+          select: { startTime: true },
+        })
+      ).startTime.getTime()
+    )
+    .toBe(heldAt);
+});
+
+test('changes what a visit is for, and undoes it (#271)', async ({ page }) => {
+  const business = await seededBusiness();
+  await signInAsOwner(page);
+  const date = await nextOpenDate(business.id, 18 + projectIndex());
+  const link = await setUp(page, date, business.id);
+  const name = `Change ${Date.now()}`;
+  const id = await book(page, business.id, link, link.slots[0].startTime, name);
+  const stored = () =>
+    prisma.appointment.findUniqueOrThrow({
+      where: { id },
+      select: {
+        totalDuration: true,
+        totalPrice: true,
+        services: { select: { serviceId: true } },
+        parts: { select: { startTime: true, endTime: true } },
+      },
+    });
+  const before = await stored();
+
+  await openCalendar(page, business.slug, date);
+  await openVisit(page, `Calendar ${name}`);
+  await panel(page).getByRole('button', { name: 'Change' }).click();
+  const form = page.getByRole('form', { name: 'Change this visit' });
+  await form.getByLabel(/^Minutes for/).fill('75');
+  await form.getByLabel(/^Price of/).fill('88.50');
+  await form.getByLabel('Add a service').selectOption({ index: 1 });
+  await expect(form.locator('[data-change-service]')).toHaveCount(2);
+  await form
+    .getByLabel(/^Minutes for/)
+    .nth(1)
+    .fill('5');
+  await form
+    .getByLabel(/^Price of/)
+    .nth(1)
+    .fill('1.50');
+  await expect(form.locator('[data-change-sum]')).toContainText('$90.00');
+  await expectNoViolations(page, '[data-visit-panel]');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+
+  await expect(form).toBeHidden();
+  await expect(panel(page)).toContainText('$90');
+  const after = await stored();
+  expect(after.totalDuration).toBe(80);
+  expect(Number(after.totalPrice)).toBe(90);
+  expect(after.services).toHaveLength(2);
+  const [part] = after.parts;
+  expect(part.endTime.getTime() - part.startTime.getTime()).toBe(80 * 60_000);
+
+  await page
+    .locator('[data-sonner-toast]')
+    .filter({ hasText: 'visit changed' })
+    .getByRole('button', { name: 'Undo' })
+    .click();
+  await expect.poll(stored).toEqual(before);
+});
+
+test('shows the stylists picked, and remembers them (#275)', async ({
+  page,
+}) => {
+  const business = await seededBusiness();
+  await signInAsOwner(page);
+  // The old page's address leads here (#278).
+  await page.goto(`/dashboard/${business.slug}/appointments`);
+  await expect(page).toHaveURL(/\/appointments\/calendar$/);
+
+  const columns = page.locator('[data-column]');
+  const everyone = await columns.count();
+  expect(everyone).toBeGreaterThan(2);
+  const picker = page.locator('[data-stylist-picker]');
+  const list = page.getByRole('dialog', { name: 'Whose day to show' });
+  await expect(async () => {
+    if (!(await list.isVisible())) await picker.click();
+    await expect(list).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+  await expectNoViolations(page, '[aria-label="Whose day to show"]');
+
+  await list.getByRole('button', { name: /^Only/ }).nth(1).click();
+  await expect(columns).toHaveCount(1);
+  const only = await picker.innerText();
+  await list.getByRole('checkbox').first().click();
+  await expect(columns).toHaveCount(2);
+
+  // The page arrives that way, and everyone is one press back.
+  await page.reload();
+  await expect(columns).toHaveCount(2);
+  await expect(picker).toContainText(`2 of ${everyone} stylists`);
+  await expect(async () => {
+    if (!(await list.isVisible())) await picker.click();
+    await expect(list).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+  await list.getByRole('button', { name: 'Show everyone' }).click();
+  await expect(columns).toHaveCount(everyone);
+  expect(only).not.toContain('Everyone');
+});
+
+test('fits eight stylists across a 1440px screen (#275)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'A desktop’s width.');
+  const business = await seededBusiness();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInAsOwner(page);
+  await openCalendar(page, business.slug, await nextOpenDate(business.id));
+  const grid = page.locator('[data-calendar-grid]');
+  const frame = (await grid.boundingBox())!;
+  const columns = await grid.locator('[data-column]').all();
+  const eighth =
+    (await columns[Math.min(8, columns.length) - 1].boundingBox())!;
+  expect(eighth.x + eighth.width).toBeLessThanOrEqual(frame.x + frame.width);
 });
 
 test('passes axe in both themes', async ({ page }) => {
   const business = await seededBusiness();
   await signInAsOwner(page);
+  // With one finished and one missed, which used to fade (#279).
+  const date = await nextOpenDate(business.id, 20 + projectIndex());
+  const link = await setUp(page, date, business.id);
+  for (const [index, status] of (['COMPLETED', 'NO_SHOW'] as const).entries()) {
+    const id = await book(
+      page,
+      business.id,
+      link,
+      link.slots.at(index === 0 ? 0 : -1)!.startTime,
+      `Over ${status}`
+    );
+    await prisma.appointment.update({ where: { id }, data: { status } });
+  }
   for (const theme of ['dark', 'light'] as const) {
     await page.evaluate(
       picked => window.localStorage.setItem('lumina-theme', picked),
       theme
     );
-    await openCalendar(page, business.slug, await nextOpenDate(business.id));
+    await openCalendar(page, business.slug, date);
+    await expect(block(page, 'Over COMPLETED')).toContainText('Done');
+    await expect(block(page, 'Over NO_SHOW')).toContainText('No-show');
     const { violations } = await new AxeBuilder({ page })
       .include('[data-calendar-grid]')
       .include('h1')

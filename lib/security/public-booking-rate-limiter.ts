@@ -12,7 +12,6 @@ interface PublicRateLimitConfig {
   windowMs: number; // Time window in milliseconds
   maxRequests: number; // Maximum requests per window
   keyGenerator?: (req: NextRequest) => string;
-  message?: string;
 }
 
 // Rate limit result
@@ -75,7 +74,6 @@ export class PublicBookingRateLimiter {
     this.store = new PublicBookingMemoryStore();
     this.config = {
       keyGenerator: req => this.getClientIdentifier(req),
-      message: 'Too many requests, please try again later.',
       ...config,
     };
 
@@ -137,14 +135,12 @@ export const publicBookingRateLimiters = {
   general: new PublicBookingRateLimiter({
     windowMs: 15 * 60 * 1000, // 15 minutes
     maxRequests: 50, // 50 requests per 15 minutes per IP
-    message: 'Too many booking requests. Please wait before trying again.',
   }),
 
   // Availability checks (more permissive as these are frequent)
   availability: new PublicBookingRateLimiter({
     windowMs: 1 * 60 * 1000, // 1 minute
     maxRequests: 30, // 30 requests per minute per IP
-    message: 'Too many availability requests. Please wait a moment.',
   }),
 
   // Booking creation (most restrictive)
@@ -154,14 +150,12 @@ export const publicBookingRateLimiters = {
     // By address alone. The browser's name is the sender's to choose, so with
     // it in the key a script got a fresh allowance by changing it.
     keyGenerator: req => `booking:${clientAddress(req.headers) ?? 'unknown'}`,
-    message: 'Too many booking attempts. Please wait before trying again.',
   }),
 
   // Strict rate limiter for suspicious activity
   strict: new PublicBookingRateLimiter({
     windowMs: 15 * 60 * 1000, // 15 minutes
     maxRequests: 10, // 10 requests per 15 minutes per IP
-    message: 'Request limit exceeded. Please wait before trying again.',
   }),
 };
 

@@ -2,7 +2,7 @@
 
 import { toast } from 'sonner';
 
-/** How long an undoable change waits before it is kept. */
+/** How long Undo is offered. */
 const UNDO_WINDOW_MS = 6000;
 
 interface UndoToastProps {
@@ -41,33 +41,23 @@ function UndoToast({ message, duration, onUndo }: UndoToastProps) {
 interface UndoOptions {
   /** What just happened, in the past tense: "Appointment cancelled". */
   message: string;
-  /** Put it back. Called at most once, and never after onKeep. */
+  /** Put it back. Called at most once. */
   onUndo: () => void;
-  /**
-   * Make it permanent, once the window passes or the toast is swiped away.
-   * Leave it out when the change was already saved and Undo reverses it.
-   */
-  onKeep?: () => void;
   duration?: number;
 }
 
 /**
- * Show a change as done, with a few seconds to take it back: the optimistic
- * save the visual language asks for in place of "Are you sure?".
+ * Show a change as done, with a few seconds to take it back, in place of
+ * "Are you sure?". Save the change first: Undo reverses it. Nothing may wait
+ * for the message to go away, because it stays for as long as a pointer
+ * rests on it and never goes if the page is closed.
  */
 function toastUndo({
   message,
   onUndo,
-  onKeep,
   duration = UNDO_WINDOW_MS,
 }: UndoOptions): string | number {
-  let settled = false;
-  const settle = (undo: boolean) => {
-    if (settled) return;
-    settled = true;
-    if (undo) onUndo();
-    else onKeep?.();
-  };
+  let undone = false;
 
   return toast.custom(
     id => (
@@ -75,7 +65,9 @@ function toastUndo({
         message={message}
         duration={duration}
         onUndo={() => {
-          settle(true);
+          if (undone) return;
+          undone = true;
+          onUndo();
           toast.dismiss(id);
         }}
       />
@@ -83,8 +75,6 @@ function toastUndo({
     {
       duration,
       unstyled: true,
-      onAutoClose: () => settle(false),
-      onDismiss: () => settle(false),
     }
   );
 }

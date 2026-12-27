@@ -10,7 +10,7 @@ const query = z.object({
     .transform(value => value.split(',').filter(Boolean))
     .pipe(z.array(z.string().cuid()).min(1).max(5)),
   staffId: z.string().cuid().optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date looks like 2026-03-14'),
   anyTime: z
     .enum(['true', 'false'])
     .optional()
@@ -34,7 +34,11 @@ export async function GET(
   const parsed = query.safeParse(params);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'Invalid query' },
+      {
+        error:
+          parsed.error.issues[0]?.message ??
+          'Choose the day and services again',
+      },
       { status: 400 }
     );
   }
@@ -58,7 +62,7 @@ export async function GET(
   } catch (error) {
     console.error('Desk availability failed:', error);
     return NextResponse.json(
-      { error: 'Times could not be loaded. Try again.' },
+      { error: 'Times couldn’t be loaded. Try again.' },
       { status: 500 }
     );
   }

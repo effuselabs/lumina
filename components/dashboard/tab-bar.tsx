@@ -2,16 +2,15 @@
 
 import { clsx } from 'clsx';
 import { Ellipsis, type LucideIcon } from 'lucide-react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { shellFocusInset } from './dashboard-header';
 import { type NavigationItem, isCurrent } from './navigation';
 
 const loadMoreSheet = () => import('./more-sheet');
-const MoreSheet = dynamic(() => loadMoreSheet().then(m => m.MoreSheet), {
-  ssr: false,
-});
+const MoreSheet = lazy(() =>
+  loadMoreSheet().then(m => ({ default: m.MoreSheet }))
+);
 
 interface TabBarProps {
   items: NavigationItem[];
@@ -71,6 +70,7 @@ export function TabBar({ items, overviewHref, pathname }: TabBarProps) {
   return (
     <nav
       aria-label="Main"
+      data-tab-bar
       className="material-glass fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-4">
@@ -106,14 +106,16 @@ export function TabBar({ items, overviewHref, pathname }: TabBarProps) {
             More
           </button>
           {moreWanted && (
-            <MoreSheet
-              open={moreOpen}
-              onOpenChange={setMoreOpen}
-              items={more}
-              overviewHref={overviewHref}
-              pathname={pathname}
-              returnFocusTo={moreButton}
-            />
+            <Suspense fallback={null}>
+              <MoreSheet
+                open={moreOpen}
+                onOpenChange={setMoreOpen}
+                items={more}
+                overviewHref={overviewHref}
+                pathname={pathname}
+                returnFocusTo={moreButton}
+              />
+            </Suspense>
           )}
         </li>
       </ul>

@@ -29,6 +29,7 @@ jest.mock('@/lib/prisma', () => ({
     product: { findMany: jest.fn() },
     saleTax: { createMany: jest.fn() },
     taxRate: { findMany: jest.fn() },
+    tillClose: { findFirst: jest.fn() },
     transaction: { create: jest.fn() },
   },
 }));
@@ -340,6 +341,20 @@ describe('putting a sale right', () => {
         updateMany: { where: {}, data: { status: 'CANCELLED' } },
       },
     });
+  });
+
+  it('refuses to void one from a day closed since', async () => {
+    const voiding = { action: 'void', reason: 'Oops' } as const;
+    asMock(prisma.tillClose.findFirst).mockResolvedValue({
+      closedAt: new Date('2026-12-27T18:00:00Z'),
+    });
+    expect((await refusal(correct(owner, voiding))).status).toBe(403);
+    // Closed before it was taken, the day was opened again by it.
+    asMock(prisma.tillClose.findFirst).mockResolvedValue({
+      closedAt: new Date('2026-12-27T16:00:00Z'),
+    });
+    await correct(owner, voiding);
+    expect(prisma.sale.update).toHaveBeenCalledTimes(1);
   });
 
   it('refuses to void yesterday’s, or one with money already back', async () => {

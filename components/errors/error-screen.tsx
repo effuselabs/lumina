@@ -43,7 +43,7 @@ export function ErrorScreen({ error, reset, home }: ErrorScreenProps) {
           Something went wrong
         </h1>
         <p className="text-ink-soft mb-6">
-          This page could not be loaded. Try again, and if it keeps happening,
+          This page couldn’t be loaded. Try again, and if it keeps happening,
           quote the reference below when you ask for help.
         </p>
         <div className="flex flex-col justify-center gap-3 sm:flex-row">

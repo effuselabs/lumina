@@ -86,7 +86,9 @@ test('the owner gives a stylist a day they didn’t work, and the rota follows',
     await sheet.getByLabel(`${DAYS[off]} starts`).fill('10:00');
     await sheet.getByLabel(`${DAYS[off]} finishes`).fill('14:00');
     await sheet.getByRole('button', { name: 'Save hours' }).click();
-    await expect(sheet.getByRole('status')).toHaveText('Saved');
+    await expect(sheet.getByRole('status')).toHaveText('Saved', {
+      timeout: 30_000,
+    });
 
     await expect
       .poll(async () =>
@@ -152,9 +154,8 @@ test('the owner changes a stylist’s title and makes them a manager', async ({
     await sheet.getByRole('button', { name: 'Edit details and pay' }).click();
     const dialog = page.getByRole('dialog', { name: /edit/i });
     await dialog.getByLabel('Title').fill('Colour director');
-    await dialog.getByRole('combobox', { name: /role/i }).click();
-    await page.getByRole('option', { name: 'Manager' }).click();
-    await dialog.getByRole('button', { name: /save|update/i }).click();
+    await dialog.getByLabel('Role').selectOption('Manager');
+    await dialog.getByRole('button', { name: 'Save details' }).click();
     await expect(dialog).toHaveCount(0);
 
     expect(

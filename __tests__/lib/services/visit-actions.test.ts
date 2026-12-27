@@ -5,15 +5,18 @@ import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
 import { prisma } from '@/lib/prisma';
 import { claimSlot } from '@/lib/services/staff-schedule-lock';
 import {
+  type ChangeRequest,
   type MoveRequest,
   VisitError,
   cancelVisit,
+  changeVisit,
   checkIn,
   finishVisit,
   moveVisit,
   reinstateVisit,
   reopenVisit,
 } from '@/lib/services/visit-actions';
+import { workingDay } from '@/lib/services/working-day';
 
 /**
  * Moving a visit puts it into a slot, so it is held to what booking is: the
@@ -30,18 +33,19 @@ jest.mock('@/lib/prisma', () => ({
     },
     appointmentStatusHistory: { create: jest.fn(), findFirst: jest.fn() },
     appointmentPart: { deleteMany: jest.fn(), createMany: jest.fn() },
-    appointmentService: { updateMany: jest.fn() },
+    appointmentService: {
+      updateMany: jest.fn(),
+      deleteMany: jest.fn(),
+      createMany: jest.fn(),
+    },
+    service: { findMany: jest.fn() },
     business: { findUniqueOrThrow: jest.fn() },
-    businessHours: { findUnique: jest.fn() },
-    businessHoliday: { count: jest.fn() },
     sale: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     $transaction: jest.fn(),
   },
 }));
-jest.mock('@/lib/services/availability-cache-invalidation', () => ({
-  AvailabilityCacheInvalidation: { handleAppointmentEvent: jest.fn() },
-}));
+jest.mock('@/lib/services/working-day', () => ({ workingDay: jest.fn() }));
 jest.mock('@/lib/services/staff-schedule-lock', () => ({
   ...jest.requireActual('@/lib/services/staff-schedule-lock'),
   claimSlot: jest.fn(),
@@ -64,7 +68,8 @@ const visit = {
   endTime: new Date('2026-12-08T16:45:00Z'),
   status: 'SCHEDULED',
   checkedInAt: null,
-  services: [{ serviceId: CUT }],
+  updatedAt: new Date('2026-12-01T00:00:00Z'),
+  services: [{ serviceId: CUT, assignedStaffId: MIKE }],
   parts: [
     {
       staffId: MIKE,
@@ -87,14 +92,11 @@ function move(overrides: Partial<MoveRequest> = {}): MoveRequest {
   };
 }
 
-/** Emma: does cuts, works 9 to 17, on a salon open 9 to 18. */
+/** Emma, who does cuts. */
 function stylist(services = [{ serviceId: CUT }]) {
   return {
     displayName: 'Emma',
     services,
-    staffAvailability: [{ startTime: '09:00', endTime: '17:00' }],
-    staffAvailabilityOverrides: [],
-    timeOffRequests: [],
   };
 }
 
@@ -114,12 +116,11 @@ beforeEach(() => {
   asMock(prisma.business.findUniqueOrThrow).mockResolvedValue({
     timezone: 'America/Regina',
   });
-  asMock(prisma.businessHours.findUnique).mockResolvedValue({
-    openTime: '09:00',
-    closeTime: '18:00',
-    isClosed: false,
+  // Emma works 9 to 17.
+  asMock(workingDay).mockResolvedValue({
+    salon: { start: 540, end: 1080 },
+    stylists: new Map([[EMMA, [{ start: 540, end: 1020 }]]]),
   });
-  asMock(prisma.businessHoliday.count).mockResolvedValue(0);
   asMock(prisma.staff.findFirst).mockResolvedValue(stylist());
   asMock(claimSlot).mockResolvedValue(true);
   asMock(prisma.appointment.updateMany).mockResolvedValue({ count: 1 });
@@ -222,6 +223,132 @@ describe('moving a visit', () => {
   });
 });
 
+describe('changing what a visit is for (#271)', () => {
+  const TRIM = 'cltrimaaaaaaaaaaaaaaaaaaa';
+  const change = (overrides: Partial<ChangeRequest> = {}): ChangeRequest => ({
+    businessId: SALON,
+    appointmentId: VISIT,
+    staffId: MIKE,
+    services: [
+      { id: CUT, duration: 60, price: 65.5 },
+      { id: TRIM, duration: 15, price: 20.1 },
+    ],
+    anyTime: false,
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    asMock(prisma.staff.findFirst).mockResolvedValue({
+      displayName: 'Mike',
+      services: [{ serviceId: CUT }, { serviceId: TRIM }],
+    });
+    asMock(prisma.service.findMany).mockResolvedValue([
+      { id: TRIM, name: 'Beard trim' },
+      { id: CUT, name: 'Cut' },
+    ]);
+    asMock(workingDay).mockResolvedValue({
+      stylists: new Map([
+        [MIKE, [{ start: 540, end: 1020 }]],
+        [EMMA, [{ start: 780, end: 1020 }]],
+      ]),
+    });
+  });
+
+  it('keeps its start, and holds the stylist for as long as it now takes', async () => {
+    await changeVisit(change());
+    const endTime = new Date('2026-12-08T17:15:00Z');
+    const parts = [{ staffId: MIKE, startTime: visit.startTime, endTime }];
+    expect(claimSlot).toHaveBeenCalledWith(prisma, {
+      businessId: SALON,
+      parts,
+      excludeId: VISIT,
+      over: false,
+    });
+    expect(prisma.appointment.updateMany).toHaveBeenCalledWith({
+      where: { id: VISIT, businessId: SALON, updatedAt: visit.updatedAt },
+      data: { staffId: MIKE, endTime, totalDuration: 75, totalPrice: 85.6 },
+    });
+    expect(
+      asMock(prisma.appointmentService.createMany).mock.calls[0][0].data
+    ).toEqual([
+      expect.objectContaining({ serviceName: 'Cut', startOffset: 0 }),
+      expect.objectContaining({
+        serviceName: 'Beard trim',
+        serviceOrder: 2,
+        startOffset: 60,
+        price: 20.1,
+        assignedStaffId: MIKE,
+      }),
+    ]);
+  });
+
+  it('refuses to run into the next client, and writes nothing', async () => {
+    asMock(claimSlot).mockResolvedValue(false);
+    expect((await refusal(changeVisit(change()))).type).toBe('SLOT_TAKEN');
+    expect(prisma.appointment.updateMany).not.toHaveBeenCalled();
+    expect(prisma.appointmentService.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('holds a new stylist to their hours, but a price can always be put right', async () => {
+    const toEmma = change({ staffId: EMMA });
+    expect((await refusal(changeVisit(toEmma))).type).toBe('OUTSIDE_HOURS');
+    await changeVisit({ ...toEmma, anyTime: true });
+
+    asMock(workingDay).mockResolvedValue({ stylists: new Map() });
+    await changeVisit(
+      change({ services: [{ id: CUT, duration: 45, price: 40 }] })
+    );
+    expect(prisma.appointment.updateMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves an overlap that was there alone, and makes one only when asked (#274)', async () => {
+    const over = () => asMock(claimSlot).mock.calls.at(-1)?.[1].over;
+    await changeVisit(change());
+    expect(over()).toBe(false);
+    await changeVisit(change({ over: true }));
+    expect(over()).toBe(true);
+    // A new price, and no more time than it had.
+    await changeVisit(
+      change({ services: [{ id: CUT, duration: 45, price: 40 }] })
+    );
+    expect(over()).toBe(true);
+    await moveVisit(move({ staffId: MIKE, anyTime: true, over: true }));
+    expect(over()).toBe(true);
+  });
+
+  it('refuses a service the stylist doesn’t do, unless it is already theirs', async () => {
+    asMock(prisma.staff.findFirst).mockResolvedValue({
+      displayName: 'Mike',
+      services: [],
+    });
+    const { type, userMessage } = await refusal(changeVisit(change()));
+    expect(type).toBe('CANNOT_DO_SERVICE');
+    expect(userMessage).toBe('Mike doesn’t do Beard trim.');
+    await changeVisit(
+      change({ services: [{ id: CUT, duration: 45, price: 40 }] })
+    );
+  });
+
+  it('tells the second of two people changing it at once', async () => {
+    asMock(prisma.appointment.updateMany).mockResolvedValue({ count: 0 });
+    expect((await refusal(changeVisit(change()))).type).toBe('CHANGED');
+    expect(prisma.appointmentService.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('only reads services of this salon, and leaves a finished visit alone', async () => {
+    asMock(prisma.service.findMany).mockResolvedValue([]);
+    expect((await refusal(changeVisit(change()))).type).toBe('NOT_FOUND');
+    expect(
+      asMock(prisma.service.findMany).mock.calls[0][0].where.businessId
+    ).toBe(SALON);
+    asMock(prisma.appointment.findFirst).mockResolvedValue({
+      ...visit,
+      status: 'COMPLETED',
+    });
+    expect((await refusal(changeVisit(change()))).type).toBe('FINISHED');
+  });
+});
+
 describe('checking in', () => {
   it('records the arrival', async () => {
     const { checkedInAt } = await checkIn(SALON, VISIT, NOW);
@@ -320,6 +447,7 @@ describe('how a visit ended (#266)', () => {
       businessId: SALON,
       parts: visit.parts,
       excludeId: VISIT,
+      over: false,
     });
     expect(saved().data).toEqual({
       status: 'CONFIRMED',

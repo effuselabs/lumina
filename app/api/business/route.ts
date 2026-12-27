@@ -13,16 +13,21 @@ import { z } from 'zod';
 
 // Validation schema for business creation
 const businessSchema = z.object({
-  name: z
-    .string()
-    .min(2, 'Business name must be at least 2 characters')
-    .max(255),
+  name: z.string().min(2, 'Enter the salon’s name').max(255),
   description: z.string().optional(),
   // Optional, and the onboarding form sends a blank field as ''. Without the
   // literal, an owner who skipped it was refused at the very last step.
-  email: z.string().email('Invalid email format').optional().or(z.literal('')),
+  email: z
+    .string()
+    .email('Enter an email like hello@example.com')
+    .optional()
+    .or(z.literal('')),
   phone: z.string().optional(),
-  website: z.string().url('Invalid website URL').optional().or(z.literal('')),
+  website: z
+    .string()
+    .url('Enter a web address, like https://example.com')
+    .optional()
+    .or(z.literal('')),
   address: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
@@ -172,14 +177,18 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation error', details: error.issues },
+        {
+          error:
+            'Some details need another look. Check each step, then try again.',
+          details: error.issues,
+        },
         { status: 400 }
       );
     }
 
     console.error('Error creating business:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'That didn’t work. Try again in a moment.' },
       { status: 500 }
     );
   }

@@ -62,7 +62,7 @@ export default async function CounterCardPage(props: {
           href={`/dashboard/${businessSlug}/settings`}
           className="text-ink-strong text-sm underline underline-offset-4"
         >
-          Back to Settings
+          Back to settings
         </Link>
         <PrintButton className="bg-ink-strong text-canvas hover:bg-ink focus-visible:outline-focus h-10 rounded-lg px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2" />
       </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import type { DeskClient } from '@/lib/desk/desk-client';
+import type { DeskClient, RebookedClient } from '@/lib/desk/desk-client';
 import { createContext, useContext } from 'react';
 
 /**
@@ -13,8 +13,9 @@ export interface BookingPrefill {
   /** An instant, as ISO. */
   startTime?: string;
   staffId?: string;
-  /** Rebooking (#160): the same client and services as a visit. */
   client?: DeskClient;
+  /** Rebooking (#160): whoever this visit was for, and the same services. */
+  again?: RebookedClient;
   serviceIds?: string[];
 }
 

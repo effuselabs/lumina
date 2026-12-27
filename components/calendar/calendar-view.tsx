@@ -1,5 +1,6 @@
 'use client';
 
+import type { AwayStart } from '@/components/schedule/away-sheet';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
 import { useDesk } from '@/components/desk/desk-context';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,10 @@ import { bookingDays, dayLabels } from '@/lib/booking/booking-days';
 import { canBookAnyTime } from '@/lib/booking/booking-rules';
 import { clockLabel } from '@/lib/calendar/day-layout';
 import { movedVisit } from '@/lib/calendar/moved-visit';
+import {
+  hiddenStylistsCookie,
+  shownStylists,
+} from '@/lib/calendar/shown-stylists';
 import { clockTime, withinWindows } from '@/lib/calendar/working-hours';
 import { fromWallClock } from '@/lib/calendar/zoned';
 import { useBookedRevision } from '@/lib/desk/booked';
@@ -19,9 +24,22 @@ import {
 } from '@/lib/desk/desk-client';
 import type { CalendarDay, CalendarVisit } from '@/lib/services/calendar-day';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { DayGrid, type Drop } from './day-grid';
+import type { ChangeTo } from './change-form';
+import { OverDialog, overlaps, useOver } from './over-dialog';
+import { StylistPicker } from './stylist-picker';
 import { type MoveTo, VisitPanel } from './visit-panel';
+
+const AwaySheet = lazy(() => import('@/components/schedule/away-sheet'));
 
 /** Minutes past the salon's midnight, now. */
 function minutesNow(timezone: string): number {
@@ -49,6 +67,15 @@ function salonInstant(date: string, minutes: number, timezone: string) {
   return fromWallClock(wall, timezone).toISOString();
 }
 
+/** Why the hours aren't the usual ones, when they aren't. */
+function hoursNote({ salon, special }: CalendarDay): string | null {
+  const name = special?.name ? ` for ${special.name}` : '';
+  if (!salon) return `Closed${name}`;
+  return special
+    ? `Open ${clockLabel(salon.start)} to ${clockLabel(salon.end)}${name}`
+    : null;
+}
+
 const shiftDate = (date: string, days: number) =>
   bookingDays(date, days + 1)[days].date;
 
@@ -71,6 +98,7 @@ export function CalendarView({
   role,
   userName,
   initial,
+  initiallyHidden,
 }: {
   businessId: string;
   businessSlug: string;
@@ -79,15 +107,24 @@ export function CalendarView({
   role: string;
   userName: string;
   initial: CalendarDay;
+  /** Whose columns this device leaves off (#275). */
+  initiallyHidden: string[];
 }) {
   const desk = useDesk();
   const [day, setDay] = useState(initial);
   const [date, setDate] = useState(initial.date);
+  const [hidden, setHidden] = useState(initiallyHidden);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
   const [now, setNow] = useState<number | null>(initial.now);
+  const [awaySheet, setAwaySheet] = useState<{
+    open: boolean;
+    start: AwayStart;
+    /** A fresh form each time. */
+    key: number;
+  } | null>(null);
   const booked = useBookedRevision();
   const anyTime = canBookAnyTime(role);
   const first = useRef(true);
@@ -139,6 +176,9 @@ export function CalendarView({
     return () => window.clearInterval(timer);
   }, [day.date, day.today, day.timezone]);
 
+  // Someone is booked there already: an owner or manager may want both.
+  const { asking, answer, act } = useOver(businessId, anyTime);
+
   const patchVisit = (id: string, change: Partial<CalendarVisit> | null) =>
     setDay(current => ({
       ...current,
@@ -166,8 +206,9 @@ export function CalendarView({
   ): Promise<boolean> => {
     patchVisit(visit.id, change);
     try {
-      await actOnVisit(businessId, visit.id, action);
-      return true;
+      if (await act(visit, action)) return true;
+      restore(visit);
+      return false;
     } catch (error) {
       restore(visit);
       toast.error(failed(error));
@@ -251,6 +292,7 @@ export function CalendarView({
             date: from,
             time: clockTime(visit.start),
             anyTime,
+            over: anyTime && overlaps(day, visit),
           });
         } catch (error) {
           toast.error(failed(error));
@@ -258,6 +300,46 @@ export function CalendarView({
         load(dateRef.current);
       },
     });
+  };
+
+  /** Said in the form if it can't be saved, so what was typed stays. */
+  const change = async (
+    visit: CalendarVisit,
+    to: ChangeTo
+  ): Promise<boolean> => {
+    const windows =
+      day.stylists.find(person => person.id === to.staffId)?.windows ?? [];
+    const length = to.services.reduce((sum, each) => sum + each.duration, 0);
+    const saved = await act(visit, {
+      action: 'change',
+      ...to,
+      anyTime:
+        anyTime && !withinWindows(windows, visit.start, visit.start + length),
+    });
+    if (!saved) return false;
+    load(dateRef.current);
+    toastUndo({
+      message: `${visit.client.name}’s visit changed`,
+      onUndo: async () => {
+        try {
+          await actOnVisit(businessId, visit.id, {
+            action: 'change',
+            staffId: visit.staffId,
+            services: visit.services.map(({ id, duration, price }) => ({
+              id,
+              duration,
+              price,
+            })),
+            anyTime,
+            over: anyTime && overlaps(day, visit),
+          });
+        } catch (error) {
+          toast.error(failed(error));
+        }
+        load(dateRef.current);
+      },
+    });
+    return true;
   };
 
   const drop = (target: Drop) => {
@@ -287,6 +369,7 @@ export function CalendarView({
           await actOnVisit(businessId, visit.id, {
             action: 'reinstate',
             status: visit.status === 'CONFIRMED' ? 'CONFIRMED' : 'SCHEDULED',
+            over: anyTime && overlaps(day, visit),
           });
         } catch (error) {
           patchVisit(visit.id, null);
@@ -306,17 +389,40 @@ export function CalendarView({
     desk.book({
       staffId: visit.staffId,
       serviceIds: visit.services.map(service => service.id),
-      client: visit.client.id
-        ? {
-            id: visit.client.id,
-            firstName: visit.client.firstName,
-            lastName: visit.client.lastName,
-            email: visit.client.email,
-            phone: visit.client.phone,
-            lastVisit: visit.startTime,
-          }
-        : undefined,
+      again: {
+        visitId: visit.id,
+        firstName: visit.client.firstName,
+        lastName: visit.client.lastName,
+        email: visit.client.email,
+        phone: visit.client.phone,
+      },
     });
+  };
+
+  // Whose time this person may block: anyone's, or their own (#270).
+  const blockable = day.stylists.filter(
+    stylist => anyTime || stylist.id === day.own
+  );
+  const openAway = (start: AwayStart) =>
+    setAwaySheet(current => ({
+      open: true,
+      start,
+      key: (current?.key ?? 0) + 1,
+    }));
+
+  const shownDay = useMemo(
+    () => ({ ...day, stylists: shownStylists(day.stylists, hidden) }),
+    [day, hidden]
+  );
+  const show = (ids: string[]) => {
+    const here = day.stylists.map(stylist => stylist.id);
+    // Someone hidden who isn't on this day stays hidden.
+    const next = [
+      ...hidden.filter(id => !here.includes(id)),
+      ...here.filter(id => !ids.includes(id)),
+    ];
+    setHidden(next);
+    document.cookie = hiddenStylistsCookie(businessSlug, next);
   };
 
   const labels = dayLabels(day.date);
@@ -339,6 +445,7 @@ export function CalendarView({
               {count === 0
                 ? 'Nothing booked'
                 : `${count} visit${count === 1 ? '' : 's'}`}
+              {hoursNote(day) && ` · ${hoursNote(day)}`}
             </p>
             <h1
               className="font-display text-ink-strong text-3xl leading-tight font-normal"
@@ -382,9 +489,30 @@ export function CalendarView({
                 onChange={event =>
                   event.target.value && setDate(event.target.value)
                 }
-                className="border-line-strong bg-surface text-ink-strong focus-visible:outline-focus h-10 rounded-md border px-3 text-sm focus-visible:outline-2"
+                className="border-line-control bg-surface text-ink-strong focus-visible:outline-focus h-10 rounded-md border px-3 text-sm focus-visible:outline-2"
               />
             </nav>
+            {day.stylists.length > 1 && (
+              <StylistPicker
+                stylists={day.stylists}
+                shown={shownDay.stylists}
+                own={day.own}
+                onShow={show}
+              />
+            )}
+            {blockable.length > 0 && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  openAway({
+                    staffId: day.own ?? blockable[0].id,
+                    date: day.date,
+                  })
+                }
+              >
+                Block time
+              </Button>
+            )}
             <Button
               icon={<Plus className="size-4" aria-hidden="true" />}
               onClick={() => desk.book()}
@@ -421,7 +549,7 @@ export function CalendarView({
             </p>
           ) : (
             <DayGrid
-              day={day}
+              day={shownDay}
               now={day.date === day.today ? now : null}
               arrived={arrived}
               onOpen={each => setOpenId(each.id)}
@@ -429,6 +557,13 @@ export function CalendarView({
                 desk.book({
                   staffId,
                   startTime: salonInstant(day.date, start, day.timezone),
+                })
+              }
+              onAway={each =>
+                openAway({
+                  staffId: each.staffId,
+                  date: day.date,
+                  id: each.id,
                 })
               }
               onDrop={drop}
@@ -446,6 +581,7 @@ export function CalendarView({
         visit={visit}
         now={now}
         currency={currency}
+        businessId={businessId}
         onClose={() => setOpenId(null)}
         onCheckIn={checkIn}
         onUndoCheckIn={undoCheckIn}
@@ -454,8 +590,26 @@ export function CalendarView({
         onPay={pay}
         onRebook={rebook}
         onMove={move}
+        onChange={change}
         onCancel={cancel}
       />
+      <OverDialog asking={asking} onAnswer={answer} />
+      <Suspense fallback={null}>
+        {awaySheet && (
+          <AwaySheet
+            key={awaySheet.key}
+            businessId={businessId}
+            businessSlug={businessSlug}
+            role={role}
+            stylists={blockable}
+            start={awaySheet.start}
+            open={awaySheet.open}
+            onOpenChange={open =>
+              setAwaySheet(current => current && { ...current, open })
+            }
+          />
+        )}
+      </Suspense>
     </DashboardLayout>
   );
 }

@@ -4,7 +4,10 @@
  * @jest-environment node
  */
 import { POST as sendAgain } from '@/app/api/businesses/[businessId]/invitations/[invitationId]/route';
-import { DELETE as cancel } from '@/app/api/businesses/[businessId]/invitations/[invitationId]/route';
+import {
+  DELETE as cancel,
+  PATCH as restore,
+} from '@/app/api/businesses/[businessId]/invitations/[invitationId]/route';
 import { POST as invite } from '@/app/api/businesses/[businessId]/invitations/route';
 import { POST as accept } from '@/app/api/staff/invite/accept/route';
 import { POST as verify } from '@/app/api/staff/invite/verify/route';
@@ -356,6 +359,7 @@ describe('who may invite, resend and cancel', () => {
     expect((await inviteMia()).status).toBe(403);
     expect((await sendAgain(post('/inv'), one)).status).toBe(403);
     expect((await cancel(post('/inv'), one)).status).toBe(403);
+    expect((await restore(post('/inv'), one)).status).toBe(403);
     expect(prisma.staffInvitation.upsert).not.toHaveBeenCalled();
     expect(prisma.staffInvitation.updateMany).not.toHaveBeenCalled();
     expect(prisma.staffInvitation.deleteMany).not.toHaveBeenCalled();
@@ -364,9 +368,27 @@ describe('who may invite, resend and cancel', () => {
   it('cancels only this salon’s invitation', async () => {
     signedInAs('MANAGER');
     expect((await cancel(post('/inv'), one)).status).toBe(200);
-    expect(prisma.staffInvitation.deleteMany).toHaveBeenCalledWith({
+    expect(prisma.staffInvitation.updateMany).toHaveBeenCalledWith({
       where: { id: 'inv', businessId: SALON, status: 'PENDING' },
+      data: { status: 'CANCELLED' },
     });
+  });
+
+  it('puts back only what this salon cancelled', async () => {
+    signedInAs('MANAGER');
+    asMock(prisma.staffInvitation.updateMany).mockResolvedValueOnce({
+      count: 1,
+    });
+    expect((await restore(post('/inv'), one)).status).toBe(200);
+    expect(prisma.staffInvitation.updateMany).toHaveBeenCalledWith({
+      where: { id: 'inv', businessId: SALON, status: 'CANCELLED' },
+      data: { status: 'PENDING' },
+    });
+
+    asMock(prisma.staffInvitation.updateMany).mockResolvedValueOnce({
+      count: 0,
+    });
+    expect((await restore(post('/inv'), one)).status).toBe(404);
   });
 
   it('never reads the token for the Staff page', async () => {

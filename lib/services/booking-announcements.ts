@@ -33,7 +33,7 @@ export async function announceBooking(
     business.timezone,
     TIME_FORMAT
   );
-  const clientName = `${client.firstName} ${client.lastName}`;
+  const clientName = `${client.firstName} ${client.lastName}`.trim();
   const serviceName = services.map(service => service.name).join(', ');
 
   let confirmationSent = false;
@@ -69,7 +69,7 @@ export async function announceBooking(
         businessId: business.id,
         staffId: staff.id,
         type: 'NEW_BOOKING',
-        title: 'New Appointment Booked',
+        title: 'New appointment',
         message: `New appointment scheduled with ${clientName} for ${serviceName} on ${date} at ${time}.`,
         metadata: {
           appointmentId: appointment.id,

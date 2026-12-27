@@ -143,7 +143,7 @@ export async function updateClient(
 ): Promise<ClientSaveResult | null> {
   const owned = await prisma.client.findFirst({
     where: { id: clientId, businessId },
-    select: { id: true },
+    select: { firstName: true, lastName: true },
   });
   if (!owned) return null;
 
@@ -151,7 +151,21 @@ export async function updateClient(
   const taken = await clash(businessId, data, clientId);
   if (taken) return taken;
   try {
-    await prisma.client.update({ where: { id: clientId }, data });
+    // Their visits keep the name they were booked under (#273), so a name put
+    // right here is put right on the ones that had it wrong too. A visit
+    // booked for someone else on their number stays that person's.
+    const was = `${owned.firstName} ${owned.lastName}`;
+    await prisma.$transaction([
+      prisma.client.update({ where: { id: clientId }, data }),
+      prisma.appointment.updateMany({
+        where: {
+          businessId,
+          clientId,
+          clientName: { in: [was, was.trim()] },
+        },
+        data: { clientName: `${data.firstName} ${data.lastName}`.trim() },
+      }),
+    ]);
     return { ok: true, id: clientId };
   } catch (error) {
     if (isUniqueClash(error)) return raced;

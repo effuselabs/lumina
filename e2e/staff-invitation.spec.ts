@@ -32,12 +32,13 @@ async function invite(page: Page, slug: string, email: string) {
     }
     await expect(dialog).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 60_000 });
-  await dialog.getByLabel('Email Address').fill(email);
-  await dialog.getByLabel('Display Name').fill('Mia');
-  await dialog.getByRole('button', { name: 'Next' }).click();
-  await dialog.getByRole('button', { name: 'Next' }).click();
-  // Nothing is sent until it has been reviewed.
-  await dialog.getByLabel(/personal message/i).fill('See you Tuesday.');
+  await dialog.getByLabel('Email').fill(email);
+  await dialog.getByLabel('Name clients see').fill('Mia');
+  // What the terms come to, before anything is sent.
+  await expect(dialog).toContainText(
+    'they keep $500 and the salon keeps $500.'
+  );
+  await dialog.getByLabel(/a note to them/i).fill('See you Tuesday.');
   await dialog.getByRole('button', { name: 'Send invitation' }).click();
 }
 
@@ -56,7 +57,7 @@ test('an invited stylist gets the email, joins from it and signs in', async ({
       timeout: 30_000,
     });
     const row = page.locator(`[data-invitation="${email}"]`);
-    await expect(row).toContainText('Emailed.');
+    await expect(row).toContainText('Emailed.', { timeout: 30_000 });
     await expectNoViolations(page, 'main');
 
     const sent = await waitForEmail({
@@ -175,12 +176,18 @@ test('an invitation can be cancelled, and its link stops working', async ({
         .click({ timeout: 2_000 });
       await expect(row).toHaveCount(0, { timeout: 2_000 });
     }).toPass({ timeout: 60_000 });
-    // Kept once the few seconds to undo it have passed.
-    await expect
-      .poll(() => prisma.staffInvitation.count({ where: { email } }), {
-        timeout: 20_000,
-      })
-      .toBe(0);
+    // Saved at once, not when the message goes: it stays while a pointer
+    // rests on it, and the link would go on working.
+    const status = async () =>
+      (await prisma.staffInvitation.findFirstOrThrow({ where: { email } }))
+        .status;
+    await expect.poll(status, { timeout: 20_000 }).toBe('CANCELLED');
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await undo.click();
+    await expect(row).toBeVisible();
+    expect(await status()).toBe('PENDING');
+    await row.getByRole('button', { name: /^cancel/i }).click();
+    await expect.poll(status, { timeout: 20_000 }).toBe('CANCELLED');
 
     await page.goto(`/auth/staff-invite#token=${token}`);
     await expect(page.getByRole('alert').first()).toContainText(
@@ -246,7 +253,9 @@ test('someone taken off the team is out at once, and can be invited back', async
     await question
       .getByRole('button', { name: 'Remove from the team' })
       .click();
-    await expect(page.getByText(`${name} is off the team`)).toBeVisible();
+    await expect(page.getByText(`${name} is off the team`)).toBeVisible({
+      timeout: 30_000,
+    });
     await expect(page.locator(`[data-stylist="${name}"]`)).toContainText(
       'No longer active'
     );

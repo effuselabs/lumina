@@ -29,6 +29,7 @@ import {
   DeskRequestError,
   type DeskSlot,
   type NewDeskClient,
+  type RebookedClient,
   bookAtDesk,
   fetchDeskCatalogue,
   fetchDeskSlots,
@@ -47,6 +48,8 @@ const PARTS: PartOfDay[] = ['Morning', 'Afternoon', 'Evening'];
 type Who =
   | { kind: 'none' }
   | { kind: 'existing'; client: DeskClient }
+  /** Rebooking: whoever that visit was for, on file or not. */
+  | { kind: 'again'; client: RebookedClient }
   | { kind: 'new'; draft: NewDeskClient };
 
 type Load<T> =
@@ -84,7 +87,9 @@ export default function BookingSheet({
   const [who, setWho] = useState<Who>(
     prefill?.client
       ? { kind: 'existing', client: prefill.client }
-      : { kind: 'none' }
+      : prefill?.again
+        ? { kind: 'again', client: prefill.again }
+        : { kind: 'none' }
   );
   const [basket, setBasket] = useState<string[]>(prefill?.serviceIds ?? []);
   const [stylist, setStylist] = useState<string | null>(
@@ -121,7 +126,7 @@ export default function BookingSheet({
           message:
             error instanceof DeskRequestError
               ? error.userMessage
-              : 'The menu could not be loaded. Check the connection and try again.',
+              : 'The services couldn’t be loaded. Check the connection and try again.',
         });
       });
     return () => controller.abort();
@@ -172,10 +177,11 @@ export default function BookingSheet({
       slot ? null : 'time',
     ].filter((gap): gap is string => gap !== null);
     if (who.kind === 'new') {
-      const { firstName, lastName, phone } = who.draft;
+      const { firstName, phone } = who.draft;
       if (!firstName.trim()) gaps.push('firstName');
-      if (!lastName.trim()) gaps.push('lastName');
-      if (phone.replace(/\D/g, '').length < 7) gaps.push('phone');
+      if (phone.trim() && phone.replace(/\D/g, '').length < 7) {
+        gaps.push('phone');
+      }
     }
     setMissing(gaps);
     if (gaps.length > 0 || !slot || who.kind === 'none') {
@@ -191,16 +197,19 @@ export default function BookingSheet({
         staffId: slot.staffId,
         startTime: slot.startTime,
         anyTime: !slot.inHours,
+        over: slot.taken,
         client:
           who.kind === 'existing'
             ? { clientId: who.client.id }
-            : {
-                ...who.draft,
-                firstName: who.draft.firstName.trim(),
-                lastName: who.draft.lastName.trim(),
-                phone: who.draft.phone.trim(),
-                email: who.draft.email.trim(),
-              },
+            : who.kind === 'again'
+              ? { sameAs: who.client.visitId }
+              : {
+                  ...who.draft,
+                  firstName: who.draft.firstName.trim(),
+                  lastName: who.draft.lastName.trim(),
+                  phone: who.draft.phone.trim(),
+                  email: who.draft.email.trim(),
+                },
         notes: note.trim() || undefined,
       });
       const when = new Date(booked.appointment.startTime);
@@ -457,7 +466,7 @@ function SheetLoading() {
           <Skeleton key={index} className="h-11 w-full rounded-lg" />
         ))}
       </div>
-      <span className="sr-only">Loading the menu</span>
+      <span className="sr-only">Loading the services</span>
     </div>
   );
 }
@@ -518,7 +527,7 @@ function ClientPicker({
     };
   }, [businessId, query]);
 
-  if (who.kind === 'existing') {
+  if (who.kind === 'existing' || who.kind === 'again') {
     const { client } = who;
     return (
       <div className="flex items-center justify-between gap-4">
@@ -586,13 +595,22 @@ function ClientPicker({
         </div>
         <div className="grid grid-cols-2 gap-3">
           {field('firstName', 'First name', { autoComplete: 'off' })}
-          {field('lastName', 'Last name', { autoComplete: 'off' })}
-          {field('phone', 'Phone', { type: 'tel', autoComplete: 'off' })}
+          {field('lastName', 'Last name (optional)', { autoComplete: 'off' })}
+          {field('phone', 'Phone (optional)', {
+            type: 'tel',
+            autoComplete: 'off',
+          })}
           {field('email', 'Email, for the confirmation (optional)', {
             type: 'email',
             autoComplete: 'off',
           })}
         </div>
+        {!draft.phone.trim() && !draft.email.trim() && (
+          <p className="text-ink-soft mt-3 text-sm">
+            A name is enough. With a phone number or email, they’re added to
+            your clients too.
+          </p>
+        )}
       </div>
     );
   }
@@ -835,7 +853,7 @@ function TimePicker({
           message:
             error instanceof DeskRequestError
               ? error.userMessage
-              : 'Times could not be loaded. Try again.',
+              : 'Times couldn’t be loaded. Try again.',
         });
       });
     return () => controller.abort();
@@ -913,8 +931,8 @@ function TimePicker({
             className={cn('text-sm', stylist ? 'text-ink' : 'text-ink-muted')}
           >
             {stylist
-              ? 'Show times outside their hours'
-              : 'Choose a stylist to book outside their hours'}
+              ? 'Show times outside their hours or already booked'
+              : 'Choose a stylist to book outside their hours or over a visit'}
           </label>
           <Switch
             id="desk-any-time"
@@ -982,16 +1000,21 @@ function TimePicker({
                           type="button"
                           aria-pressed={picked}
                           aria-label={
-                            option.inHours ? time : `${time}, outside hours`
+                            option.taken
+                              ? `${time}, already booked`
+                              : option.inHours
+                                ? time
+                                : `${time}, outside hours`
                           }
                           onClick={() => onSlot(option)}
                           className={cn(
                             timeButton,
                             picked
                               ? 'border-ink-strong bg-ink-strong text-canvas'
-                              : option.inHours
+                              : option.inHours && !option.taken
                                 ? 'border-line-strong text-ink-strong hover:border-ink-strong hover:bg-surface-sunken'
-                                : 'border-line-strong text-ink hover:border-ink-strong border-dashed'
+                                : 'border-line-strong text-ink hover:border-ink-strong border-dashed',
+                            option.taken && 'line-through'
                           )}
                         >
                           {time}
@@ -1036,8 +1059,8 @@ function ReadBack({
 }) {
   const { timezone } = ready.salon;
   const name =
-    who.kind === 'existing'
-      ? `${who.client.firstName} ${who.client.lastName}`
+    who.kind === 'existing' || who.kind === 'again'
+      ? `${who.client.firstName} ${who.client.lastName}`.trim()
       : who.kind === 'new'
         ? `${who.draft.firstName} ${who.draft.lastName}`.trim()
         : '';
@@ -1074,6 +1097,12 @@ function ReadBack({
         {slot && !slot.inHours && (
           <span className="text-ink-strong"> Outside their hours.</span>
         )}
+        {slot?.taken && (
+          <span className="text-ink-strong">
+            {' '}
+            {slot.staffName} already has someone then.
+          </span>
+        )}
       </p>
       {failure && (
         <p role="alert" className="text-ink-error mt-2 text-sm font-medium">
@@ -1088,7 +1117,7 @@ function ReadBack({
         loading={sending}
         className="mt-3 w-full"
       >
-        Book appointment
+        {slot?.taken ? 'Book both' : 'Book appointment'}
       </Button>
     </div>
   );

@@ -83,7 +83,7 @@ export function RevenueChart({
               allowDecimals={false}
             />
             <Tooltip
-              formatter={value => [money(Number(value)), 'Revenue']}
+              formatter={value => [money(Number(value)), 'Sales']}
               labelFormatter={label =>
                 bucket === 'week' ? `Week of ${label}` : String(label)
               }
@@ -94,7 +94,7 @@ export function RevenueChart({
               stroke={status.success}
               strokeWidth={3}
               fill="url(#revenueGradient)"
-              name="Revenue"
+              name="Sales"
             />
           </AreaChart>
         </ResponsiveContainer>

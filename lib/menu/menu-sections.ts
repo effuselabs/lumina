@@ -43,7 +43,7 @@ export function menuSections<Service extends Grouped>(
       services: on.filter(service => !service.category).sort(byName),
     },
     {
-      title: 'Off the menu',
+      title: 'Not offered now',
       off: true,
       services: services.filter(service => !service.isActive).sort(byName),
     },

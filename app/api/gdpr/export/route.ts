@@ -13,8 +13,8 @@ import { z } from 'zod';
 // ============================================================================
 
 const ExportRequestSchema = z.object({
-  clientId: z.string().cuid('Invalid client ID format'),
-  businessId: z.string().cuid('Invalid business ID format'),
+  clientId: z.string().cuid('Not a client ID'),
+  businessId: z.string().cuid('Not a business ID'),
   format: z.enum(['json', 'csv']).default('json'),
   includeTransactions: z.boolean().default(true),
   includeCommunications: z.boolean().default(true),
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     if (!validation.isValid) {
       return NextResponse.json(
         {
-          error: 'Unauthorized: Insufficient permissions to export client data',
+          error: 'Only the owner or a manager can export a client’s records.',
         },
         { status: 403 }
       );
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
 
     if (!clientValidation.isValid) {
       return NextResponse.json(
-        { error: 'Client not found or access denied' },
+        { error: 'That client isn’t here.' },
         { status: 404 }
       );
     }
@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         {
-          error: 'Invalid request data',
+          error: 'Something is missing from the request.',
           details: error.issues.map(e => `${e.path.join('.')}: ${e.message}`),
         },
         { status: 400 }
@@ -141,7 +141,9 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { error: 'Failed to export client data' },
+      {
+        error: 'The client’s records weren’t exported. Try again in a moment.',
+      },
       { status: 500 }
     );
   }

@@ -26,6 +26,11 @@ interface Slot {
   parts: VisitPart[];
   /** The visit itself when it moves, so it never clashes with where it is. */
   excludeId?: string;
+  /**
+   * An owner or manager has seen that someone is booked then and wants both
+   * (#274). Whoever sets it has checked that; online never does.
+   */
+  over?: boolean;
 }
 
 /** Whether any part overlaps something its stylist already has. */
@@ -73,5 +78,5 @@ export async function claimSlot(
   // Always in the same order, so two shared visits can't wait on each other.
   const stylists = [...new Set(slot.parts.map(part => part.staffId))].sort();
   for (const staffId of stylists) await lockStaffSchedule(tx, staffId);
-  return !(await hasOverlappingAppointment(tx, slot));
+  return slot.over || !(await hasOverlappingAppointment(tx, slot));
 }

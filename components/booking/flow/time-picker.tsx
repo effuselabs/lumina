@@ -1,9 +1,10 @@
 'use client';
 
-import { type BookingDay, dayLabels } from '@/lib/booking/booking-days';
+import { dayLabels } from '@/lib/booking/booking-days';
 import {
   type PartOfDay,
   formatDay,
+  formatMoney,
   formatTime,
   partOfDay,
 } from '@/lib/booking/booking-format';
@@ -13,21 +14,21 @@ import {
   type Slot,
   fetchAvailability,
 } from '@/lib/booking/public-booking-client';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { StepHeading } from './step-heading';
 
 interface TimePickerProps {
   businessId: string;
+  currency: string;
   timezone: string;
   serviceIds: string[];
   duration: number;
-  /** Who can do every service in the visit. */
-  stylists: { id: string; displayName: string }[];
+  /** Who can do every service in the visit, and what they charge for it. */
+  stylists: { id: string; displayName: string; price: number }[];
   stylist: string | null;
   onStylist: (id: string | null) => void;
-  days: BookingDay[];
-  closedWeekdays: number[];
+  days: string[];
+  closedDays: string[];
   day: string;
   onDay: (day: string) => void;
   /** A time, and the button that was tapped, which travels into the bar. */
@@ -55,6 +56,7 @@ const PARTS: PartOfDay[] = ['Morning', 'Afternoon', 'Evening'];
  */
 export function TimePicker({
   businessId,
+  currency,
   timezone,
   serviceIds,
   duration,
@@ -62,7 +64,7 @@ export function TimePicker({
   stylist,
   onStylist,
   days,
-  closedWeekdays,
+  closedDays,
   day,
   onDay,
   onPick,
@@ -110,7 +112,7 @@ export function TimePicker({
           message:
             error instanceof BookingRequestError
               ? error.userMessage
-              : 'The times could not be loaded. Check your connection and try again.',
+              : 'The times couldn’t be loaded. Check your connection and try again.',
         });
       });
     return () => controller.abort();
@@ -133,6 +135,10 @@ export function TimePicker({
   };
 
   const label = dayLabels(day);
+  // Said beside each name and time only where it depends on who does it.
+  const priceOf = stylists.some(({ price }) => price !== stylists[0].price)
+    ? (price: number) => ` ${formatMoney(price, currency)}`
+    : () => '';
 
   return (
     <section aria-labelledby="step-time">
@@ -159,7 +165,10 @@ export function TimePicker({
             With
           </legend>
           <div className="flex flex-wrap gap-2">
-            {[{ id: null, displayName: 'Anyone' }, ...stylists].map(option => (
+            {[
+              { id: null, displayName: 'Anyone', price: null },
+              ...stylists,
+            ].map(option => (
               <label
                 key={option.id ?? 'anyone'}
                 className="border-line-strong text-ink has-checked:bg-ink-strong has-checked:border-ink-strong has-checked:text-canvas has-focus-visible:outline-focus hover:border-ink-strong flex h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition-colors duration-(--duration-fast) has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
@@ -172,6 +181,7 @@ export function TimePicker({
                   onChange={() => onStylist(option.id)}
                 />
                 {option.displayName}
+                {option.price !== null && priceOf(option.price)}
               </label>
             ))}
           </div>
@@ -186,18 +196,18 @@ export function TimePicker({
           aria-label="Day"
           className="-mx-4 flex snap-x [scrollbar-width:thin] gap-1.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0"
         >
-          {days.map(option => {
-            const labels = dayLabels(option.date);
-            const closed = closedWeekdays.includes(option.weekday);
-            const chosen = option.date === day;
+          {days.map(date => {
+            const labels = dayLabels(date);
+            const closed = closedDays.includes(date);
+            const chosen = date === day;
             return (
               <button
-                key={option.date}
+                key={date}
                 type="button"
                 disabled={closed}
                 aria-pressed={chosen}
                 aria-label={`${labels.full}${closed ? ', closed' : ''}`}
-                onClick={() => pickDay(option.date)}
+                onClick={() => pickDay(date)}
                 className={`focus-visible:outline-focus flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center rounded-xl border tabular-nums transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 ${
                   chosen
                     ? 'border-ink-strong bg-ink-strong text-canvas'
@@ -246,6 +256,7 @@ export function TimePicker({
             availability={load}
             timezone={timezone}
             dayName={label.full}
+            priceOf={stylist ? () => '' : priceOf}
             onPick={onPick}
             onDay={pickDay}
             onStylist={onStylist}
@@ -259,10 +270,10 @@ export function TimePicker({
 function TimesLoading() {
   return (
     <div aria-hidden="true" className="space-y-3">
-      <Skeleton className="h-4 w-24" />
+      <div className="bg-line h-4 w-24 animate-pulse rounded-md" />
       <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
         {Array.from({ length: 8 }, (_, index) => (
-          <Skeleton key={index} className="h-11 rounded-lg" />
+          <div key={index} className="bg-line h-11 animate-pulse rounded-lg" />
         ))}
       </div>
       <span className="sr-only">Finding free times</span>
@@ -277,6 +288,7 @@ function Times({
   availability,
   timezone,
   dayName,
+  priceOf,
   onPick,
   onDay,
   onStylist,
@@ -284,6 +296,8 @@ function Times({
   availability: Availability;
   timezone: string;
   dayName: string;
+  /** The price, or nothing where everyone charges the same. */
+  priceOf: (price: number) => string;
   onPick: (slot: Slot, from: HTMLElement) => void;
   onDay: (day: string) => void;
   onStylist: (id: string | null) => void;
@@ -322,6 +336,7 @@ function Times({
                   <span>{formatDay(slot.startTime, timezone)}</span>
                   <span className="text-ink-muted font-normal">
                     {formatTime(slot.startTime, timezone)} with {slot.staffName}
+                    {priceOf(slot.totalPrice)}
                   </span>
                 </button>
               ))}
@@ -359,9 +374,12 @@ function Times({
                   key={slot.startTime.getTime()}
                   type="button"
                   onClick={event => onPick(slot, event.currentTarget)}
-                  className={`${timeButton} h-11 text-sm`}
+                  className={`${timeButton} min-h-11 text-sm`}
                 >
                   {formatTime(slot.startTime, timezone)}
+                  <span className="text-ink-muted block text-xs font-normal empty:hidden">
+                    {priceOf(slot.totalPrice)}
+                  </span>
                 </button>
               ))}
             </div>

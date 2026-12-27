@@ -1,10 +1,10 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { Spinner } from '@/components/ui/spinner';
 import {
   formatDay,
   formatDuration,
-  formatMoney,
   formatTime,
 } from '@/lib/booking/booking-format';
 import type { Slot } from '@/lib/booking/public-booking-client';
@@ -12,7 +12,8 @@ import type { BookableService } from '@/lib/services/public-booking-catalogue';
 
 interface SummaryBarProps {
   basket: BookableService[];
-  currency: string;
+  /** What it costs, or from what, until it is known who does it. */
+  price: string;
   timezone: string;
   slot: Slot | null;
   onChangeTime: () => void;
@@ -36,7 +37,7 @@ interface SummaryBarProps {
  */
 export function SummaryBar({
   basket,
-  currency,
+  price,
   timezone,
   slot,
   onChangeTime,
@@ -45,7 +46,6 @@ export function SummaryBar({
   error,
 }: SummaryBarProps) {
   const minutes = basket.reduce((sum, service) => sum + service.duration, 0);
-  const total = basket.reduce((sum, service) => sum + service.price, 0);
 
   return (
     <div
@@ -64,7 +64,7 @@ export function SummaryBar({
                   {formatDay(slot.startTime, timezone)},{' '}
                   {formatTime(slot.startTime, timezone)}
                 </span>{' '}
-                with {slot.staffName}{' '}
+                with {slot.staffName}, {price}{' '}
                 <button
                   type="button"
                   onClick={onChangeTime}
@@ -75,23 +75,34 @@ export function SummaryBar({
               </>
             ) : (
               <>
-                {formatDuration(minutes)}, {formatMoney(total, currency)}
+                {formatDuration(minutes)}, {price}
               </>
             )}
           </p>
         </div>
         {action && (
           <div className="w-full sm:w-auto">
-            <Button
+            {/* Not Button: its class merging is 8 KB this page would load. */}
+            <button
               type={action.form ? 'submit' : 'button'}
               form={action.form}
               onClick={action.onClick}
-              loading={action.loading}
-              size="lg"
-              className="w-full sm:w-auto"
+              disabled={action.loading}
+              aria-busy={action.loading}
+              className={`${buttonVariants({ size: 'lg' })} w-full sm:w-auto`}
             >
-              {action.label}
-            </Button>
+              <span className={action.loading ? 'opacity-0' : undefined}>
+                {action.label}
+              </span>
+              {action.loading && (
+                <span
+                  aria-hidden="true"
+                  className="animate-appear absolute inset-0 flex items-center justify-center"
+                >
+                  <Spinner />
+                </span>
+              )}
+            </button>
           </div>
         )}
       </div>

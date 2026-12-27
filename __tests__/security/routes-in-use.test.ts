@@ -21,6 +21,8 @@ const CALLED_BY: Record<string, string> = {
   '/api/businesses/[businessId]/clients': 'lib/clients/clients-client.ts',
   '/api/businesses/[businessId]/clients/[clientId]':
     'lib/clients/clients-client.ts',
+  '/api/businesses/[businessId]/closed-dates':
+    'lib/schedule/schedule-client.ts',
   '/api/businesses/[businessId]/desk': 'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/appointments/[appointmentId]':
     'lib/desk/desk-client.ts',
@@ -49,11 +51,16 @@ const CALLED_BY: Record<string, string> = {
     'lib/settings/settings-client.ts',
   '/api/businesses/[businessId]/staff': 'lib/staff/invitations-client.ts',
   '/api/businesses/[businessId]/staff/[staffId]':
-    'components/staff/staff-edit-dialog.tsx',
+    'lib/staff/invitations-client.ts',
   '/api/businesses/[businessId]/staff/[staffId]/hours':
     'lib/settings/settings-client.ts',
+  '/api/businesses/[businessId]/staff/[staffId]/time-away':
+    'lib/schedule/schedule-client.ts',
+  '/api/businesses/[businessId]/staff/[staffId]/time-away/[awayId]':
+    'lib/schedule/schedule-client.ts',
   '/api/businesses/[businessId]/taxes': 'lib/settings/tax-client.ts',
   '/api/businesses/[businessId]/taxes/[taxId]': 'lib/settings/tax-client.ts',
+  '/api/businesses/[businessId]/till': 'lib/till/till-client.ts',
   '/api/public/booking/[businessId]/availability':
     'lib/booking/public-booking-client.ts',
   '/api/public/booking/[businessId]/book':

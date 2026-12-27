@@ -12,9 +12,7 @@
   "ignoreDependencies": ["husky"],
   "ignoreBinaries": ["docker-compose"],
   "ignoreIssues": {
-    "components/ui/{alert-dialog,dialog,dropdown-menu,select,table}.tsx": [
-      "exports"
-    ],
+    "components/ui/{alert-dialog,dialog,dropdown-menu,table}.tsx": ["exports"],
     "lib/design/tokens.ts": ["exports"]
   }
 }

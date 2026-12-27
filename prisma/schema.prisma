@@ -36,6 +36,8 @@ model User {
   transactions     Transaction[]
   salesTaken       Sale[]            @relation("SaleTakenBy")
   salesVoided      Sale[]            @relation("SaleVoidedBy")
+  tillCloses       TillClose[]
+  timeAwayAdded    TimeAway[]
   staffInvitations StaffInvitation[]
   SecurityLog      SecurityLog[]
   AuditLog         AuditLog[]
@@ -156,6 +158,7 @@ model Business {
   productSales               ProductSale[]
   sales                      Sale[]
   taxRates                   TaxRate[]
+  tillCloses                 TillClose[]
   giftCards                  GiftCard[]
   promotions                 Promotion[]
   marketingCampaigns         MarketingCampaign[]
@@ -168,6 +171,7 @@ model Business {
   staffAvailability          StaffAvailability[]
   staffAvailabilityOverrides StaffAvailabilityOverride[]
   timeOffRequests            TimeOffRequest[]
+  timeAway                   TimeAway[]
   availabilityCache          AvailabilityCache[]
   SecurityLog                SecurityLog[]
   AuditLog                   AuditLog[]
@@ -280,6 +284,7 @@ model Staff {
   staffAvailability           StaffAvailability[]
   staffAvailabilityOverrides  StaffAvailabilityOverride[]
   timeOffRequests             TimeOffRequest[]
+  timeAway                    TimeAway[]
   approvedTimeOffRequests     TimeOffRequest[]            @relation("TimeOffApprover")
   availabilityCache           AvailabilityCache[]
   StaffNotification           StaffNotification[]
@@ -702,6 +707,34 @@ model TaxRate {
 
   @@index([businessId])
   @@map("tax_rates")
+}
+
+/// The cash drawer counted at the end of a day (#269). Nothing here is ever
+/// changed: a day counted again gets another row, and the latest is the one
+/// that stands. What was sold is read from the sales, not copied.
+model TillClose {
+  id         String   @id @default(cuid())
+  businessId String
+  /// The day on the salon's calendar.
+  date       DateTime @db.Date
+
+  openingFloat Decimal @db.Decimal(10, 2)
+  /// Cash taken out for something other than a refund: tips paid to
+  /// stylists, a trip to the shop.
+  paidOut      Decimal @db.Decimal(10, 2)
+  /// What should have been there, from the sales as they stood.
+  expected     Decimal @db.Decimal(10, 2)
+  counted      Decimal @db.Decimal(10, 2)
+  note         String?
+
+  closedAt   DateTime @default(now())
+  closedById String?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  closedBy User?    @relation(fields: [closedById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, date])
+  @@map("till_closes")
 }
 
 /// One service or product that a rate treats differently from the rest.
@@ -1488,6 +1521,38 @@ model StaffAvailabilityOverride {
   @@map("staff_availability_overrides")
 }
 
+/// When a stylist is away (#270): a day off, sick days, a lunch every week or
+/// an hour blocked. Read by `lib/services/working-day.ts`.
+model TimeAway {
+  id         String       @id @default(cuid())
+  businessId String
+  staffId    String
+  kind       TimeAwayKind
+  startDate  DateTime     @db.Date
+  /// The last day. Null when it repeats until someone ends it.
+  endDate    DateTime?    @db.Date
+  /// Weekdays it falls on, 0 = Sunday. Empty for every day in between.
+  weekdays   Int[]
+  /// HH:MM on the salon's clock; both null for all day.
+  startTime  String?
+  endTime    String?
+  note       String?      @db.VarChar(200)
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([staffId, startDate, endDate])
+  @@index([businessId, startDate, endDate])
+  @@index([createdById])
+  @@map("time_away")
+}
+
+/// Nothing writes or reads this: a stylist's time away is TimeAway.
 model TimeOffRequest {
   id           String        @id @default(cuid())
   staffId      String
@@ -1741,6 +1806,13 @@ enum AutomationType {
   PROMOTIONAL
   REVIEW_REQUEST
   CANCELLATION_NOTICE
+}
+
+enum TimeAwayKind {
+  BREAK
+  BLOCKED
+  DAY_OFF
+  SICK
 }
 
 enum TimeOffStatus {

@@ -1,6 +1,7 @@
 'use client';
 
-import { formatDuration, formatMoney } from '@/lib/booking/booking-format';
+import { formatDuration } from '@/lib/booking/booking-format';
+import { priceRange } from '@/lib/booking/visit-price';
 import type { BookableService } from '@/lib/services/public-booking-catalogue';
 import { Check, Plus } from 'lucide-react';
 import { StepHeading } from './step-heading';
@@ -55,7 +56,10 @@ export function ServiceMenu({
             {list.map(service => {
               const added = basket.some(item => item.id === service.id);
               const duration = formatDuration(service.duration);
-              const price = formatMoney(service.price, currency);
+              const price = priceRange(
+                service.staff.map(person => person.price),
+                currency
+              );
               return (
                 <li key={service.id} className="flex items-center gap-2">
                   <button
@@ -88,10 +92,10 @@ export function ServiceMenu({
                       aria-pressed={added}
                       disabled={!added && full}
                       aria-label={`Add ${service.name} to this visit`}
-                      className={`focus-visible:outline-focus grid size-9 shrink-0 place-items-center rounded-full border transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40 ${
+                      className={`focus-visible:outline-focus grid size-9 shrink-0 place-items-center rounded-full border transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40 pointer-coarse:size-11 ${
                         added
                           ? 'border-ink-strong bg-ink-strong text-canvas'
-                          : 'border-line-strong text-ink hover:border-ink-strong hover:text-ink-strong'
+                          : 'border-line-control text-ink hover:border-ink-strong hover:text-ink-strong'
                       }`}
                     >
                       {added ? (

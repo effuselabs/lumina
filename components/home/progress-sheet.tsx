@@ -193,7 +193,7 @@ export function ProgressSheet() {
       />
 
       <Marker name="Now">
-        <span className="bg-gold absolute inset-x-0 h-0.5 -translate-y-1/2 shadow-[0_0_12px_color-mix(in_oklch,var(--ui-gold)_55%,transparent)] forced-colors:bg-[CanvasText]" />
+        <span className="bg-gold absolute inset-x-0 h-0.5 -translate-y-1/2 shadow-[0_0_12px_color-mix(in_oklch,var(--ui-gold)_55%,transparent)]" />
         <span className="bg-gold absolute left-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full" />
       </Marker>
 

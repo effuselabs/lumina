@@ -33,8 +33,15 @@
   device's setting, which the theme rule (lib/theme/initial-theme.ts) has
   already weighed. This is Tailwind 3's class strategy, selector for
   selector, so no `dark:` utility changed when the config went (#179).
+  Not on paper, where every page is light (#252).
 */
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark {
+  @media not print {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 /* Listed in tailwind-3-compat.css, which defines them the Tailwind 3 way. */
 /* prettier-ignore */
@@ -114,319 +121,12 @@
   animation-delay: 150ms;
 }
 
-@utility text-lumina-coral {
-  --tw-sort: forced-color-adjust;
-  color: var(--lumina-coral);
-  color: var(--lumina-coral);
-  color: var(--lumina-coral);
-}
-
 @utility aspect-square {
   --tw-sort: forced-color-adjust;
   aspect-ratio: 1 / 1;
 }
 
-@utility stat-card {
-  --tw-sort: forced-color-adjust;
-  /* ===== STAT CARD COMPONENT STYLES ===== */
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  box-shadow: var(--dashboard-shadow);
-  transition: all 0.2s ease-in-out;
-  contain: layout style;
-
-  &:hover {
-    box-shadow: var(--dashboard-shadow-lg);
-    transform: translateY(-2px);
-  }
-}
-
-@utility stat-card-header {
-  --tw-sort: forced-color-adjust;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-@utility stat-card-content {
-  --tw-sort: forced-color-adjust;
-  flex: 1;
-  min-width: 0;
-}
-
-@utility stat-card-title {
-  --tw-sort: forced-color-adjust;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-foreground-muted);
-  margin-bottom: 0.5rem;
-  line-height: 1.25rem;
-}
-
-@utility stat-card-value {
-  --tw-sort: forced-color-adjust;
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--color-foreground);
-  line-height: 2.25rem;
-  margin-bottom: 0.25rem;
-
-  .stat-card-compact & {
-    font-size: 1.5rem;
-    line-height: 1.75rem;
-  }
-
-  .stat-card-large & {
-    font-size: 2.5rem;
-    line-height: 2.75rem;
-  }
-}
-
-@utility stat-card-change {
-  --tw-sort: forced-color-adjust;
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1rem;
-}
-
-@utility stat-card-change-indicator {
-  --tw-sort: forced-color-adjust;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-@utility stat-card-change-increase {
-  --tw-sort: forced-color-adjust;
-  color: var(--semantic-success);
-}
-
-@utility stat-card-change-decrease {
-  --tw-sort: forced-color-adjust;
-  color: var(--semantic-error);
-}
-
-@utility stat-card-change-neutral {
-  --tw-sort: forced-color-adjust;
-  color: var(--color-foreground-muted);
-}
-
-@utility stat-card-change-placeholder {
-  --tw-sort: forced-color-adjust;
-  height: 1rem;
-}
-
-@utility stat-card-icon-container {
-  --tw-sort: forced-color-adjust;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0.5rem;
-  background-color: var(--color-background-muted);
-  flex-shrink: 0;
-
-  .stat-card-compact & {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-
-  .stat-card-large & {
-    width: 4rem;
-    height: 4rem;
-  }
-}
-
-@utility stat-card-icon {
-  --tw-sort: forced-color-adjust;
-  width: 1.5rem;
-  height: 1.5rem;
-  color: var(--color-foreground-secondary);
-
-  .stat-card-compact & {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-
-  .stat-card-large & {
-    width: 2rem;
-    height: 2rem;
-  }
-}
-
-@utility stat-card-footer {
-  --tw-sort: forced-color-adjust;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-border);
-}
-
-@utility link-stat-card-action {
-  --tw-sort: forced-color-adjust;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--lumina-coral);
-  text-decoration: none;
-  transition: color 0.2s ease-in-out;
-
-  &:hover {
-    color: var(--lumina-gold);
-  }
-}
-
-@utility stat-card-action-icon {
-  --tw-sort: forced-color-adjust;
-  font-size: 0.75rem;
-}
-
-@utility stat-card-compact {
-  --tw-sort: forced-color-adjust;
-  /* Size Variants */
-  padding: 1rem;
-
-  & .stat-card-value {
-    font-size: 1.5rem;
-    line-height: 1.75rem;
-  }
-
-  & .stat-card-icon-container {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-
-  & .stat-card-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-}
-
-@utility stat-card-large {
-  --tw-sort: forced-color-adjust;
-  padding: 2rem;
-
-  & .stat-card-value {
-    font-size: 2.5rem;
-    line-height: 2.75rem;
-  }
-
-  & .stat-card-icon-container {
-    width: 4rem;
-    height: 4rem;
-  }
-
-  & .stat-card-icon {
-    width: 2rem;
-    height: 2rem;
-  }
-}
-
-@utility stat-card-loading {
-  --tw-sort: forced-color-adjust;
-  /* Loading States */
-  pointer-events: none;
-}
-
-@utility stat-card-skeleton-title {
-  --tw-sort: forced-color-adjust;
-  background: linear-gradient(
-    90deg,
-    var(--color-background-muted) 25%,
-    var(--color-border) 50%,
-    var(--color-background-muted) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
-  border-radius: 0.25rem;
-  height: 1rem;
-  width: 60%;
-  margin-bottom: 0.5rem;
-}
-
-@utility stat-card-skeleton-value {
-  --tw-sort: forced-color-adjust;
-  background: linear-gradient(
-    90deg,
-    var(--color-background-muted) 25%,
-    var(--color-border) 50%,
-    var(--color-background-muted) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
-  border-radius: 0.25rem;
-  height: 2rem;
-  width: 80%;
-  margin-bottom: 0.25rem;
-}
-
-@utility stat-card-skeleton-change {
-  --tw-sort: forced-color-adjust;
-  background: linear-gradient(
-    90deg,
-    var(--color-background-muted) 25%,
-    var(--color-border) 50%,
-    var(--color-background-muted) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
-  border-radius: 0.25rem;
-  height: 0.75rem;
-  width: 50%;
-}
-
-@utility stat-card-skeleton-icon {
-  --tw-sort: forced-color-adjust;
-  background: linear-gradient(
-    90deg,
-    var(--color-background-muted) 25%,
-    var(--color-border) 50%,
-    var(--color-background-muted) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
-  border-radius: 0.25rem;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0.5rem;
-}
-
-@utility stat-card-skeleton-action {
-  --tw-sort: forced-color-adjust;
-  background: linear-gradient(
-    90deg,
-    var(--color-background-muted) 25%,
-    var(--color-border) 50%,
-    var(--color-background-muted) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
-  border-radius: 0.25rem;
-  height: 1rem;
-  width: 40%;
-}
-
-@utility text-lumina-primary {
-  --tw-sort: forced-color-adjust;
-  /* Brand text is deep teal. Gold on white is 1.44:1, and this class was on
-     113 elements across the dashboard, all on light surfaces. Gold stays the
-     colour of fills and accents (docs/PLAN.md, 3c′). */
-  color: var(--deep-teal);
-}
-
-@utility text-lumina-secondary {
-  --tw-sort: forced-color-adjust;
-  color: var(--ui-ink-brand);
-}
-
-@utility in-view {
-  --tw-sort: forced-color-adjust;
-} /*
+/*
  ===== PREMIUM CARD SYSTEM ===== */ /* =
 ==== TESTIMONIAL CARD PREMIUM ANIMATIONS ===== */
 
@@ -531,23 +231,21 @@
  * __tests__/design/dark-theme-cascade.test.ts fails if it does not.
  */
 
-.dark {
-  color-scheme: dark;
+@media not print {
+  .dark {
+    color-scheme: dark;
 
-  /* `status` is tuned for white; these clear AA on every dark surface, and
+    /* `status` is tuned for white; these clear AA on every dark surface, and
      fills carry dark text instead of white. */
-  --color-success: var(--semantic-success-on-dark);
-  --color-warning: var(--semantic-warning-on-dark);
-  --color-error: var(--semantic-error-on-dark);
-  --color-info: var(--semantic-info-on-dark);
-  --color-success-foreground: var(--theme-dark-background);
-  --color-warning-foreground: var(--theme-dark-background);
-  --color-error-foreground: var(--theme-dark-background);
-  --color-info-foreground: var(--theme-dark-background);
-}
-
-.dark .text-lumina-primary {
-  color: var(--lumina-gold);
+    --color-success: var(--semantic-success-on-dark);
+    --color-warning: var(--semantic-warning-on-dark);
+    --color-error: var(--semantic-error-on-dark);
+    --color-info: var(--semantic-info-on-dark);
+    --color-success-foreground: var(--theme-dark-background);
+    --color-warning-foreground: var(--theme-dark-background);
+    --color-error-foreground: var(--theme-dark-background);
+    --color-info-foreground: var(--theme-dark-background);
+  }
 }
 
 /* ===== NEXT.JS FONT OPTIMIZATION ===== */
@@ -588,6 +286,60 @@
   }
 }
 
+/*
+  Fingers (#252). Every control is at least the token's 44px where the pointer
+  is a finger: phones, and the front desk's tablet. What stays its own size
+  takes the tap around it instead: a checkbox, a switch, words underlined in a
+  line. The calendar's grid is left alone, since there a height is a length of
+  time.
+*/
+@layer base {
+  @media (pointer: coarse) {
+    button:not([data-calendar-grid] *),
+    :is(a, label):is(.h-8, .h-9, .h-10),
+    select,
+    input:not([type='checkbox'], [type='radio'], [type='hidden'], .sr-only) {
+      min-height: var(--touch-target);
+      min-width: var(--touch-target);
+    }
+
+    :is(
+      button.underline,
+      button:is([role='checkbox'], [role='radio'], [role='switch'])
+    ) {
+      min-height: 0;
+      min-width: 0;
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 50% auto auto 50%;
+        width: max(100%, var(--touch-target));
+        height: var(--touch-target);
+        translate: -50% -50%;
+      }
+    }
+  }
+}
+
+/*
+ * Where a toast sits (components/ui/toaster.tsx): clear of the home indicator,
+ * and above the phone's tab bar. It covered the bar, so for as long as "Saved"
+ * was up there was no way to go anywhere else.
+ */
+@layer base {
+  :root {
+    --toast-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  @media (width < 64rem) {
+    :root:has([data-tab-bar]) {
+      --toast-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+  }
+}
+
 /* ===== PERFORMANCE OPTIMIZATIONS ===== */
 @layer utilities {
   @keyframes float {
@@ -608,15 +360,6 @@
       color-mix(in oklab, var(--lumina-coral) 5%, transparent) 100%
     );
   }
-
-  @keyframes skeleton-loading {
-    0% {
-      background-position: 200% 0;
-    }
-    100% {
-      background-position: -200% 0;
-    }
-  }
 }
 
 /* ===== DARK MODE SUPPORT ===== */
@@ -626,149 +369,7 @@
   }
 }
 
-@layer utilities {
-  /* Animated StatCard Base Styles */
-  .stat-card-animated {
-    opacity: 0;
-    transform: translateY(20px) translateZ(0);
-    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-    will-change: transform, opacity;
-  }
-
-  .stat-card-animated.in-view {
-    opacity: 1;
-    transform: translateY(0) translateZ(0);
-  }
-
-  /* Count-up Animation Styles */
-  .stat-card-value-counting {
-    font-variant-numeric: tabular-nums;
-    transition: all 0.3s ease-out;
-    will-change: contents;
-  }
-
-  /* Staggered Animation Delays for Multiple StatCards */
-  .stat-card-animated:nth-child(1) {
-    transition-delay: 0ms;
-  }
-
-  .stat-card-animated:nth-child(2) {
-    transition-delay: 100ms;
-  }
-
-  .stat-card-animated:nth-child(3) {
-    transition-delay: 200ms;
-  }
-
-  .stat-card-animated:nth-child(4) {
-    transition-delay: 300ms;
-  }
-
-  .stat-card-animated:nth-child(5) {
-    transition-delay: 400ms;
-  }
-
-  .stat-card-animated:nth-child(6) {
-    transition-delay: 500ms;
-  }
-
-  /* Enhanced StatCard Hover Effects with Animation */
-  .stat-card-animated:hover {
-    transform: translateY(-4px) translateZ(0);
-    box-shadow:
-      var(--dashboard-shadow-lg),
-      0 0 20px rgba(255, 210, 90, 0.1);
-  }
-
-  /* Progress Indicator Animation */
-  .stat-card-progress {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .stat-card-progress::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 2px;
-    background: var(--lumina-radiant-gradient);
-    animation: progressSlide 2s ease-out forwards;
-    animation-delay: 0.5s;
-  }
-
-  @keyframes progressSlide {
-    to {
-      left: 0;
-    }
-  }
-
-  /* Visual Enhancement for Animated Values */
-  .stat-card-value-enhanced {
-    position: relative;
-    display: inline-block;
-  }
-
-  .stat-card-value-enhanced::after {
-    content: '';
-    position: absolute;
-    bottom: -2px;
-    left: 0;
-    width: 0;
-    height: 2px;
-    background: var(--lumina-radiant-gradient);
-    transition: width 0.8s ease-out;
-    transition-delay: 0.3s;
-  }
-
-  .stat-card-animated.in-view .stat-card-value-enhanced::after {
-    width: 100%;
-  }
-
-  /* Reduced Motion Fallbacks for StatCard Animations */
-  @media (prefers-reduced-motion: reduce) {
-    .stat-card-animated {
-      opacity: 1;
-      transform: none;
-      transition: none;
-      will-change: auto;
-    }
-
-    .stat-card-animated.in-view {
-      transform: none;
-    }
-
-    .stat-card-animated:hover {
-      transform: none;
-      box-shadow: var(--dashboard-shadow);
-    }
-
-    .stat-card-progress::before {
-      animation: none;
-      left: 0;
-    }
-
-    .stat-card-value-enhanced::after {
-      width: 100%;
-      transition: none;
-    }
-
-    .stat-card-value-counting {
-      transition: none;
-      will-change: auto;
-    }
-  }
-
-  /* Performance Optimization for StatCard Animations */
-  .stat-card-animated {
-    contain: layout style paint;
-  }
-
-  .stat-card-animated.in-view {
-    contain: layout style;
-  }
-} /* Force ove
+/* Force ove
 rride any cached debug styles */
 
 /* Ensure clean testimonial card appearance */ /* Em

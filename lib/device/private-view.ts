@@ -1,6 +1,6 @@
 import { maskName } from '@/lib/device/mask';
 import type { CalendarDay } from '@/lib/services/calendar-day';
-import type { ClientCard } from '@/lib/services/client-book';
+import type { ClientCard, ClientCardVisit } from '@/lib/services/client-book';
 import type { SearchResults } from '@/lib/services/dashboard-search';
 
 /**
@@ -17,12 +17,15 @@ const initial = (last: string) =>
 export function privateDay(day: CalendarDay): CalendarDay {
   return {
     ...day,
+    // That someone is away, not why.
+    away: day.away.map(each => ({ ...each, kind: null, note: null })),
     visits: day.visits.map(visit => ({
       ...visit,
       client: {
         ...visit.client,
         lastName: initial(visit.client.lastName),
         name: maskName(visit.client.name),
+        onFile: visit.client.onFile && maskName(visit.client.onFile),
       },
     })),
   };
@@ -42,9 +45,10 @@ export function privateClients<Client extends { lastName: string }>(
  * can say anything) and no prices, since a shared device shows no takings.
  */
 export function privateCard(card: ClientCard): ClientCard {
-  const hide = <Visit extends { price: number | null }>(visit: Visit) => ({
+  const hide = (visit: ClientCardVisit): ClientCardVisit => ({
     ...visit,
     price: null,
+    bookedFor: visit.bookedFor && maskName(visit.bookedFor),
   });
   return {
     ...card,
