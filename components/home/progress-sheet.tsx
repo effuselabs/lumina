@@ -4,7 +4,6 @@ import { issueLink } from '@/lib/site/links';
 import {
   LANES,
   type ProgressItem,
-  afterLaunch,
   beforeLaunch,
   works,
 } from '@/lib/site/progress';
@@ -14,10 +13,11 @@ import { type ReactNode } from 'react';
 /*
  * Where Lumina stands, drawn as its own day on the calendar: a column for
  * whoever the work is for, what's done above the gold now-line in the tint of
- * a client who has arrived and with a check, what's left before launch below
- * it with its lane's hue, and what comes later as open time. Done has to look
- * at least as strong as unfinished, in the light theme too. The second line is launch, with First Light
- * on its horizon. Same blocks, hues and now-line as the calendar itself
+ * a client who has arrived and with a check, and what's left before launch
+ * below it with its lane's hue. Done has to look at least as strong as
+ * unfinished, in the light theme too. The day ends at launch, with First Light
+ * on its horizon; what is planned after that has its own section
+ * (planned-features.tsx). Same blocks, hues and now-line as the calendar itself
  * (components/calendar/day-grid.tsx).
  *
  * Below 1024px the gutter's titles move above their row. Below 768px the
@@ -49,7 +49,7 @@ function Check() {
   );
 }
 
-type Stage = 'works' | 'before' | 'after';
+type Stage = 'works' | 'before';
 
 function Block({ item, stage }: { item: ProgressItem; stage: Stage }) {
   if (stage === 'works') {
@@ -64,18 +64,11 @@ function Block({ item, stage }: { item: ProgressItem; stage: Stage }) {
     );
   }
   return (
-    <li
-      className={cn(
-        'relative overflow-hidden rounded-md border py-2.5 pr-3 pl-4 text-sm leading-6',
-        stage === 'before' ? 'border-line' : 'border-line-strong border-dashed'
-      )}
-    >
-      {stage === 'before' && (
-        <span
-          aria-hidden="true"
-          className={cn('absolute inset-y-0 left-0 w-[3px]', HUE[item.lane])}
-        />
-      )}
+    <li className="border-line relative overflow-hidden rounded-md border py-2.5 pr-3 pl-4 text-sm leading-6">
+      <span
+        aria-hidden="true"
+        className={cn('absolute inset-y-0 left-0 w-[3px]', HUE[item.lane])}
+      />
       <p className="text-ink-strong font-semibold">
         {item.issue ? (
           <a
@@ -213,12 +206,14 @@ export function ProgressSheet() {
         />
       </Marker>
 
-      <Row
-        title="After launch"
-        note="Planned. No dates until there’s something to show."
-        items={afterLaunch}
-        stage="after"
-      />
+      <p className="text-ink-soft px-4 pt-7 pb-5 text-center text-sm leading-6 lg:pl-44">
+        <a
+          href="#planned"
+          className="text-ink-strong focus-visible:outline-focus rounded-sm underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          What’s planned after that
+        </a>
+      </p>
     </div>
   );
 }

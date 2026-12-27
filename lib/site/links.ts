@@ -9,6 +9,8 @@ const EFFUSE_LABS = 'https://www.effuse.io';
 export const siteLinks = {
   source: REPOSITORY,
   plan: `${REPOSITORY}/blob/main/docs/PLAN.md`,
+  /** What is planned after launch, feature by feature. */
+  features: `${REPOSITORY}/blob/main/docs/PLAN.md#after-launch-every-planned-feature`,
   quickStart: `${REPOSITORY}#quick-start`,
   licence: `${REPOSITORY}/blob/main/LICENSE`,
   effuseLabs: EFFUSE_LABS,

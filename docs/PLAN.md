@@ -145,13 +145,9 @@ What the stages after it build on:
 first. Shared-device mode gets its check on a real 2019 iPad before a salon
 relies on it ([#163](https://github.com/effuselabs/lumina/issues/163)).
 
-**The pilot decides what is built next.** Likely candidates, not promises, each
-getting its issue when a salon asks: processing time
-([#225](https://github.com/effuselabs/lumina/issues/225)), text reminders ([#293](https://github.com/effuselabs/lumina/issues/293)),
-deposits, card payments with an account for each salon, a waitlist, repeat
-visits, booking for someone else, commission statements, a colour card, one
-stylist's week, help when a stylist is sick or running late, an activity log,
-and installing Lumina on a phone.
+**The pilot decides what is built next.** The candidates, their size and a
+starting order are in
+[After launch](#after-launch-every-planned-feature).
 
 ### Stage 5: launch
 
@@ -195,18 +191,92 @@ that release goes out through the pipeline and not by hand.
 - **Ratchets:** lint rules from warning to error as their counts reach zero
   ([#81](https://github.com/effuselabs/lumina/issues/81)); a marker or test for database models nothing uses ([#82](https://github.com/effuselabs/lumina/issues/82)).
 - **What the pilot asked for**, one feature at a time, each with its own
-  end-to-end spec.
+  end-to-end spec, from the list below.
+
+## After launch: every planned feature
+
+Agreed by Jeremy on 2026-12-27. The list comes from the plan audit, with stock
+and email campaigns moved up to Next, and payments from Square, the calendar
+feed and marketing by text added. The home page shows it ("What else is
+planned", `lib/site/progress.ts`), and a test keeps the two the same.
+
+**Sizes:** S is one small pull request, M is a few, L is a stage of its own.
+**How each is built:** it gets an issue when it is about to start, with its
+scope checked against what the pilot salons do today. It lands in pieces that
+each work, behind a setting the owner turns on, with an end-to-end spec, and
+its line on the home page moves to "Works today" in the last one.
+
+### Next
+
+Starts once the pilot salons use Lumina every day. What they ask for goes
+first; otherwise, this order: what saves the desk typing, then what brings
+clients back, then what takes money.
+
+| Order | Feature                                 | Size | Builds on                                                                                                                                                                 | Scope                                                                                                                                                                                                                                                          |
+| ----- | --------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Payments from Square                    | M    | Recorded sales (done)                                                                                                                                                     | A salon connects its Square account. Every payment taken there arrives with its amount, tip and refunds, and is matched to the visit; the desk picks when two could fit. The day’s sales and the till count it once. Moneris, Clover and Stripe follow, M each |
+| 2     | Products and stock                      | L    | Selling products (done)                                                                                                                                                   | A count for each product that goes down with a sale and up with a refund, deliveries and corrections with a reason, a low-stock list to reorder from, cost and margin. Suppliers and purchase orders only if asked for                                         |
+| 3     | Commission statements                   | M    | Recorded sales (done)                                                                                                                                                     | A pay period for each stylist: services, products, tips and rate, less refunds. Printed or exported. Working out payroll stays outside Lumina                                                                                                                  |
+| 4     | Reminders by text                       | L    | [#195](https://github.com/effuselabs/lumina/issues/195)                                                                                                                   | [#293](https://github.com/effuselabs/lumina/issues/293): on or off for each salon, the client’s consent, STOP honoured, and what it cost. Needs a texting provider, so a price                                                                                 |
+| 5     | Email campaigns                         | L    | [#120](https://github.com/effuselabs/lumina/issues/120), [#281](https://github.com/effuselabs/lumina/issues/281), [#282](https://github.com/effuselabs/lumina/issues/282) | Pick who (not seen in a while, a service, a stylist), write it, see it, send it. Only to clients who agreed, with one-click unsubscribe and the salon’s postal address                                                                                         |
+| 6     | Review requests                         | S    | [#120](https://github.com/effuselabs/lumina/issues/120), [#282](https://github.com/effuselabs/lumina/issues/282)                                                          | One email after a finished visit, to the salon’s own review link. Never filtered to happy clients                                                                                                                                                              |
+| 7     | A second client while a colour develops | L    | Visit parts (done)                                                                                                                                                        | [#225](https://github.com/effuselabs/lumina/issues/225): processing time on a service, offered online and at the desk                                                                                                                                          |
+| 8     | Repeat visits                           | M    |                                                                                                                                                                           | Every so many weeks, with clashes shown before they are saved; change one or all that follow. Rebook in 4, 6 or 8 weeks from the payment sheet                                                                                                                 |
+| 9     | Taking cards through Lumina             | L    | Payments from Square                                                                                                                                                      | Stripe first, with an account for each salon: the total goes to the terminal and the result comes back. Then Square Terminal, Moneris Go and Clover, M each                                                                                                    |
+| 10    | Deposits and cards on file              | L    | Taking cards through Lumina                                                                                                                                               | A rule for each service or for new clients, the salon’s own cancellation notice shown before paying, refunds, and a no-show fee charged by a person                                                                                                            |
+| 11    | A waitlist                              | M    | [#120](https://github.com/effuselabs/lumina/issues/120), [#195](https://github.com/effuselabs/lumina/issues/195)                                                          | Clients name days, a stylist and a service; a cancelled time is offered to one at a time, and lapses                                                                                                                                                           |
+| 12    | When a stylist is sick or running late  | M    | [#226](https://github.com/effuselabs/lumina/issues/226)                                                                                                                   | Everyone affected in one list: move, reassign or tell, with one undo                                                                                                                                                                                           |
+| 13    | Booking for a child or a friend         | M    |                                                                                                                                                                           | One contact, several people, each with their own history and notes                                                                                                                                                                                             |
+| 14    | A colour card                           | M    | [#283](https://github.com/effuselabs/lumina/issues/283)                                                                                                                   | Formula, developer, timing, patch-test date and photos on the client, newest first. Photos need storage and a consent note                                                                                                                                     |
+| 15    | One stylist’s week                      | M    |                                                                                                                                                                           | Seven days of one column, on a desktop and a phone                                                                                                                                                                                                             |
+| 16    | Lumina on a stylist’s phone             | M    |                                                                                                                                                                           | Installable from the browser, with alerts for a new, moved or cancelled booking                                                                                                                                                                                |
+| 17    | Google, Apple and Outlook calendars     | S    |                                                                                                                                                                           | A private, read-only calendar address for each stylist, which they can replace. First names and services only                                                                                                                                                  |
+| 18    | A record of changes                     | M    |                                                                                                                                                                           | Who moved, cancelled, refunded or exported what, and when, for owners. The audit table exists; no screen reads it                                                                                                                                              |
+
+### Later
+
+Waits for salons that pay, because each of these has to be kept running.
+
+| Feature                                 | Size | Builds on                                               | Scope                                                                                                                                     |
+| --------------------------------------- | ---- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Marketing by text                       | M    | Reminders by text, Email campaigns                      | Campaigns sent as texts, with a separate yes for marketing, quiet hours and a spending limit                                              |
+| QuickBooks and Xero                     | M    | Recorded sales (done)                                   | One entry a day: sales by type, tax, tips, and how it was paid. Sent again when a past day is corrected. A spreadsheet export comes first |
+| Gift cards, packages and memberships    | L    | Taking cards through Lumina                             | Gift cards first: sold, part-used, and owed until used. Then prepaid visits, then monthly billing                                         |
+| Booking buttons on Google and Instagram | M    |                                                         | Listed with Google as a booking provider, with each salon’s services and prices kept in step. Pasting the booking link in works today     |
+| Two stylists, rooms and chairs          | L    | Visit parts (done)                                      | A visit whose parts need different people or a shared room, basin or chair, and never clash                                               |
+| A walk-in queue                         | L    |                                                         | Join at the desk or by QR code, an estimated wait, and a text or a call when it’s time                                                    |
+| Group bookings                          | L    | Two stylists, rooms and chairs                          | Several people, one organiser, one deposit                                                                                                |
+| Consent and intake forms                | L    | [#283](https://github.com/effuselabs/lumina/issues/283) | Built by the salon, filled in before the visit, signed, dated and kept with the client                                                    |
+| Chair renters’ own money                | L    | Taking cards through Lumina                             | Their own prices, payments and reports; rent tracked; the salon sees the calendar only                                                    |
+| Several locations                       | L    |                                                         | One owner and client list; hours, staff, stock and till for each address                                                                  |
+| French                                  | L    |                                                         | The booking page and emails, checked by a fluent reader. Quebec needs legal advice as well                                                |
+| A way in for other software             | L    |                                                         | A documented API and webhooks, with keys an owner can withdraw. Not a paid tier                                                           |
+
+### Working with other tools
+
+What was checked on 2026-12-27, so nobody scopes it from memory. Check again
+before building.
+
+| Tool               | What it allows                                                                                                                                                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Square             | [Payment events](https://developer.squareup.com/docs/payments-api/webhooks) cover every payment on the account, whichever Square product took it. That is why it goes first: the salon changes nothing. A payment [carries](https://developer.squareup.com/reference/square/objects/Payment) its amount, tip, refunds and team member |
+| Stripe             | [Terminal works in Canada](https://docs.stripe.com/terminal/canada), Interac included. Interac can't hold an amount for later, and its refunds need the card in hand, so a card kept for no-shows has to be a credit card                                                                                                             |
+| Moneris Go, Clover | A total can be sent to the terminal and the result read back ([Moneris](https://developer.moneris.com/moneris-go/docs/cloud-integration), [Clover](https://docs.clover.com/docs/rest-pay-intro)). Each needs its own app on the terminal, and approval steps still to be read                                                         |
+| QuickBooks Online  | Sending records is [reported to be free](https://www.apideck.com/blog/quickbooks-api-pricing-and-the-intuit-app-partner-program), and reading them metered. Intuit's own page couldn't be read                                                                                                                                        |
+| Xero               | [Free for five salons](https://developer.xero.com/pricing), then from 35 Australian dollars a month: spending, so Jeremy's call                                                                                                                                                                                                       |
+| Google             | An owner can [add a booking link](https://support.google.com/business/answer/6218037) today. A booking button with open times means [being a listed provider](https://developers.google.com/actions-center/verticals/appointments/redirect/policies/integration-policies?hl=en)                                                       |
+
+A salon on hosted Lumina connects its own account by signing in to it. Someone
+running their own copy uses their own keys, so nothing here can depend on
+Effuse Labs' servers.
+
+### Not planned
+
+A marketplace of salons, payroll, loyalty points, app store apps.
 
 ## Parked, not forgotten
 
-- **Later, for salons bigger than the first ones:** rooms and two stylists on
-  one visit, a walk-in queue, group bookings, stock, gift cards, packages and
-  memberships, accounting exports, chair renters' own money, consent forms,
-  review requests and email campaigns, several locations, French, a public API.
-- **Not planned:** a marketplace of salons, payroll, loyalty points, app store
-  apps.
 - **Client list filter** that reads "preferred staff" ([#85](https://github.com/effuselabs/lumina/issues/85))
-- **Analytics** by the salon's day ([#87](https://github.com/effuselabs/lumina/issues/87))
 - **Telling owners when a service drops off their booking page** ([#86](https://github.com/effuselabs/lumina/issues/86))
 - Roughly 20 database models with no code path; check for one that reads a
   model before building on it ([#82](https://github.com/effuselabs/lumina/issues/82))
@@ -218,19 +288,20 @@ that release goes out through the pipeline and not by hand.
 
 Dated, newest last; the issue holds the discussion.
 
-| Date       | Decision                                                                                                         | Record          |
-| ---------- | ---------------------------------------------------------------------------------------------------------------- | --------------- |
-| 2026-09-06 | AGPL-3.0; free to self-host, revenue from managed hosting and support                                            | below           |
-| 2026-10-01 | Dark mode is a requirement; brand text deep teal, gold for fills (superseded by P2)                              | history         |
-| 2026-10-24 | Insert Phase 6, a full rebuild; dark may become the default                                                      | #126            |
-| 2026-10-24 | Remove the home page's invented figures; platform admin as a CLI-granted role; free/paid statement in the README | #128, #72, #78  |
-| 2026-10-24 | A CLA now, naming Jeremy, keeping the project open source; Sentry for error tracking; DNS to Cloudflare later    | #77, #100, #120 |
-| 2026-10-24 | S1: public bookings never edit saved clients; the lookup goes                                                    | #138            |
-| 2026-10-24 | The direction, P1–P8 (confirmed point by point 2026-10-27)                                                       | #126            |
-| 2026-10-26 | The visual language; Fraunces; test on Jeremy's 2019 iPad and Samsung tablet; `/book` footer credit; `qrcode`    | #145            |
-| 2026-10-27 | First Light logo; a sunrise on sign-in; dark by default with light by choice                                     | #144            |
-| 2026-12-26 | The voice guide, with Lumina keeping its own beside Effuse Labs'                                                 | #127            |
-| 2026-12-27 | Phase 7 becomes five stages, with a full working day and a pilot before launch; security first                   | #167            |
+| Date       | Decision                                                                                                             | Record          |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 2026-09-06 | AGPL-3.0; free to self-host, revenue from managed hosting and support                                                | below           |
+| 2026-10-01 | Dark mode is a requirement; brand text deep teal, gold for fills (superseded by P2)                                  | history         |
+| 2026-10-24 | Insert Phase 6, a full rebuild; dark may become the default                                                          | #126            |
+| 2026-10-24 | Remove the home page's invented figures; platform admin as a CLI-granted role; free/paid statement in the README     | #128, #72, #78  |
+| 2026-10-24 | A CLA now, naming Jeremy, keeping the project open source; Sentry for error tracking; DNS to Cloudflare later        | #77, #100, #120 |
+| 2026-10-24 | S1: public bookings never edit saved clients; the lookup goes                                                        | #138            |
+| 2026-10-24 | The direction, P1–P8 (confirmed point by point 2026-10-27)                                                           | #126            |
+| 2026-10-26 | The visual language; Fraunces; test on Jeremy's 2019 iPad and Samsung tablet; `/book` footer credit; `qrcode`        | #145            |
+| 2026-10-27 | First Light logo; a sunrise on sign-in; dark by default with light by choice                                         | #144            |
+| 2026-12-26 | The voice guide, with Lumina keeping its own beside Effuse Labs'                                                     | #127            |
+| 2026-12-27 | Phase 7 becomes five stages, with a full working day and a pilot before launch; security first                       | #167            |
+| 2026-12-27 | The planned features go on the home page, with sizes; stock and email campaigns next, and payments from Square first | #310            |
 
 ## Working agreement
 

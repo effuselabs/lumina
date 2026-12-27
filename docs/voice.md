@@ -147,8 +147,9 @@ plenty for a page.
 
 1. It is true of the code on `main` today, and a test would notice if it
    stopped being true.
-2. If it isn't built, it is under "Before launch" or "After launch", with its
-   issue. No dates.
+2. If it isn't built, it is under "Before launch" with its issue, or under
+   "What else is planned" with its size and a row in [`PLAN.md`](PLAN.md). No
+   dates.
 3. A salon owner could read it aloud to another owner without explaining it.
 4. Examples are marked as examples.
 5. Anything that commits Lumina or Effuse Labs (a price, a date, where hosted
