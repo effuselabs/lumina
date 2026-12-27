@@ -87,7 +87,8 @@ Role checks on every route
 ([#259](https://github.com/effuselabs/lumina/pull/259)), limits on sign-in and
 booking attempts, taking someone off the team
 ([#260](https://github.com/effuselabs/lumina/pull/260)), and the keyboard, sign-in,
-page-title and mistyped-address fixes are done. Left:
+page-title and mistyped-address fixes are done, and a shared tablet signs itself
+out whatever the wifi does. Left:
 
 | Work                                                 | Issue                                                   | Size |
 | ---------------------------------------------------- | ------------------------------------------------------- | ---- |
@@ -95,7 +96,6 @@ page-title and mistyped-address fixes are done. Left:
 | Error reporting switched on                          | [#100](https://github.com/effuselabs/lumina/issues/100) | S    |
 | Security headers, report-only first                  | [#70](https://github.com/effuselabs/lumina/issues/70)   | M    |
 | Routes no screen uses are removed                    | [#265](https://github.com/effuselabs/lumina/issues/265) | M    |
-| A shared tablet that loses wifi still signs out      | [#258](https://github.com/effuselabs/lumina/issues/258) | S    |
 
 ### Stage 2: run a whole day
 

@@ -187,6 +187,66 @@ test('covers itself after 2 minutes idle, and signs out after 30', async ({
   expect(session?.user ?? null).toBeNull();
 });
 
+test('can’t be reopened after 30 minutes with the wifi down, and signs out once it is back', async ({
+  page,
+}) => {
+  const business = await seededBusiness();
+  await page.clock.install();
+  await signInShared(page);
+  // Blank, so a time in it means the idle watch runs on the page opened next.
+  await page.evaluate(() =>
+    window.localStorage.removeItem('lumina-last-active')
+  );
+  await openToday(page, business.slug);
+  // Nothing still loading either: see the test above.
+  const watching = async () => {
+    await page.waitForLoadState('networkidle');
+    await page.waitForFunction(
+      () =>
+        window.localStorage.getItem('lumina-last-active') !== null &&
+        !document.querySelector('script[data-webpack]'),
+      undefined,
+      { timeout: 60_000 }
+    );
+  };
+  await watching();
+  const screen = page.locator('[data-privacy-screen]');
+
+  // A reload doesn't start the count again.
+  await page.clock.fastForward('20:00');
+  await expect(screen).toBeVisible();
+  await page.reload();
+  await expect(screen).toBeVisible({ timeout: 60_000 });
+  await watching();
+
+  await page.route('**/api/auth/signout', route => route.abort());
+  await page.clock.fastForward('10:01');
+  await expect(screen).toContainText('Still signing out');
+  await screen.click();
+  await page.keyboard.press('Enter');
+  await expect(screen).toBeVisible();
+  await expect(page.locator('[data-today]')).toBeHidden();
+
+  // Nor does a reload, with the session itself still alive.
+  await page.reload();
+  await expect(screen).toContainText('Still signing out', { timeout: 60_000 });
+  await screen.click();
+  await expect(screen).toBeVisible();
+
+  await page.unroute('**/api/auth/signout');
+  await page.clock.fastForward('00:11');
+  await page.waitForURL(/\/auth\/signin/, { timeout: 30_000 });
+  const session = await (await page.request.get('/api/auth/session')).json();
+  expect(session?.user ?? null).toBeNull();
+
+  // What that session left behind doesn't sign the next one out.
+  await signInShared(page);
+  await openToday(page, business.slug);
+  await watching();
+  await page.clock.fastForward('02:01');
+  await expect(screen).toContainText('Tap anywhere to continue');
+});
+
 test('stays signed out when an answer already on its way brings the session back', async ({
   page,
 }) => {

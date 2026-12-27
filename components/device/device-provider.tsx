@@ -16,11 +16,14 @@ const PrivacyGuard = lazy(() => import('./privacy-guard'));
 export function DeviceProvider({
   preferences,
   logo,
+  signedInAt,
   children,
 }: {
   preferences: DevicePreferences;
   /** The salon's logo, for the privacy screen. */
   logo: string | null;
+  /** When this session began, so an earlier one's idle time isn't its own. */
+  signedInAt: number;
   children: ReactNode;
 }) {
   const { shared, glass, reduceMotion } = preferences;
@@ -38,7 +41,7 @@ export function DeviceProvider({
       {children}
       {shared && (
         <Suspense fallback={null}>
-          <PrivacyGuard logo={logo} />
+          <PrivacyGuard logo={logo} signedInAt={signedInAt} />
         </Suspense>
       )}
     </DeviceContext.Provider>

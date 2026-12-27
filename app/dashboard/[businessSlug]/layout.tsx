@@ -1,7 +1,7 @@
 import { DeskProvider } from '@/components/desk/desk-provider';
 import { DeviceProvider } from '@/components/device/device-provider';
 import { NotificationsProvider } from '@/components/notifications/notifications-provider';
-import { requireBusinessAccess } from '@/lib/auth';
+import { auth, requireBusinessAccess } from '@/lib/auth';
 import { requestDevice } from '@/lib/device/device-cookies';
 import { unreadNotices } from '@/lib/services/staff-notifications';
 import type { Metadata } from 'next';
@@ -38,13 +38,18 @@ export default async function BusinessLayout(props: {
 }) {
   const { businessSlug } = await props.params;
   const { user, business, role } = await requireBusinessAccess(businessSlug);
-  const [unread, device] = await Promise.all([
+  const [unread, device, session] = await Promise.all([
     unreadNotices(business.id, user.id),
     requestDevice(),
+    auth(),
   ]);
 
   return (
-    <DeviceProvider preferences={device} logo={business.logo}>
+    <DeviceProvider
+      preferences={device}
+      logo={business.logo}
+      signedInAt={session?.signedInAt ?? 0}
+    >
       <DeskProvider
         businessId={business.id}
         businessSlug={businessSlug}
