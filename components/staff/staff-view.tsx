@@ -293,6 +293,8 @@ export function StaffView({
       {editing?.details && (
         <Suspense fallback={null}>
           <EditDialog
+            businessId={businessId}
+            canChangeRole={role === 'OWNER'}
             staff={editing.details}
             open
             onOpenChange={value => !value && setEditing(null)}

@@ -61,8 +61,6 @@ const SCOPED_BY_SESSION: Record<string, string> = {
  * not have to repeat the work.
  */
 const GUARDED_BY_INSPECTION: Record<string, string> = {
-  '/api/staff/[staffId]':
-    'loads the staff row with business.users filtered to session.user.id, then 403s on an empty list',
   '/api/notifications/preferences':
     'an HMAC of businessId + email, like an unsubscribe link — a capability, not a session',
 };

@@ -125,6 +125,62 @@ test('the owner gives a stylist a day they didn’t work, and the rota follows',
   }
 });
 
+test('the owner changes a stylist’s title and makes them a manager', async ({
+  page,
+}) => {
+  const business = await seededBusiness();
+  const stylist = await prisma.staff.findFirstOrThrow({
+    where: {
+      businessId: business.id,
+      isActive: true,
+      user: {
+        email: { not: DEMO_EMMA_EMAIL },
+        businesses: { some: { businessId: business.id, role: 'STAFF' } },
+      },
+    },
+    select: { id: true, displayName: true, title: true, userId: true },
+    orderBy: { displayName: 'desc' },
+  });
+  const membership = {
+    businessId_userId: { businessId: business.id, userId: stylist.userId },
+  };
+
+  try {
+    await signInAsOwner(page);
+    await openStaff(page, business.slug);
+    const sheet = await openStylist(page, stylist.displayName);
+    await sheet.getByRole('button', { name: 'Edit details and pay' }).click();
+    const dialog = page.getByRole('dialog', { name: /edit/i });
+    await dialog.getByLabel('Title').fill('Colour director');
+    await dialog.getByRole('combobox', { name: /role/i }).click();
+    await page.getByRole('option', { name: 'Manager' }).click();
+    await dialog.getByRole('button', { name: /save|update/i }).click();
+    await expect(dialog).toHaveCount(0);
+
+    expect(
+      await prisma.staff.findUnique({
+        where: { id: stylist.id },
+        select: { title: true },
+      })
+    ).toEqual({ title: 'Colour director' });
+    expect(
+      await prisma.businessUser.findUnique({
+        where: membership,
+        select: { role: true },
+      })
+    ).toEqual({ role: 'MANAGER' });
+  } finally {
+    await prisma.staff.update({
+      where: { id: stylist.id },
+      data: { title: stylist.title },
+    });
+    await prisma.businessUser.update({
+      where: membership,
+      data: { role: 'STAFF' },
+    });
+  }
+});
+
 test('a stylist sees the rota, but no pay and nothing to change', async ({
   page,
 }) => {

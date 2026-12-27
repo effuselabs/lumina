@@ -53,7 +53,12 @@ const nextConfig = {
 
   // SWC compiler optimizations
   compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
+    // Errors and warnings stay: this strips server code too, and stripping
+    // them left production with no record of anything that failed.
+    removeConsole:
+      process.env.NODE_ENV === 'production'
+        ? { exclude: ['error', 'warn'] }
+        : false,
     // Enable SWC minification for better performance
     styledComponents: false, // We're not using styled-components
   },

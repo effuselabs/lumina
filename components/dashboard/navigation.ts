@@ -7,7 +7,6 @@ import {
   Settings2,
   UserCheck,
   Users,
-  Wallet,
 } from 'lucide-react';
 
 /**
@@ -31,7 +30,7 @@ export interface NavigationItem {
 const MANAGING_ROLES = ['OWNER', 'MANAGER'];
 
 /** The salon's revenue, which a shared front-desk device never shows (#163). */
-const REVENUE = ['payments', 'analytics'];
+const REVENUE = ['analytics'];
 
 export function navigationFor(
   businessSlug: string,
@@ -73,13 +72,6 @@ export function navigationFor(
       label: 'Staff',
       href: `${base}/staff`,
       icon: UserCheck,
-      tab: false,
-    },
-    {
-      id: 'payments',
-      label: 'Payments',
-      href: `${base}/payments`,
-      icon: Wallet,
       tab: false,
     },
     {

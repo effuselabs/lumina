@@ -65,7 +65,12 @@ export default async function StaffPage(props: {
         week: managing ? editableWeek(stylist.week) : null,
         email: private_ ? stylist.email : null,
         pay: private_ ? stylist.pay : null,
-        details: private_ ? { id: stylist.id, ...stylist.details } : null,
+        // A manager changes stylists' details, not an owner's or a manager's
+        // (`saveStaffDetails` holds the rule).
+        details:
+          private_ && (role === 'OWNER' || stylist.role === 'STAFF')
+            ? { id: stylist.id, ...stylist.details }
+            : null,
       }))}
       invitations={managing ? roster.invitations : []}
       // Opened from the ⌘K palette (#105).

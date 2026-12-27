@@ -1,10 +1,9 @@
-import { authorizeBusinessAccess } from '@/lib/auth/business-access';
+import { authorizePlatformAdmin } from '@/lib/auth/platform-admin';
 import { appointmentPerformanceMonitor } from '@/lib/monitoring/appointment-performance-monitor';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 const GetPerformanceStatsSchema = z.object({
-  businessId: z.string().optional(),
   timeWindow: z.coerce.number().optional(), // milliseconds
 });
 
@@ -12,19 +11,13 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const params = GetPerformanceStatsSchema.parse({
-      businessId: searchParams.get('businessId'),
-      timeWindow: searchParams.get('timeWindow'),
+      timeWindow: searchParams.get('timeWindow') ?? undefined,
     });
 
-    const access = await authorizeBusinessAccess(params.businessId);
+    // The report covers every salon on this deployment, so it isn't one
+    // salon's to read.
+    const access = await authorizePlatformAdmin();
     if (!access.ok) return access.response;
-
-    /*
-     * NOTE: `generateReport` takes only a time window — it does not scope by
-     * business, so the numbers below are still application-wide. The check
-     * above stops a stranger asking, but does not yet make the answer theirs.
-     * Recorded in docs/PLAN.md.
-     */
 
     // Get performance statistics
     const stats = appointmentPerformanceMonitor.generateReport(

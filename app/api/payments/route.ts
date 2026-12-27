@@ -5,7 +5,9 @@
  */
 
 import { auth } from '@/auth';
+import { cardPaymentsOff } from '@/lib/financial/card-payments';
 import { createTransaction } from '@/lib/financial/transaction-service';
+import { managesSalon } from '@/lib/auth/business-access';
 import { prisma } from '@/lib/prisma';
 import { createPaymentIntent, getPaymentIntent } from '@/lib/stripe';
 import { NextRequest, NextResponse } from 'next/server';
@@ -27,6 +29,9 @@ const createPaymentSchema = z.object({
  * Creates a new payment intent for an appointment
  */
 export async function POST(request: NextRequest) {
+  const off = cardPaymentsOff();
+  if (off) return off;
+
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -86,7 +91,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!businessUser) {
+    if (!managesSalon(businessUser?.role)) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 
@@ -177,6 +182,9 @@ export async function POST(request: NextRequest) {
  * Retrieves payment intent details
  */
 export async function GET(request: NextRequest) {
+  const off = cardPaymentsOff();
+  if (off) return off;
+
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -192,9 +200,6 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
-
-    // Get payment intent from Stripe
-    const paymentIntent = await getPaymentIntent(paymentIntentId);
 
     // Get transaction record
     const transaction = await prisma.transaction.findFirst({
@@ -245,9 +250,12 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    if (!businessUser) {
+    if (!managesSalon(businessUser?.role)) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
+
+    // Get payment intent from Stripe
+    const paymentIntent = await getPaymentIntent(paymentIntentId);
 
     return NextResponse.json({
       paymentIntent: {
