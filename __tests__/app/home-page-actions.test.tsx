@@ -35,7 +35,11 @@ describe("the home page's main action", () => {
     })) {
       expect(link).toHaveAttribute('href', siteLinks.earlyAccess);
     }
-    expect(screen.getByText(/contact form/)).toBeInTheDocument();
+    expect(siteLinks.earlyAccess).toMatch(/\/products\/lumina#early-access$/);
+    // The form asks for no consent to later emails, so the page can't promise
+    // one: only a reply.
+    expect(screen.getByText(/we’ll write back/)).toBeInTheDocument();
+    expect(screen.queryByText(/email you when/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Get started' })).toBeNull();
   });
 

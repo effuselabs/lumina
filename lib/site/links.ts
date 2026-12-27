@@ -14,8 +14,10 @@ export const siteLinks = {
   quickStart: `${REPOSITORY}#quick-start`,
   licence: `${REPOSITORY}/blob/main/LICENSE`,
   effuseLabs: EFFUSE_LABS,
-  /** Effuse Labs' contact form, which is where early access is asked for. */
-  earlyAccess: `${EFFUSE_LABS}/#contact`,
+  /** Lumina's own form on Effuse Labs' site, which asks about the salon. */
+  earlyAccess: `${EFFUSE_LABS}/products/lumina#early-access`,
+  /** Effuse Labs' general form, for anything that isn't early access. */
+  contact: `${EFFUSE_LABS}/#contact`,
   hosting: `${EFFUSE_LABS}/services/self-hosting`,
 } as const;
 

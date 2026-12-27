@@ -222,7 +222,7 @@ export default function HomePage() {
             <p className="text-ink-muted mt-5 max-w-[34rem] text-sm leading-6">
               In pre-release: not ready for a salon’s real clients yet.
               {!openSignup &&
-                ' The button opens Effuse Labs’ contact form. Mention Lumina, and we’ll email you when early access opens.'}
+                ' The button opens a short form on Effuse Labs’ site. Tell us how your front desk works, and we’ll write back.'}
             </p>
           </div>
           <TicketPreview presets={PRESETS} />
@@ -344,7 +344,7 @@ export default function HomePage() {
               { name: 'Source code', href: siteLinks.source },
               { name: 'Licence', href: siteLinks.licence },
               { name: 'The plan', href: siteLinks.plan },
-              { name: 'Contact', href: siteLinks.earlyAccess },
+              { name: 'Contact', href: siteLinks.contact },
             ].map(({ name, href }) => (
               <li key={name}>
                 <a href={href} className={footerLink}>
