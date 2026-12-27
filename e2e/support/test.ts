@@ -3,6 +3,7 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   test as base,
+  expect,
 } from '@playwright/test';
 
 /**
@@ -21,12 +22,13 @@ import {
  */
 export const test = base.extend({
   context: async ({ context }, provide) => {
-    await withoutHotReload(context);
+    await prepare(context);
     await provide(context);
+    expect(takeViolations(), 'broke the content policy').toEqual([]);
   },
 });
 
-export { expect } from '@playwright/test';
+export { expect };
 
 /** Next's hot-reload socket, answered here and never by the dev server. */
 const HOT_RELOAD_SOCKET = /\/_next\/webpack-hmr/;
@@ -42,8 +44,45 @@ export async function newContext(
   options?: BrowserContextOptions
 ): Promise<BrowserContext> {
   const context = await browser.newContext(options);
-  await withoutHotReload(context);
+  await prepare(context);
   return context;
+}
+
+async function prepare(context: BrowserContext) {
+  await withoutHotReload(context);
+  await watchContentPolicy(context);
+}
+
+/**
+ * What a page did that its content policy forbids (#70). The policy only
+ * reports for now, so nothing looks broken when a page breaks it: every test
+ * fails instead, and enforcing it later can't be a surprise. One worker runs
+ * one test at a time, so one list serves every context in it.
+ */
+const violations = new Set<string>();
+
+async function watchContentPolicy(context: BrowserContext) {
+  await context.exposeBinding('reportViolation', (_source, found: string) => {
+    violations.add(found);
+  });
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', event => {
+      const { reportViolation } = window as unknown as {
+        reportViolation: (found: string) => void;
+      };
+      reportViolation(
+        `${location.pathname}: ${event.effectiveDirective} refused ` +
+          `${event.blockedURI} (${event.sourceFile}:${event.lineNumber}) ${event.sample}`
+      );
+    });
+  });
+}
+
+/** What has been refused since this was last asked, and a clean slate. */
+export function takeViolations(): string[] {
+  const found = [...violations];
+  violations.clear();
+  return found;
 }
 
 async function withoutHotReload(context: BrowserContext) {

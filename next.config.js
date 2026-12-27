@@ -120,10 +120,19 @@ const nextConfig = {
             key: 'Referrer-Policy',
             value: 'strict-origin-when-cross-origin',
           },
-          {
-            key: 'X-XSS-Protection',
-            value: '1; mode=block',
-          },
+          // Browsers use https here for a year, even for a typed address or
+          // an old http link. Ignored over plain http, so a self-hosted copy
+          // on a local network is unaffected. Not includeSubDomains: a
+          // self-hoster's other sites are theirs to decide.
+          ...(process.env.NODE_ENV === 'production'
+            ? [
+                {
+                  key: 'Strict-Transport-Security',
+                  value: 'max-age=31536000',
+                },
+              ]
+            : []),
+          // The Content-Security-Policy is made per request, in middleware.ts.
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',

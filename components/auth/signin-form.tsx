@@ -18,7 +18,7 @@ import { Loader2 } from 'lucide-react';
 import { signIn, useSession } from 'next-auth/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { z } from 'zod';
+import { z } from '@/lib/validations/browser-zod';
 
 const signInSchema = z.object({
   email: z.string().email('Enter your email, like name@example.com'),

@@ -95,7 +95,7 @@ out whatever the wifi does, and the 28 server routes no screen used are gone
 | ---------------------------------------------------- | ------------------------------------------------------- | ---- |
 | Next.js 16, before support for 15 ends on 2027-01-31 | [#261](https://github.com/effuselabs/lumina/issues/261) | M    |
 | Error reporting switched on                          | [#100](https://github.com/effuselabs/lumina/issues/100) | S    |
-| Security headers, report-only first                  | [#70](https://github.com/effuselabs/lumina/issues/70)   | M    |
+| Content policy enforced, once staging has run on it  | [#70](https://github.com/effuselabs/lumina/issues/70)   | S    |
 
 ### Stage 2: run a whole day
 

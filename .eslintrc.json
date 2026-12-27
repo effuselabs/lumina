@@ -100,6 +100,24 @@
       }
     },
     {
+      // Code that runs in the browser.
+      "files": ["components/**", "lib/onboarding/**", "lib/validations/**"],
+      "excludedFiles": ["lib/validations/browser-zod.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zod",
+                "message": "In the browser, import z from '@/lib/validations/browser-zod': plain Zod breaks the content policy."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.tsx", "**/*.ts"],
       // tokens.ts is where hex belongs. Tests assert on literal values.
       "excludedFiles": ["lib/design/tokens.ts", "__tests__/**", "e2e/**"],
