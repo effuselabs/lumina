@@ -189,6 +189,10 @@ image). The running version keeps serving until the old one answers
 `/api/health`. Rehearsed on 2026-12-27: 2 minutes 3 seconds from asking to the
 old version serving, rebuild included, with no gap.
 
+**Never go back past the first release from `main`.** Redeploying reuses that
+deployment's own settings, and the ones before it are rehearsals whose pre-deploy
+commands add, remove or empty demo data.
+
 This puts back code, not data. Migrations are never undone, so the older code
 has to work with the newer tables. Keep it that way: a migration adds, and
 whatever it replaces is dropped in a later release. The rehearsal had no
