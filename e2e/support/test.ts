@@ -2,6 +2,7 @@ import {
   type Browser,
   type BrowserContext,
   type BrowserContextOptions,
+  type Request,
   test as base,
   expect,
 } from '@playwright/test';
@@ -21,9 +22,13 @@ import {
  * socket.
  */
 export const test = base.extend({
-  context: async ({ context }, provide) => {
+  context: async ({ context }, provide, testInfo) => {
+    happened.length = 0;
     await prepare(context);
     await provide(context);
+    if (testInfo.status !== testInfo.expectedStatus) {
+      console.log(['What the pages did:', ...happened].join('\n  '));
+    }
     expect(takeViolations(), 'broke the content policy').toEqual([]);
   },
 });
@@ -49,8 +54,48 @@ export async function newContext(
 }
 
 async function prepare(context: BrowserContext) {
+  noteWhatHappens(context);
   await withoutHotReload(context);
   await watchContentPolicy(context);
+}
+
+/**
+ * What the pages did, printed under a test that fails: a page that loaded
+ * again, a save that never reached the server and a message that came and
+ * went all look the same from the assertion that missed them.
+ */
+const happened: string[] = [];
+
+function noteWhatHappens(context: BrowserContext) {
+  const started = Date.now();
+  const note = (what: string) =>
+    happened.push(`${((Date.now() - started) / 1000).toFixed(1)}s ${what}`);
+  const where = (request: Request) =>
+    `${request.method()} ${new URL(request.url()).pathname}`;
+  // A page load, a refresh of its data, or something being saved.
+  const matters = (request: Request) =>
+    request.isNavigationRequest() ||
+    request.method() !== 'GET' ||
+    request.url().includes('_rsc=');
+
+  context.on('request', request => {
+    if (matters(request)) note(`asked ${where(request)}`);
+  });
+  context.on('response', response => {
+    if (matters(response.request()) || response.status() >= 400) {
+      note(`got ${response.status()} for ${where(response.request())}`);
+    }
+  });
+  context.on('requestfailed', request =>
+    note(`lost ${where(request)}: ${request.failure()?.errorText}`)
+  );
+  context.on('page', page => {
+    page.on('load', () => note(`loaded ${new URL(page.url()).pathname}`));
+    page.on('pageerror', error => note(`threw ${error.message}`));
+    page.on('console', message => {
+      if (message.type() === 'error') note(`logged ${message.text()}`);
+    });
+  });
 }
 
 /**
