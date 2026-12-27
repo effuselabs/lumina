@@ -34,11 +34,6 @@ at runtime, and denial of service that a single client can trigger cheaply.
 
 ## What is already known, and not worth reporting
 
-Several of these are recorded in [docs/PLAN.md](docs/PLAN.md) with more detail:
-
-- **Booking conflicts are re-checked outside the transaction that writes the
-  appointment**, so two simultaneous bookings of the same slot can both pass the
-  check. Known, and fixed before Lumina takes real customers.
 - Values in `.env.example`, `docker-compose.yml` and test fixtures are local
   placeholders. They grant access to nothing and are deliberately committed so
   that a fresh clone runs.

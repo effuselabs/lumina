@@ -48,7 +48,8 @@ export const works: ProgressItem[] = [
   {
     lane: 'desk',
     title: 'Phone-ins and walk-ins',
-    detail: 'Booked in one sheet, with the calendar still in view.',
+    detail:
+      'Booked in one sheet by name and phone number, with the calendar still in view.',
   },
   {
     lane: 'desk',
@@ -87,6 +88,24 @@ export const beforeLaunch: ProgressItem[] = [
     issue: 195,
   },
   {
+    lane: 'clients',
+    title: 'Changing or cancelling online',
+    detail: 'From a link in the confirmation, without calling the salon.',
+    issue: 84,
+  },
+  {
+    lane: 'desk',
+    title: 'Finishing a visit and recording payment',
+    detail: 'With tax, tips and the day’s total. Cards stay on your terminal.',
+    issue: 267,
+  },
+  {
+    lane: 'desk',
+    title: 'Holidays, days off and breaks',
+    detail: 'Entered on the calendar, and gone from online booking.',
+    issue: 270,
+  },
+  {
     lane: 'desk',
     title: 'Resetting a forgotten password',
     detail: 'For owners and staff, by email.',
@@ -100,6 +119,12 @@ export const beforeLaunch: ProgressItem[] = [
   },
   {
     lane: 'owner',
+    title: 'Bringing your client list with you',
+    detail: 'All at once, from a file, and all of it out again if you leave.',
+    issue: 248,
+  },
+  {
+    lane: 'owner',
     title: 'A privacy policy and terms',
     detail: 'With exporting and deleting a client’s records proven to work.',
     issue: 71,
@@ -110,20 +135,20 @@ export const beforeLaunch: ProgressItem[] = [
     detail: 'And a ready-made image, so installing it is a couple of commands.',
     issue: 76,
   },
+  {
+    lane: 'owner',
+    title: 'Three salons using it every day',
+    detail: 'For at least eight weeks, beside the system they have now.',
+    issue: 289,
+  },
 ];
 
 export const afterLaunch: ProgressItem[] = [
   {
-    lane: 'owner',
-    title: 'Bringing your client list with you',
-    detail: 'All at once, from a file. Today they’re added one at a time.',
-    issue: 248,
-  },
-  {
     lane: 'clients',
-    title: 'Changing or cancelling online',
-    detail: 'From a link in the confirmation, without calling the salon.',
-    issue: 84,
+    title: 'Reminders by text',
+    detail: 'If the salon turns them on and the client agrees.',
+    issue: 293,
   },
   {
     lane: 'desk',

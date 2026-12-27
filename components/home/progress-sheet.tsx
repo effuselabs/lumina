@@ -199,7 +199,7 @@ export function ProgressSheet() {
 
       <Row
         title="Before launch"
-        note="What has to be finished before a real salon uses it."
+        note="What has to be finished before any salon can sign up."
         items={beforeLaunch}
         stage="before"
       />

@@ -107,11 +107,12 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   {
     question: 'Can we bring our client list?',
     answer:
-      'Not all at once yet. Clients are added one at a time, or by themselves when they book online.',
+      'Not all at once yet, though that comes before launch. Today, clients are added one at a time, or by themselves when they book online.',
   },
   {
     question: 'Does it take payments?',
-    answer: 'No. Keep the card machine you have.',
+    answer:
+      'No. Keep the card machine you have. Recording how each client paid comes before launch.',
   },
   {
     question: 'Where are our clients’ details kept?',
