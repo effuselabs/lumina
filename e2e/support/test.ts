@@ -54,10 +54,9 @@ async function prepare(context: BrowserContext) {
 }
 
 /**
- * What a page did that its content policy forbids (#70). The policy only
- * reports for now, so nothing looks broken when a page breaks it: every test
- * fails instead, and enforcing it later can't be a surprise. One worker runs
- * one test at a time, so one list serves every context in it.
+ * What a page did that its content policy forbids (#70). What it
+ * refuses often leaves nothing to see, so every test fails on it instead. One
+ * worker runs one test at a time, so one list serves every context in it.
  */
 const violations = new Set<string>();
 

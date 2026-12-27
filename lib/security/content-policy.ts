@@ -11,12 +11,11 @@
  */
 
 /**
- * Reported, not enforced, until staging has run on it (#70). The end-to-end
- * suite fails on any violation (`e2e/support/test.ts`), so what is left to
- * learn is what real browsers and their extensions add. To enforce it, drop
- * `-Report-Only`.
+ * Enforced. The end-to-end suite fails on any violation
+ * (`e2e/support/test.ts`), so a page that needs something new says so there
+ * before it breaks for anyone.
  */
-export const CONTENT_POLICY_HEADER = 'Content-Security-Policy-Report-Only';
+export const CONTENT_POLICY_HEADER = 'Content-Security-Policy';
 
 /** How the root layout learns the nonce for the one script it writes itself. */
 export const NONCE_HEADER = 'x-nonce';

@@ -14,17 +14,7 @@ for (const width of WIDTHS) {
   test(`the rebuilt screens fit at ${width}px`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 800 });
-    const paths = ['/auth/signin', '/auth/signup'];
-    await signInAsOwner(page);
-    const { slug } = await seededBusiness();
-    paths.push(
-      ...['staff', 'clients', 'services', 'settings', 'welcome'].map(
-        screen => `/dashboard/${slug}/${screen}`
-      ),
-      '/onboarding'
-    );
-
-    for (const path of paths) {
+    const fits = async (path: string) => {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       const overflow = await page.evaluate(
@@ -33,6 +23,24 @@ for (const width of WIDTHS) {
       expect(overflow, `${path} is wider than the window`).toBeLessThanOrEqual(
         0
       );
+    };
+
+    // Before signing in: afterwards sign-in leaves for the dashboard by
+    // itself, sometimes in the middle of being measured.
+    await fits('/auth/signin');
+    await fits('/auth/signup');
+
+    await signInAsOwner(page);
+    const { slug } = await seededBusiness();
+    for (const screen of [
+      'staff',
+      'clients',
+      'services',
+      'settings',
+      'welcome',
+    ]) {
+      await fits(`/dashboard/${slug}/${screen}`);
     }
+    await fits('/onboarding');
   });
 }

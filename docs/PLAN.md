@@ -88,14 +88,15 @@ Role checks on every route
 booking attempts, taking someone off the team
 ([#260](https://github.com/effuselabs/lumina/pull/260)), and the keyboard, sign-in,
 page-title and mistyped-address fixes are done, a shared tablet signs itself
-out whatever the wifi does, and the 28 server routes no screen used are gone
-([#265](https://github.com/effuselabs/lumina/issues/265)). Left:
+out whatever the wifi does, the 28 server routes no screen used are gone
+([#265](https://github.com/effuselabs/lumina/issues/265)), and a page runs only
+the scripts Lumina sent it
+([#70](https://github.com/effuselabs/lumina/issues/70)). Left:
 
 | Work                                                 | Issue                                                   | Size |
 | ---------------------------------------------------- | ------------------------------------------------------- | ---- |
 | Next.js 16, before support for 15 ends on 2027-01-31 | [#261](https://github.com/effuselabs/lumina/issues/261) | M    |
 | Error reporting switched on                          | [#100](https://github.com/effuselabs/lumina/issues/100) | S    |
-| Content policy enforced, once staging has run on it  | [#70](https://github.com/effuselabs/lumina/issues/70)   | S    |
 
 ### Stage 2: run a whole day
 
