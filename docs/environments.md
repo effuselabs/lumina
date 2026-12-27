@@ -80,7 +80,7 @@ If `DATABASE_PUBLIC_URL` is absent, the TCP proxy is disabled — enable it unde
 the Postgres service's Settings → Networking, and disable it again afterwards.
 
 **Use `db:seed:refresh`, not `db:seed`.** The seed upserts its scaffolding but
-creates staff, services, clients, appointments and transactions fresh every
+creates staff, services, clients, appointments and sales fresh every
 run, so running it twice duplicates the catalogue — six runs against a local
 database produced 280 services where there should have been 40. `db:seed:refresh`
 removes the demo salon first, and is safe to run repeatedly.

@@ -455,18 +455,8 @@ const DEFAULT_SEED_CONFIG: SeedConfiguration = {
       digital: 0.1,
       other: 0.05,
     },
-    transactionTypes: {
-      tips: {
-        averagePercentage: 18,
-        range: [10, 25],
-      },
-      refunds: {
-        percentage: 0.02,
-      },
-      deposits: {
-        percentage: 0.15,
-      },
-    },
+    tips: { share: 0.6, percentRange: [10, 25] },
+    refunds: { share: 0.02 },
   },
 };
 

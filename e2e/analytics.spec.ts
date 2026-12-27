@@ -29,7 +29,7 @@ test('analytics shows the seeded salon its own figures', async ({ page }) => {
   // chart has bars — it drew none while its layout was wrong.
   const staffCard = main
     .locator('[class*="card"]')
-    .filter({ hasText: 'attributed to each stylist' })
+    .filter({ hasText: 'Each stylist’s sales less refunds' })
     .last();
   await expect(
     staffCard.locator('.recharts-bar-rectangle path').first()

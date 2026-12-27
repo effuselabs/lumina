@@ -46,7 +46,8 @@ export function RevenueChart({
               Revenue
             </CardTitle>
             <CardDescription>
-              Payments less refunds, by {bucket === 'day' ? 'day' : 'week'}
+              Sales less refunds, before tax, by{' '}
+              {bucket === 'day' ? 'day' : 'week'}
             </CardDescription>
           </div>
           <div className="text-right">

@@ -5,6 +5,8 @@ import {
   ANALYTICS_RANGES,
   type AnalyticsRange,
 } from '@/lib/services/analytics-ranges';
+import { fromCents } from '@/lib/sales/totals';
+import { revenueEntries } from '@/lib/services/revenue';
 
 /**
  * The Analytics & Reports page, read from the business's records in the
@@ -16,9 +18,8 @@ import {
  * utilisation of 85–100% and a random rating. "Vs last period" compared the
  * first bar with the last, so a quiet final day read as -100% (#123).
  *
- * Revenue here is what `calculateBusinessRevenue` counts — completed
- * payments less refunds — so it agrees with the dashboard and the financial
- * reports. Figures with no record behind them (utilisation, ratings,
+ * Revenue here is `revenueEntries` — sales less refunds, before tax and
+ * tips — so it agrees with Today. Figures with no record behind them (utilisation, ratings,
  * commission, targets) are not shown.
  */
 
@@ -59,7 +60,7 @@ export interface ServiceFigure {
 export interface StaffFigure {
   staffId: string;
   name: string;
-  /** Payments less refunds attributed to the staff member. */
+  /** Their lines of every sale, less their share of refunds. */
   revenue: number;
   completed: number;
 }
@@ -128,12 +129,6 @@ function buckets(now: Date, timezone: string, range: AnalyticsRange) {
   };
 }
 
-/** A refund reduces revenue whichever sign it was stored with. */
-function netAmount(type: string, amount: { toNumber(): number }) {
-  const value = Math.abs(amount.toNumber());
-  return type === 'REFUND' ? -value : value;
-}
-
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 export async function analyticsReport(
@@ -144,16 +139,8 @@ export async function analyticsReport(
 ): Promise<AnalyticsReport> {
   const window = buckets(now, timezone, range);
 
-  const [transactions, appointments, staff] = await Promise.all([
-    prisma.transaction.findMany({
-      where: {
-        businessId,
-        status: 'COMPLETED',
-        type: { in: ['PAYMENT', 'REFUND'] },
-        createdAt: { gte: window.previousStart, lt: window.end },
-      },
-      select: { type: true, amount: true, createdAt: true, staffId: true },
-    }),
+  const [entries, appointments, staff] = await Promise.all([
+    revenueEntries(businessId, window.previousStart, window.end),
     prisma.appointment.findMany({
       where: {
         businessId,
@@ -183,19 +170,19 @@ export async function analyticsReport(
   let revenueTotal = 0;
   let revenuePrevious = 0;
 
-  for (const transaction of transactions) {
-    const amount = netAmount(transaction.type, transaction.amount);
-    const index = window.indexOf(transaction.createdAt);
+  for (const { at, amount, byStaff } of entries) {
+    const index = window.indexOf(at);
     if (index === -1) {
       revenuePrevious += amount;
       continue;
     }
     revenueTotal += amount;
     revenueSeries[index].amount += amount;
-    if (transaction.staffId) {
+    for (const share of byStaff) {
+      if (!share.staffId) continue;
       staffRevenue.set(
-        transaction.staffId,
-        (staffRevenue.get(transaction.staffId) ?? 0) + amount
+        share.staffId,
+        (staffRevenue.get(share.staffId) ?? 0) + share.amount
       );
     }
   }
@@ -251,7 +238,7 @@ export async function analyticsReport(
     .map(member => ({
       staffId: member.id,
       name: member.displayName || member.user.name || 'Unnamed',
-      revenue: round2(staffRevenue.get(member.id) ?? 0),
+      revenue: fromCents(staffRevenue.get(member.id) ?? 0),
       completed: staffCompleted.get(member.id) ?? 0,
     }))
     .filter(figure => figure.revenue !== 0 || figure.completed > 0)
@@ -264,11 +251,11 @@ export async function analyticsReport(
     rangeLabel: `the last ${label}`,
     bucket: bucketDays === 1 ? 'day' : 'week',
     revenue: {
-      total: round2(revenueTotal),
-      previous: round2(revenuePrevious),
+      total: fromCents(revenueTotal),
+      previous: fromCents(revenuePrevious),
       series: revenueSeries.map(point => ({
         ...point,
-        amount: round2(point.amount),
+        amount: fromCents(point.amount),
       })),
     },
     appointments: {

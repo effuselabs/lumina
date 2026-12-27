@@ -74,7 +74,6 @@ export async function initializeSeedSystem(
     // staffFactory: new StaffFactory(prisma, businessId),
     // serviceFactory: new ServiceFactory(prisma, businessId),
     // appointmentFactory: new AppointmentFactory(prisma, businessId),
-    // transactionFactory: new TransactionFactory(prisma, businessId),
   };
 }
 

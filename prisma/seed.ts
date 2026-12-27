@@ -662,42 +662,15 @@ async function main() {
 
   console.log('✅ Created future demo appointments');
 
-  // Generate comprehensive financial transaction system using TransactionFactory
-  console.log('💰 Generating comprehensive financial transaction system...');
-
-  const { TransactionFactory } =
-    await import('./factories/transaction-factory');
-  const transactionFactory = new TransactionFactory(
+  console.log('💰 Recording a sale for every finished visit...');
+  const { seedSales } = await import('./factories/sales');
+  const totalSales = await seedSales(
     prisma,
-    demoBusiness.id,
-    config.financial.paymentMethods,
-    config.financial.transactionTypes
+    demoBusiness,
+    config.financial,
+    now
   );
-
-  await transactionFactory.initialize();
-
-  // Target 400+ financial transactions with varied payment methods
-  const targetTransactionCount = 400;
-
-  const financialTransactions =
-    await transactionFactory.generateComprehensiveTransactions(
-      targetTransactionCount,
-      {
-        startDate,
-        endDate: now,
-      },
-      (processed, total) => {
-        if (processed % 25 === 0 || processed === total) {
-          console.log(
-            `  Generated ${processed}/${total} financial transactions`
-          );
-        }
-      }
-    );
-
-  console.log(
-    `✅ Generated ${financialTransactions.length} comprehensive financial transactions`
-  );
+  console.log(`✅ Recorded ${totalSales} sales`);
 
   // Parked feature surface (products, gift cards, promotions, marketing
   // campaigns, loyalty, communications) is intentionally not seeded. Those
@@ -710,11 +683,10 @@ async function main() {
   // End performance monitoring and generate report
   const totalClients = createdClients.length;
   const totalAppointments = historicalAppointments.length;
-  const totalTransactions = financialTransactions.length;
 
   seedSystem.performanceMonitor.updateProgress(
     'comprehensive-seed',
-    totalClients + totalAppointments + totalTransactions
+    totalClients + totalAppointments + totalSales
   );
 
   const seedMetrics =

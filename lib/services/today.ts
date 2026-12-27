@@ -8,7 +8,6 @@ import {
   stylistsDay,
   todayFigures,
 } from '@/lib/calendar/today';
-import { calculateBusinessRevenue } from '@/lib/financial/transaction-service';
 import { prisma } from '@/lib/prisma';
 import { privateDay } from '@/lib/device/private-view';
 import { statsWindows } from '@/lib/services/appointment-stats';
@@ -18,6 +17,7 @@ import {
   businessTimeToInstant,
   minutesIntoBusinessDay,
 } from '@/lib/services/business-time';
+import { revenueBetween } from '@/lib/services/revenue';
 
 /**
  * The overview (#161): "Today" for owners and managers, the whole salon;
@@ -33,7 +33,7 @@ export interface TodayView {
   figures: TodayFigures;
   /** With the instant each starts, so the browser books it without a zone library. */
   gaps: (Gap & { startTime: string })[];
-  /** Payments less refunds today, or null when this person may not see it. */
+  /** Today's sales less refunds, before tax and tips; null when hidden. */
   takings: number | null;
   currency: string;
 }
@@ -75,8 +75,7 @@ export async function todayView(
   if (viewer.shared) day = privateDay(day);
   const takings =
     !viewer.shared && canSeeTakings(viewer.role, business.showTakingsToStaff)
-      ? (await calculateBusinessRevenue(businessId, today.start, today.end))
-          .netRevenue
+      ? await revenueBetween(businessId, today.start, today.end)
       : null;
 
   return {

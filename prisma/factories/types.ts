@@ -21,7 +21,15 @@ export interface SeedConfiguration {
   };
   financial: {
     paymentMethods: PaymentMethodDistribution;
-    transactionTypes: TransactionTypeConfig;
+    tips: {
+      /** How many sales carry a tip, 0 to 1. */
+      share: number;
+      percentRange: [number, number];
+    };
+    refunds: {
+      /** How many sales are partly refunded, 0 to 1. */
+      share: number;
+    };
   };
 }
 
@@ -103,24 +111,11 @@ interface AppointmentStatusDistribution {
   rescheduled: number;
 }
 
-export interface PaymentMethodDistribution {
+interface PaymentMethodDistribution {
   cash: number;
   card: number;
   digital: number;
   other: number;
-}
-
-export interface TransactionTypeConfig {
-  tips: {
-    averagePercentage: number;
-    range: [number, number];
-  };
-  refunds: {
-    percentage: number;
-  };
-  deposits: {
-    percentage: number;
-  };
 }
 
 export interface BatchProcessingOptions {
