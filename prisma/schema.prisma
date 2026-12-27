@@ -36,6 +36,7 @@ model User {
   transactions     Transaction[]
   salesTaken       Sale[]            @relation("SaleTakenBy")
   salesVoided      Sale[]            @relation("SaleVoidedBy")
+  tillCloses       TillClose[]
   staffInvitations StaffInvitation[]
   SecurityLog      SecurityLog[]
   AuditLog         AuditLog[]
@@ -156,6 +157,7 @@ model Business {
   productSales               ProductSale[]
   sales                      Sale[]
   taxRates                   TaxRate[]
+  tillCloses                 TillClose[]
   giftCards                  GiftCard[]
   promotions                 Promotion[]
   marketingCampaigns         MarketingCampaign[]
@@ -702,6 +704,34 @@ model TaxRate {
 
   @@index([businessId])
   @@map("tax_rates")
+}
+
+/// The cash drawer counted at the end of a day (#269). Nothing here is ever
+/// changed: a day counted again gets another row, and the latest is the one
+/// that stands. What was sold is read from the sales, not copied.
+model TillClose {
+  id         String   @id @default(cuid())
+  businessId String
+  /// The day on the salon's calendar.
+  date       DateTime @db.Date
+
+  openingFloat Decimal @db.Decimal(10, 2)
+  /// Cash taken out for something other than a refund: tips paid to
+  /// stylists, a trip to the shop.
+  paidOut      Decimal @db.Decimal(10, 2)
+  /// What should have been there, from the sales as they stood.
+  expected     Decimal @db.Decimal(10, 2)
+  counted      Decimal @db.Decimal(10, 2)
+  note         String?
+
+  closedAt   DateTime @default(now())
+  closedById String?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  closedBy User?    @relation(fields: [closedById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, date])
+  @@map("till_closes")
 }
 
 /// One service or product that a rate treats differently from the rest.

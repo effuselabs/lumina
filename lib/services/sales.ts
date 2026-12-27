@@ -11,6 +11,7 @@ import type { BusinessRole, PaymentMethod, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { dateKeyIn } from './business-time';
 import { taxRules } from './taxes';
+import { lastClosed } from './till';
 
 /**
  * Taking payment for a visit, and putting a mistake right (#267). Lumina
@@ -355,10 +356,18 @@ interface Viewer {
   role: BusinessRole;
 }
 
-function rights(sale: StoredSale, viewer: Viewer, timezone: string, now: Date) {
+function rights(
+  sale: StoredSale,
+  viewer: Viewer,
+  timezone: string,
+  now: Date,
+  /** When today was last closed, if it has been. */
+  closedAt: Date | null
+) {
   const may = mayCorrect(viewer.role, {
     takenByMe: sale.takenById === viewer.userId,
     today: dateKeyIn(sale.takenAt, timezone) === dateKeyIn(now, timezone),
+    closed: closedAt !== null && closedAt >= sale.takenAt,
     voided: sale.voidedAt !== null,
   });
   const refunded = refundedOn(sale);
@@ -402,7 +411,9 @@ export async function correctSale(
     if (!sale) {
       throw new SaleError('NOT_FOUND', 'That sale could not be found.');
     }
-    const may = rights(sale, viewer, sale.business.timezone, now);
+    const { timezone } = sale.business;
+    const closedAt = await lastClosed(tx, businessId, dateKeyIn(now, timezone));
+    const may = rights(sale, viewer, timezone, now, closedAt);
 
     if (input.action === 'void') {
       if (!may.void) {
@@ -410,7 +421,7 @@ export async function correctSale(
           'NOT_ALLOWED',
           sale.voidedAt
             ? 'This sale is already voided.'
-            : 'Only a sale from today with nothing refunded can be voided, by an owner, a manager or whoever took it.'
+            : 'Only a sale from today, before the till is closed and with nothing refunded, can be voided, by an owner, a manager or whoever took it.'
         );
       }
       await tx.sale.update({
@@ -566,6 +577,9 @@ export async function visitMoney(
     taxRules(businessId),
   ]);
   if (!visit) return null;
+  const closedAt = visit.sales.length
+    ? await lastClosed(prisma, businessId, dateKeyIn(now, business.timezone))
+    : null;
 
   const rowsOf = (sale: StoredSale, type: 'PAYMENT' | 'TIP' | 'REFUND') =>
     sale.transactions
@@ -640,7 +654,7 @@ export async function visitMoney(
           }
         : null,
       refundable: paidOn(sale) - refundedOn(sale),
-      may: rights(sale, viewer, business.timezone, now),
+      may: rights(sale, viewer, business.timezone, now, closedAt),
     })),
   };
 }

@@ -99,17 +99,24 @@ export function refundedShares(
 
 /**
  * Who may undo a sale. Voiding says it never happened, so it is for the day
- * it was taken, by an owner, a manager or whoever took it. After that the
- * money is in the day's books, and only a refund, by an owner or manager,
- * gives it back.
+ * it was taken, by an owner, a manager or whoever took it, until the till is
+ * closed (#269). After that the money is in the day's books, and only a
+ * refund, by an owner or manager, gives it back.
  */
 export function mayCorrect(
   role: BusinessRole,
-  sale: { takenByMe: boolean; today: boolean; voided: boolean }
+  sale: {
+    takenByMe: boolean;
+    today: boolean;
+    /** The day has been closed since it was taken. */
+    closed: boolean;
+    voided: boolean;
+  }
 ): { void: boolean; refund: boolean } {
   const manages = role !== 'STAFF';
   return {
-    void: !sale.voided && sale.today && (manages || sale.takenByMe),
+    void:
+      !sale.voided && sale.today && !sale.closed && (manages || sale.takenByMe),
     refund: !sale.voided && manages,
   };
 }

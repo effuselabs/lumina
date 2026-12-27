@@ -82,6 +82,7 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
     PUT: 'owner',
     DELETE: 'owner',
   },
+  '/api/businesses/[businessId]/till': { POST: 'manager' },
   '/api/cron/reminders': { GET: 'public', POST: 'public' },
   '/api/gdpr/delete': { GET: 'owner', POST: 'owner' },
   '/api/gdpr/export': { POST: 'manager' },

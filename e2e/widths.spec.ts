@@ -33,6 +33,7 @@ for (const width of WIDTHS) {
     await signInAsOwner(page);
     const { slug } = await seededBusiness();
     for (const screen of [
+      'sales',
       'staff',
       'clients',
       'services',

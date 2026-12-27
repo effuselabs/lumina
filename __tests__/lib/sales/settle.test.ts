@@ -92,7 +92,7 @@ describe('a refund gives back its share of each tax', () => {
 });
 
 describe('who may put a sale right', () => {
-  const mine = { takenByMe: true, today: true, voided: false };
+  const mine = { takenByMe: true, today: true, closed: false, voided: false };
 
   it('lets a stylist void their own sale the same day, and no other', () => {
     expect(mayCorrect('STAFF', mine)).toEqual({ void: true, refund: false });
@@ -102,13 +102,20 @@ describe('who may put a sale right', () => {
 
   it('lets an owner or manager void today’s and refund any', () => {
     for (const role of ['OWNER', 'MANAGER'] as const) {
-      const others = { takenByMe: false, today: true, voided: false };
+      const others = { ...mine, takenByMe: false };
       expect(mayCorrect(role, others)).toEqual({ void: true, refund: true });
       expect(mayCorrect(role, { ...others, today: false })).toEqual({
         void: false,
         refund: true,
       });
     }
+  });
+
+  it('refunds rather than voids once the till is closed', () => {
+    expect(mayCorrect('OWNER', { ...mine, closed: true })).toEqual({
+      void: false,
+      refund: true,
+    });
   });
 
   it('leaves a voided sale alone', () => {

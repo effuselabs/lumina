@@ -54,6 +54,7 @@ const CALLED_BY: Record<string, string> = {
     'lib/settings/settings-client.ts',
   '/api/businesses/[businessId]/taxes': 'lib/settings/tax-client.ts',
   '/api/businesses/[businessId]/taxes/[taxId]': 'lib/settings/tax-client.ts',
+  '/api/businesses/[businessId]/till': 'lib/till/till-client.ts',
   '/api/public/booking/[businessId]/availability':
     'lib/booking/public-booking-client.ts',
   '/api/public/booking/[businessId]/book':
