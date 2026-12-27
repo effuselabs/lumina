@@ -1,8 +1,6 @@
 import { cn } from '@/lib/utils';
 import { type VariantProps, cva } from 'class-variance-authority';
 import * as React from 'react';
-import { usePerformanceMonitor } from '../../lib/performance-hooks';
-import { shallowEqual } from '../../lib/performance-utils';
 
 const spinnerVariants = cva(
   'animate-lumina-spin rounded-full border-solid border-current border-r-transparent motion-reduce:animate-lumina-pulse-subtle',
@@ -47,9 +45,6 @@ const Spinner = React.memo(
       },
       ref
     ) => {
-      // Performance monitoring
-      const { trackPropsChange } = usePerformanceMonitor('Spinner');
-      trackPropsChange({ size, variant, className });
       // For dots variant, render three dots
       if (variant === 'dots') {
         return (
@@ -89,22 +84,7 @@ const Spinner = React.memo(
         />
       );
     }
-  ),
-  (prevProps, nextProps) => {
-    // Custom comparison for memoization
-    return shallowEqual(
-      {
-        size: prevProps.size,
-        variant: prevProps.variant,
-        className: prevProps.className,
-      },
-      {
-        size: nextProps.size,
-        variant: nextProps.variant,
-        className: nextProps.className,
-      }
-    );
-  }
+  )
 );
 Spinner.displayName = 'Spinner';
 
