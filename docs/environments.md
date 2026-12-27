@@ -54,7 +54,7 @@ green. Nothing in GitHub Actions drives it.
 This is deliberately simpler than driving deploys from a workflow: no token to
 manage or rotate, no coupling to the service name, and no chance of two systems
 deploying at once. `.github/workflows/deploy.yml` is manual-only, for
-re-deploying by hand and for promoting production.
+re-deploying staging by hand.
 
 ### Seeding and refreshing staging demo data
 
@@ -157,12 +157,75 @@ curl -s https://staging.uselumina.app/api/health | jq
 
 ## Production
 
-Purpose: real salons, real client data.
+Purpose: real salons, real client data. It is the Railway project
+`lumina-production`, environment `production`: an app service and a Postgres of
+its own, in the US East region. It holds no demo data, and shares no
+secret with staging.
 
-Deploys **only** via `workflow_dispatch` with `environment: production`. The
-GitHub `production` environment should have a required reviewer, so a human
-approves every release. Production is not provisioned until Phase 7; until then
-the job exits with a clear error rather than half-deploying.
+**It is closed to the public until the pilot.** It has no address yet, because
+an empty Lumina gives the owner's account to whoever signs up first.
+`EMAIL_RECIPIENTS` is unset, so it emails nobody.
+
+### Releasing
+
+The app service is **pinned to one commit**. A merge to `main` deploys staging
+and leaves production alone; a release moves the pin.
+
+1. Check staging runs the commit, and is healthy.
+2. If the release carries a migration, back up the database first: the Postgres
+   service, **Backups**, **Create backup**.
+3. Point the service at the new commit. Claude does this through the Railway
+   connector, after Jeremy says yes. By hand it is <kbd>Ctrl</kbd> <kbd>K</kbd>,
+   **Deploy Latest Commit**, on the app service.
+4. Railway builds, runs `prisma migrate deploy`, and swaps the new release in
+   only once `/api/health` answers. A release that fails either step never
+   replaces the running one.
+
+### Going back a version
+
+On the app service, **Deployments**, open the last good one and choose
+**Redeploy** (or **Rollback**, which skips the build while Railway still has the
+image). The running version keeps serving until the old one answers
+`/api/health`. Rehearsed on 2026-12-27: 2 minutes 3 seconds from asking to the
+old version serving, rebuild included, with no gap.
+
+**Never go back past the first release from `main`.** Redeploying reuses that
+deployment's own settings, and the ones before it are rehearsals whose pre-deploy
+commands add, remove or empty demo data.
+
+This puts back code, not data. Migrations are never undone, so the older code
+has to work with the newer tables. Keep it that way: a migration adds, and
+whatever it replaces is dropped in a later release. The rehearsal had no
+migration between the two versions, so it didn't test this.
+
+### Restoring a backup
+
+The database is backed up every day and every week, and the oldest backup is
+gone after about 30 days. The privacy policy promises that, so **a backup made
+by hand has to be deleted by hand**: those don't expire.
+
+Restoring replaces the whole database. Everything written after the backup was
+taken is no longer served, bookings included, so it is for losing the lot. For
+one salon's mistake, restore into a new service instead (the backup's menu has
+it) and copy back what they need.
+
+1. Take a backup of the database as it is now, however broken it is.
+2. On the Postgres service, **Backups**, choose the backup and **Restore**.
+   Railway copies it to a new volume and stages the swap. Nothing has changed
+   yet.
+3. Press **Deploy** on the staged change. The database is away for a few
+   seconds, and the app reconnects by itself.
+4. Check it. `npm run db:fingerprint` prints a count and a checksum for each
+   table, and never what a row says. Run it where the app runs (`railway ssh`
+   into the service).
+5. Check the backup schedule is still daily and weekly.
+6. The old volume stays, detached. Delete it once nobody needs it, and within 30
+   days.
+
+Rehearsed on 2026-12-27 with the demo salon, before any real one: 3,891 rows in
+17 tables, backed up, the salon deleted, the backup restored. Every table's
+count and checksum matched. The copy took under 30 seconds to stage, and the
+database was away for 4. The database was emptied again afterwards.
 
 ### The home page on its own, until then
 
@@ -189,19 +252,23 @@ It is a Railway service of its own, built from `main` like staging:
 
 When production is ready, move the domains to it and delete this service.
 
-### Before the first production deploy
+### Before production opens
 
-- [ ] Enable Postgres backups in Railway (**not** on by default)
-- [ ] Set a `NEXTAUTH_SECRET` unique to production
-- [ ] Point `uselumina.app` and `www` at the production service
-- [ ] Enable Sentry with the production DSN
-- [ ] Publish a privacy policy and terms — the product stores client PII
-      (names, emails, phone numbers) and neither document exists yet
+- [x] Its own database, with backups on a schedule
+- [x] A `NEXTAUTH_SECRET` and `PUBLIC_BOOKING_CSRF_SECRET` of its own
+- [ ] The privacy policy and terms published
+      ([#71](https://github.com/effuselabs/lumina/issues/71))
+- [ ] `RESEND_API_KEY` set, and `EMAIL_RECIPIENTS=anyone`
+      ([#120](https://github.com/effuselabs/lumina/issues/120))
+- [ ] `SENTRY_DSN` set ([#100](https://github.com/effuselabs/lumina/issues/100))
+- [ ] The first account created by Jeremy on a temporary Railway address, before
+      anyone else has one
+- [ ] `uselumina.app` and `www` moved over from the home page's own service
 
 ## Provisioning a deployed environment
 
-Run once per environment. Written for staging; production in Phase 7 is the
-same list with production values.
+Run once per environment. Written for staging; production was the same list with
+production values, and a commit to pin to instead of auto-deploy.
 
 ### 1. Railway
 
@@ -308,10 +375,8 @@ GitHub under `<project> / <environment>`, so staging shows as
 `lumina-staging / staging`, and the Deploy workflow's staging job uses exactly
 that name. Name a Railway environment for what it is: staging's was called
 `production` (Railway's default) until December 2026, which put the word
-production on every staging deploy. When production is stood up, give its
-Railway project and environment their names first, and set the workflow's
-production job to the same `<project> / <environment>`, so the required
-reviewer sits on the environment its deploys actually report to.
+production on every staging deploy. Production's shows as
+`lumina-production / production`.
 
 **Branch protection is intentionally not enforced.** Rulesets on a private repo
 require a paid GitHub plan, and with a two-person project the cost is not yet

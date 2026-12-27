@@ -60,13 +60,13 @@ limits, and `/api/health` on staging the deployed commit.
 
 ## Waiting on Jeremy
 
-| Decision or action                                     | Unblocks                       | Issue                                                   |
-| ------------------------------------------------------ | ------------------------------ | ------------------------------------------------------- |
-| Verify the domain in Resend and set the key on Railway | Every email: stage 3           | [#120](https://github.com/effuselabs/lumina/issues/120) |
-| Create the Sentry project, set `SENTRY_DSN` on Railway | Error reporting: stage 1       | [#100](https://github.com/effuselabs/lumina/issues/100) |
-| Set up CLA Assistant with the approved text            | The first outside contribution | [#77](https://github.com/effuselabs/lumina/issues/77)   |
-| Where production keeps its data                        | Production: stage 3            | [#288](https://github.com/effuselabs/lumina/issues/288) |
-| Which salons to ask                                    | The pilot: stage 4             | [#289](https://github.com/effuselabs/lumina/issues/289) |
+| Decision or action                                                                             | Unblocks                       | Issue                                                   |
+| ---------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------- |
+| Verify the domain in Resend and set the key on Railway                                         | Every email: stage 3           | [#120](https://github.com/effuselabs/lumina/issues/120) |
+| Create the Sentry project, set `SENTRY_DSN` on Railway                                         | Error reporting: stage 1       | [#100](https://github.com/effuselabs/lumina/issues/100) |
+| Set up CLA Assistant with the approved text                                                    | The first outside contribution | [#77](https://github.com/effuselabs/lumina/issues/77)   |
+| Approve the privacy policy and terms, with a legal name, a mailing address and a privacy email | A real client list: stage 3    | [#71](https://github.com/effuselabs/lumina/issues/71)   |
+| Which salons to ask                                                                            | The pilot: stage 4             | [#289](https://github.com/effuselabs/lumina/issues/289) |
 
 ## Phase 7 — from staging to launch
 
@@ -150,13 +150,16 @@ owner takes everything out as a zip of CSV files
 ([#287](https://github.com/effuselabs/lumina/issues/287)), whose clients come back
 in as they were. A client's own card gives them a copy of what the salon has on
 them, or deletes it all when they ask: the visits and sales stay, with nobody's
-name on them ([#71](https://github.com/effuselabs/lumina/issues/71)). Left:
+name on them ([#71](https://github.com/effuselabs/lumina/issues/71)). Production
+runs on Railway with a database of its own, closed to the public until the pilot;
+a restore and going back a version have both been rehearsed
+([#288](https://github.com/effuselabs/lumina/issues/288), steps in
+[environments.md](environments.md#production)). Left:
 
 | Work                                                           | Issue                                                                                                            | Size |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
 | Email delivered, on a verified domain, both sides of a booking | [#120](https://github.com/effuselabs/lumina/issues/120), [#165](https://github.com/effuselabs/lumina/issues/165) | S    |
 | Privacy policy and terms                                       | [#71](https://github.com/effuselabs/lumina/issues/71)                                                            | M    |
-| Production, backups and a rehearsed restore                    | [#288](https://github.com/effuselabs/lumina/issues/288)                                                          | M    |
 
 ### Stage 4: pilot
 
@@ -209,6 +212,9 @@ that release goes out through the pipeline and not by hand.
   pinning it ([#80](https://github.com/effuselabs/lumina/issues/80)).
 - **Ratchets:** lint rules from warning to error as their counts reach zero
   ([#81](https://github.com/effuselabs/lumina/issues/81)); a marker or test for database models nothing uses ([#82](https://github.com/effuselabs/lumina/issues/82)).
+- **A Canadian home for salon records** ([#322](https://github.com/effuselabs/lumina/issues/322)), once a salon asks for it or
+  enough of them pay to cover it. Until then records stay on Railway, in the
+  United States, and the privacy policy says so.
 - **What the pilot asked for**, one feature at a time, each with its own
   end-to-end spec, from the list below.
 
@@ -321,6 +327,7 @@ Dated, newest last; the issue holds the discussion.
 | 2026-12-26 | The voice guide, with Lumina keeping its own beside Effuse Labs'                                                     | #127            |
 | 2026-12-27 | Phase 7 becomes five stages, with a full working day and a pilot before launch; security first                       | #167            |
 | 2026-12-27 | The planned features go on the home page, with sizes; stock and email campaigns next, and payments from Square first | #310            |
+| 2026-12-27 | Production on Railway, in the United States, to avoid another monthly bill this early; a Canadian option later       | #288, #322      |
 
 ## Working agreement
 

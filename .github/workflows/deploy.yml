@@ -10,13 +10,11 @@ name: Deploy
 #
 # That native path is strictly simpler than driving deploys from here: no token
 # to manage or rotate, no service-name coupling, and no chance of this workflow
-# racing Railway's own deploy. This file therefore exists for two cases only:
+# racing Railway's own deploy. This file exists for one case only: re-deploying
+# staging by hand when a deploy is stuck.
 #
-#   1. Re-deploying staging by hand (rollback, or a stuck deploy).
-#   2. Promoting to production, which must never be automatic.
-#
-# Production does not exist yet; it is stood up in Phase 7. Until then the
-# production job refuses to run rather than half-deploying somewhere.
+# Production is not here on purpose. Its service on Railway is pinned to one
+# commit, and a release moves the pin: docs/environments.md, "Releasing".
 
 on:
   workflow_dispatch:
@@ -28,7 +26,6 @@ on:
         type: choice
         options:
           - staging
-          - production
 
 env:
   NODE_VERSION: '22'
@@ -110,53 +107,4 @@ jobs:
           done
           echo "::error::No new deployment answered healthy within 10 minutes. The previous one may still be serving:"
           cat /tmp/health.json || true
-          exit 1
-
-  production:
-    name: Deploy to production
-    runs-on: ubuntu-latest
-    if: inputs.environment == 'production'
-    # Point this GitHub environment at a required reviewer so a production
-    # deploy cannot proceed without a human approving it.
-    environment:
-      name: production
-      url: https://uselumina.app
-
-    steps:
-      - name: Confirm production is provisioned
-        run: |
-          if [ -z "${{ secrets.RAILWAY_PRODUCTION_TOKEN }}" ]; then
-            echo "::error::Production is not provisioned yet (Phase 7)."
-            echo "Set RAILWAY_PRODUCTION_TOKEN and RAILWAY_PRODUCTION_SERVICE first."
-            exit 1
-          fi
-
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-
-      - name: Install Railway CLI
-        run: npm i -g @railway/cli
-
-      - name: Deploy
-        # Migrations run via .railway/railway.ts preDeployCommand — see staging.
-        run: railway up --service "$RAILWAY_SERVICE" --detach
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_PRODUCTION_TOKEN }}
-          RAILWAY_SERVICE: ${{ vars.RAILWAY_PRODUCTION_SERVICE }}
-
-      - name: Wait for health check
-        run: |
-          for attempt in $(seq 1 30); do
-            if curl -fsS --max-time 10 https://uselumina.app/api/health > /tmp/health.json; then
-              echo "Responded on attempt ${attempt}:"
-              cat /tmp/health.json
-              grep -q '"status":"healthy"' /tmp/health.json && exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::production did not become healthy within 5 minutes."
           exit 1
