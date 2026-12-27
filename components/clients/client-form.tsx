@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { HEALTH_MAX } from '@/lib/clients/health';
 import { displayPhone } from '@/lib/clients/client-lines';
 import {
   type ClientCard,
@@ -38,7 +39,7 @@ function Field({
   );
 }
 
-type Field = 'firstName' | 'lastName' | 'phone' | 'email' | 'notes';
+type Field = 'firstName' | 'lastName' | 'phone' | 'email' | 'notes' | 'health';
 
 /** What was in the search box, as a start: digits are a phone, words a name. */
 function fromTyped(typed: string): ClientDetailsInput {
@@ -49,6 +50,7 @@ function fromTyped(typed: string): ClientDetailsInput {
     phone: '',
     email: '',
     notes: '',
+    health: '',
     emailMarketing: false,
     smsMarketing: false,
   };
@@ -66,6 +68,8 @@ function fromCard(card: ClientCard): ClientDetailsInput {
     phone: card.phone ? displayPhone(card.phone) : '',
     email: card.email ?? '',
     notes: card.notes ?? '',
+    // Not sent back by someone who wasn't shown it.
+    health: card.seesHealth ? (card.health ?? '') : undefined,
     emailMarketing: card.emailMarketing,
     smsMarketing: card.smsMarketing,
   };
@@ -124,7 +128,7 @@ export default function ClientForm({
     'aria-invalid': problem?.field === key,
     'aria-describedby': problem?.field === key ? 'client-problem' : undefined,
   });
-  const text = (key: Exclude<Field, 'notes'>) => ({
+  const text = (key: Exclude<Field, 'notes' | 'health'>) => ({
     value: details[key] ?? '',
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
       set({ [key]: event.target.value }),
@@ -183,9 +187,22 @@ export default function ClientForm({
             rows={3}
             value={details.notes ?? ''}
             onChange={event => set({ notes: event.target.value })}
-            placeholder="Colour formula, allergies, how they like it"
+            placeholder="Colour formula, how they like it"
           />
         </Field>
+        {details.health !== undefined && (
+          <Field id="client-health" label="Allergies and health" wide>
+            <Textarea
+              {...a11y('health')}
+              id="client-health"
+              rows={2}
+              maxLength={HEALTH_MAX}
+              value={details.health}
+              onChange={event => set({ health: event.target.value })}
+              placeholder="Only their stylist, the owner and managers see this"
+            />
+          </Field>
+        )}
       </div>
 
       <fieldset>

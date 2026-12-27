@@ -1,4 +1,5 @@
 import { consentChange } from '@/lib/clients/consent';
+import { HEALTH_MAX } from '@/lib/clients/health';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -29,6 +30,8 @@ export const clientDetailsSchema = z.object({
     'That email address is missing something'
   ),
   notes: optionalText(2000),
+  /** Allergies and health (#283). Left out, it stays as it is. */
+  health: optionalText(HEALTH_MAX).optional(),
   emailMarketing: z.boolean(),
   smsMarketing: z.boolean(),
 });

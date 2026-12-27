@@ -436,6 +436,7 @@ class DataProtectionService {
           country: (client as any).country,
           preferences: (client as any).preferences,
           notes: client.notes,
+          health: client.health,
           createdAt: client.createdAt,
           updatedAt: client.updatedAt,
         },
@@ -446,6 +447,7 @@ class DataProtectionService {
           status: appointment.status,
           totalPrice: appointment.totalPrice,
           notes: appointment.notes,
+          health: appointment.health,
           services: appointment.services.map(service => ({
             serviceName: service.serviceName,
             price: service.price,
@@ -601,6 +603,7 @@ class DataProtectionService {
               clientEmail: null,
               clientPhone: null,
               notes: appointment.notes ? '[CLIENT DATA DELETED]' : null,
+              health: null,
             },
           });
 
@@ -692,6 +695,7 @@ class DataProtectionService {
             clientPhone: null,
             notes: null,
             internalNotes: null,
+            health: null,
           },
         });
         anonymizedRecords.appointments = oldAppointments.count;

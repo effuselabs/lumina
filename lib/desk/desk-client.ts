@@ -121,6 +121,7 @@ export async function bookAtDesk(
     over: boolean;
     client: { clientId: string } | { sameAs: string } | NewDeskClient;
     notes?: string;
+    health?: string;
   }
 ): Promise<DeskBooked> {
   return read(

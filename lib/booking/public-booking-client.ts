@@ -124,6 +124,7 @@ export interface BookingRequest {
     email: string;
     phone: string;
     notes?: string;
+    health?: string;
     marketingOptIn: boolean;
   };
 }

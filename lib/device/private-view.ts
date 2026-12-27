@@ -21,6 +21,7 @@ export function privateDay(day: CalendarDay): CalendarDay {
     away: day.away.map(each => ({ ...each, kind: null, note: null })),
     visits: day.visits.map(visit => ({
       ...visit,
+      health: null,
       client: {
         ...visit.client,
         lastName: initial(visit.client.lastName),
@@ -42,18 +43,22 @@ export function privateClients<Client extends { lastName: string }>(
 
 /**
  * A client's card at the counter: first name and initial, no notes (they
- * can say anything) and no prices, since a shared device shows no takings.
+ * can say anything), nothing about their health and no prices, since a
+ * shared device shows no takings.
  */
 export function privateCard(card: ClientCard): ClientCard {
   const hide = (visit: ClientCardVisit): ClientCardVisit => ({
     ...visit,
     price: null,
+    health: null,
     bookedFor: visit.bookedFor && maskName(visit.bookedFor),
   });
   return {
     ...card,
     lastName: initial(card.lastName),
     notes: null,
+    health: null,
+    seesHealth: false,
     upcoming: card.upcoming.map(hide),
     history: card.history.map(hide),
   };

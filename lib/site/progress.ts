@@ -86,6 +86,12 @@ export const works: ProgressItem[] = [
   },
   {
     lane: 'desk',
+    title: 'Allergies and health notes',
+    detail:
+      'Kept apart from other notes, and seen only by those who need them.',
+  },
+  {
+    lane: 'desk',
     title: 'Holidays, days off and breaks',
     detail: 'Entered once, and gone from online booking.',
   },
@@ -130,13 +136,6 @@ export const beforeLaunch: ProgressItem[] = [
     detail:
       'Confirmations, reminders, a move or a cancellation, receipts and password links are written and tested, but not reaching real inboxes yet.',
     issue: 120,
-  },
-  {
-    lane: 'desk',
-    title: 'Allergies and health notes',
-    detail:
-      'Kept apart from other notes, and seen only by those who need them.',
-    issue: 283,
   },
   {
     lane: 'owner',

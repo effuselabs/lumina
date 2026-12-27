@@ -95,6 +95,11 @@ export interface VisitRequest {
   over?: boolean;
   /** The visit's notes, shown to the client. */
   notes?: string;
+  /**
+   * Allergies and health (#283): for the stylist, and in no email. Kept on
+   * the visit, and on the client's card when this booking makes one.
+   */
+  health?: string;
   /** For tests: the moment the booking is made. */
   now?: Date;
 }
@@ -341,7 +346,8 @@ function checkTiming(
 
 async function resolveClient(
   businessId: string,
-  client: VisitRequest['client']
+  client: VisitRequest['client'],
+  health: string | null
 ): Promise<BookedVisit['client']> {
   if ('clientId' in client) {
     const record = await prisma.client.findFirst({
@@ -420,6 +426,7 @@ async function resolveClient(
       businessId,
       ...typed,
       notes: client.notes,
+      health,
       marketingOptIn: client.marketingOptIn ?? false,
     });
   return { id: record.id, isNew: created, ...typed };
@@ -494,7 +501,10 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
     throw await slotTakenError(request);
   }
 
-  const client = await resolveClient(businessId, request.client);
+  // Every character of it counts: "PPD > 0.5%" isn't "PPD 0.5%". It is only
+  // ever shown as text.
+  const health = request.health?.trim() || null;
+  const client = await resolveClient(businessId, request.client, health);
   const notes = request.notes
     ? InputSanitizer.sanitizeNotes(request.notes)
     : undefined;
@@ -518,6 +528,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
         totalDuration: visit.duration,
         totalPrice: visit.price,
         notes,
+        health,
         // As typed, beside the client record a booking never edits, so
         // staff can see when someone booked under an existing client's
         // email or phone with different details.

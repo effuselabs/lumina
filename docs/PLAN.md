@@ -139,7 +139,11 @@ is emailed a minute later, once Undo has passed
 the client was last told, so an undone change has nothing to say. A paid visit
 emails its receipt ([#284](https://github.com/effuselabs/lumina/issues/284)), and
 on a phone the calendar opens a text already written
-([#285](https://github.com/effuselabs/lumina/issues/285)). Left:
+([#285](https://github.com/effuselabs/lumina/issues/285)). Allergies and health
+have a field of their own on the client and the visit
+([#283](https://github.com/effuselabs/lumina/issues/283)), read only through
+`seesHealth` in `lib/clients/health.ts`: owners, managers and the client's own
+stylist, never a shared device or an email. Left:
 
 | Work                                                           | Issue                                                                                                            | Size |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
@@ -147,7 +151,6 @@ on a phone the calendar opens a text already written
 | Bring a client list in                                         | [#248](https://github.com/effuselabs/lumina/issues/248)                                                          | M    |
 | Export the whole salon                                         | [#287](https://github.com/effuselabs/lumina/issues/287)                                                          | M    |
 | Privacy policy and terms; export and delete one client         | [#71](https://github.com/effuselabs/lumina/issues/71)                                                            | M    |
-| Allergies and health notes kept apart                          | [#283](https://github.com/effuselabs/lumina/issues/283)                                                          | M    |
 | Production, backups and a rehearsed restore                    | [#288](https://github.com/effuselabs/lumina/issues/288)                                                          | M    |
 
 ### Stage 4: pilot

@@ -503,6 +503,9 @@ export class ClientFactory extends BaseFactory<Client> {
       zipCode: profile.zipCode,
       preferredStaff: profile.preferredStaff?.[0], // Prisma schema only supports single preferred staff
       notes: this.formatClientNotes(profile),
+      health: profile.allergies?.length
+        ? `Allergic to ${profile.allergies.join(', ')}`
+        : null,
       ...consentChange(profile, null, 'SALON', profile.firstVisitDate),
     };
   }
@@ -516,11 +519,6 @@ export class ClientFactory extends BaseFactory<Client> {
     // Add basic notes
     if (profile.notes) {
       notes.push(profile.notes);
-    }
-
-    // Add allergies
-    if (profile.allergies && profile.allergies.length > 0) {
-      notes.push(`Allergies: ${profile.allergies.join(', ')}`);
     }
 
     // Add special requests

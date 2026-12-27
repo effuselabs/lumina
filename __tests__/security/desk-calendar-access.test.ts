@@ -94,10 +94,11 @@ it('reads the day for the salon the caller belongs to', async () => {
   );
 });
 
-it('sends a shared front-desk device clients by first name and initial, and not why someone is away (#163, #270)', async () => {
+it('sends a shared front-desk device clients by first name and initial, and not why someone is away or their health (#163, #270, #283)', async () => {
   member('STAFF');
   const visit = {
     id: 'v1',
+    health: 'Allergic to PPD',
     client: {
       id: 'c1',
       firstName: 'Amber',
@@ -129,7 +130,7 @@ it('sends a shared front-desk device clients by first name and initial, and not 
     lastName: 'M.',
   });
   expect(shared.away).toEqual([{ id: 'a1', kind: null, note: null }]);
-  expect(JSON.stringify(shared)).not.toMatch(/Martinez|SICK|Flu/);
+  expect(JSON.stringify(shared)).not.toMatch(/Martinez|SICK|Flu|PPD/);
 });
 
 it('lets a stylist move a visit inside hours, but not outside them', async () => {

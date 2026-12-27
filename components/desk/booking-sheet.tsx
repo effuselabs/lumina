@@ -1,5 +1,6 @@
 'use client';
 
+import { HEALTH_MAX } from '@/lib/clients/health';
 import { usePrivacy } from '@/components/device/use-privacy';
 import {
   BottomSheet,
@@ -99,6 +100,7 @@ export default function BookingSheet({
   const [anyTime, setAnyTime] = useState(false);
   const [slot, setSlot] = useState<DeskSlot | null>(null);
   const [note, setNote] = useState('');
+  const [health, setHealth] = useState('');
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
@@ -211,6 +213,7 @@ export default function BookingSheet({
                   email: who.draft.email.trim(),
                 },
         notes: note.trim() || undefined,
+        health: health.trim() || undefined,
       });
       const when = new Date(booked.appointment.startTime);
       toast.success(
@@ -398,6 +401,18 @@ export default function BookingSheet({
                 rows={2}
                 onChange={event => setNote(event.target.value)}
                 placeholder="Optional. The client sees it in their confirmation."
+              />
+            </Section>
+
+            <Section id="desk-health" title="Allergies and health">
+              <Textarea
+                id="desk-health-field"
+                aria-label="Allergies and health"
+                value={health}
+                maxLength={HEALTH_MAX}
+                rows={2}
+                onChange={event => setHealth(event.target.value)}
+                placeholder="Optional. Only the stylist, the owner and managers see it."
               />
             </Section>
           </form>
