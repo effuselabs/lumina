@@ -95,7 +95,7 @@ export class TemplateEngine {
         return {
           html: bookingConfirmationHtml(data as BookingConfirmationData),
           text: bookingConfirmationText(data as BookingConfirmationData),
-          subject: `Booking Confirmed - ${data.businessName}`,
+          subject: `You're booked at ${data.businessName}`,
         };
 
       case 'appointment_reminder_24h':
@@ -103,7 +103,7 @@ export class TemplateEngine {
         return {
           html: appointmentReminderHtml(data as AppointmentReminderData),
           text: appointmentReminderText(data as AppointmentReminderData),
-          subject: `Reminder: Appointment ${data.reminderType === '24h' ? 'Tomorrow' : 'in 2 Hours'} - ${data.businessName}`,
+          subject: `Your appointment at ${data.businessName} is ${data.reminderType === '24h' ? 'tomorrow' : 'in 2 hours'}`,
         };
 
       case 'cancellation_notification':
@@ -114,28 +114,28 @@ export class TemplateEngine {
           text: cancellationNotificationText(
             data as CancellationNotificationData
           ),
-          subject: `Appointment Cancelled - ${data.businessName}`,
+          subject: `Your appointment at ${data.businessName} is cancelled`,
         };
 
       case 'staff_booking_alert':
         return {
           html: staffBookingAlertHtml(data as StaffBookingAlertData),
           text: staffBookingAlertText(data as StaffBookingAlertData),
-          subject: `New Booking Alert - ${data.businessName}`,
+          subject: `New booking at ${data.businessName}`,
         };
 
       case 'staff_cancellation_alert':
         return {
           html: staffCancellationAlertHtml(data as StaffCancellationAlertData),
           text: staffCancellationAlertText(data as StaffCancellationAlertData),
-          subject: `Appointment Cancelled - ${data.businessName}`,
+          subject: `Cancelled appointment at ${data.businessName}`,
         };
 
       case 'daily_booking_summary':
         return {
           html: dailyBookingSummaryHtml(data as DailyBookingSummaryData),
           text: dailyBookingSummaryText(data as DailyBookingSummaryData),
-          subject: `Daily Booking Summary - ${data.date} - ${data.businessName}`,
+          subject: `${data.businessName}: bookings for ${data.date}`,
         };
 
       case 'modification_notification':

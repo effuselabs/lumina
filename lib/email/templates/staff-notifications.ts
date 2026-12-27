@@ -58,7 +58,7 @@ export const staffBookingAlertHtml = (data: StaffBookingAlertData): string => `
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>New Booking Alert</title>
+  <title>New booking</title>
   <style>
     body {
       margin: 0;
@@ -87,15 +87,6 @@ export const staffBookingAlertHtml = (data: StaffBookingAlertData): string => `
       font-size: 28px;
       font-weight: 600;
       margin: 0;
-    }
-    .badge {
-      display: inline-block;
-      background-color: rgba(255, 255, 255, 0.2);
-      color: ${base.white};
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 14px;
-      margin-top: 10px;
     }
     .content {
       padding: 40px 30px;
@@ -173,14 +164,13 @@ export const staffBookingAlertHtml = (data: StaffBookingAlertData): string => `
   <div class="container">
     <div class="header">
       ${data.businessLogoUrl ? `<img src="${data.businessLogoUrl}" alt="${data.businessName}" class="logo">` : ''}
-      <h1 class="header-title">New Booking!</h1>
-      <div class="badge">Staff Alert</div>
+      <h1 class="header-title">New booking</h1>
     </div>
     
     <div class="content">
       <p class="greeting">Hi ${data.staffName},</p>
       
-      <p>You have a new appointment booking!</p>
+      <p>${data.clientName} is booked for ${data.serviceName}.</p>
       
       <div class="booking-box">
         <div class="detail-row">
@@ -229,7 +219,7 @@ export const staffBookingAlertHtml = (data: StaffBookingAlertData): string => `
         data.specialRequests
           ? `
       <div class="special-requests">
-        <strong>Special Requests:</strong><br>
+        <strong>Notes</strong><br>
         ${data.specialRequests}
       </div>
       `
@@ -237,7 +227,7 @@ export const staffBookingAlertHtml = (data: StaffBookingAlertData): string => `
       }
       
       <center>
-        <a href="${data.viewAppointmentLink}" class="button">View Appointment</a>
+        <a href="${data.viewAppointmentLink}" class="button">Open the calendar</a>
       </center>
     </div>
     
@@ -253,11 +243,11 @@ export const staffBookingAlertHtml = (data: StaffBookingAlertData): string => `
 `;
 
 export const staffBookingAlertText = (data: StaffBookingAlertData): string => `
-New Booking Alert!
+New booking
 
 Hi ${data.staffName},
 
-You have a new appointment booking!
+${data.clientName} is booked for ${data.serviceName}.
 
 APPOINTMENT DETAILS
 -------------------
@@ -272,15 +262,15 @@ Price: ${data.servicePrice}
 ${
   data.specialRequests
     ? `
-SPECIAL REQUESTS
-----------------
+NOTES
+-----
 ${data.specialRequests}
 `
     : ''
 }
 
-VIEW APPOINTMENT
-----------------
+ON THE CALENDAR
+---------------
 ${data.viewAppointmentLink}
 
 ---
@@ -296,7 +286,7 @@ export const staffCancellationAlertHtml = (
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Appointment Cancelled</title>
+  <title>Appointment cancelled</title>
   <style>
     body {
       margin: 0;
@@ -325,15 +315,6 @@ export const staffCancellationAlertHtml = (
       font-size: 28px;
       font-weight: 600;
       margin: 0;
-    }
-    .badge {
-      display: inline-block;
-      background-color: rgba(255, 255, 255, 0.1);
-      color: ${base.white};
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 14px;
-      margin-top: 10px;
     }
     .content {
       padding: 40px 30px;
@@ -411,14 +392,13 @@ export const staffCancellationAlertHtml = (
   <div class="container">
     <div class="header">
       ${data.businessLogoUrl ? `<img src="${data.businessLogoUrl}" alt="${data.businessName}" class="logo">` : ''}
-      <h1 class="header-title">Appointment Cancelled</h1>
-      <div class="badge">Staff Alert</div>
+      <h1 class="header-title">Appointment cancelled</h1>
     </div>
     
     <div class="content">
       <p class="greeting">Hi ${data.staffName},</p>
       
-      <p>An appointment has been cancelled. This time slot is now available.</p>
+      <p>${data.clientName} is no longer coming in, so this time is free again.</p>
       
       <div class="cancellation-box">
         <div class="detail-row">
@@ -443,7 +423,7 @@ export const staffCancellationAlertHtml = (
         data.cancellationReason
           ? `
       <div class="reason-box">
-        <strong>Cancellation Reason:</strong><br>
+        <strong>Reason</strong><br>
         ${data.cancellationReason}
       </div>
       `
@@ -473,7 +453,7 @@ Appointment Cancelled - Staff Alert
 
 Hi ${data.staffName},
 
-An appointment has been cancelled. This time slot is now available.
+${data.clientName} is no longer coming in, so this time is free again.
 
 CANCELLED APPOINTMENT
 ---------------------
@@ -509,7 +489,7 @@ export const dailyBookingSummaryHtml = (
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Daily Booking Summary</title>
+  <title>Daily booking summary</title>
   <style>
     body {
       margin: 0;
@@ -627,7 +607,7 @@ export const dailyBookingSummaryHtml = (
   <div class="container">
     <div class="header">
       ${data.businessLogoUrl ? `<img src="${data.businessLogoUrl}" alt="${data.businessName}" class="logo">` : ''}
-      <h1 class="header-title">Daily Booking Summary</h1>
+      <h1 class="header-title">Daily booking summary</h1>
       <p style="color: rgba(255, 255, 255, 0.9); margin: 10px 0 0 0;">${data.date}</p>
       
       <div class="stats-row">
@@ -637,7 +617,7 @@ export const dailyBookingSummaryHtml = (
         </div>
         <div class="stat-box">
           <p class="stat-value">${data.totalRevenue}</p>
-          <p class="stat-label">Revenue</p>
+          <p class="stat-label">Sales</p>
         </div>
       </div>
     </div>
@@ -690,8 +670,8 @@ Here's your daily booking summary for ${data.date}.
 
 SUMMARY
 -------
-Total Appointments: ${data.totalAppointments}
-Total Revenue: ${data.totalRevenue}
+Appointments: ${data.totalAppointments}
+Sales: ${data.totalRevenue}
 
 APPOINTMENTS
 ------------

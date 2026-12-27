@@ -123,14 +123,19 @@ front-end) led to a larger calendar picture, a shorter status sheet on phones,
 the questions an owner would ask answered on the page, plainer wording, and a
 page that fits 320px. What they found beyond the page:
 
-| Finding                                                                                   | Where it goes                                                                                                           |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Inviting a stylist says "sent" when no email goes out, and the token is in the server log | [#247](https://github.com/effuselabs/lumina/issues/247)                                                                 |
-| Booking emails ask clients for ID and medical details, and price in US dollars            | [#249](https://github.com/effuselabs/lumina/issues/249), before [#120](https://github.com/effuselabs/lumina/issues/120) |
-| The skip link skips nothing, and a mistyped address asks for a password                   | [#251](https://github.com/effuselabs/lumina/issues/251)                                                                 |
-| Small touch targets, faint lines, high-contrast themes, printing, one appointment block   | [#252](https://github.com/effuselabs/lumina/issues/252)                                                                 |
-| Older screens and emails don't sound like Lumina                                          | [#250](https://github.com/effuselabs/lumina/issues/250), a shrink-only list in `__tests__/copy/voice.test.ts`           |
-| No way to bring a client list from another system                                         | [#248](https://github.com/effuselabs/lumina/issues/248), Phase 8                                                        |
+| Finding                                                                                   | Where it goes                                                                                                   |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Inviting a stylist says "sent" when no email goes out, and the token is in the server log | [#247](https://github.com/effuselabs/lumina/issues/247)                                                         |
+| Booking emails ask clients for ID and medical details, and price in US dollars            | Done, [#249](https://github.com/effuselabs/lumina/issues/249): they carry the salon's own policies and currency |
+| The skip link skips nothing, and a mistyped address asks for a password                   | [#251](https://github.com/effuselabs/lumina/issues/251)                                                         |
+| Small touch targets, faint lines, high-contrast themes, printing, one appointment block   | [#252](https://github.com/effuselabs/lumina/issues/252)                                                         |
+| Older screens and emails don't sound like Lumina                                          | [#250](https://github.com/effuselabs/lumina/issues/250), a shrink-only list in `__tests__/copy/voice.test.ts`   |
+| No way to bring a client list from another system                                         | [#248](https://github.com/effuselabs/lumina/issues/248), Phase 8                                                |
+
+Fixing #249 found two more: a salon can't change its policies once it is set
+up ([#254](https://github.com/effuselabs/lumina/issues/254)), and the links in queued reminders go nowhere
+([#255](https://github.com/effuselabs/lumina/issues/255), before [#195](https://github.com/effuselabs/lumina/issues/195)
+sends them).
 
 **Before it, stage 5g, everything else** ([#164](https://github.com/effuselabs/lumina/issues/164)):
 clients, staff, services, onboarding and sign-in in the new look, one screen

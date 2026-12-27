@@ -5,6 +5,7 @@ import {
   earliestStart,
   onlineNoticeHours,
 } from '@/lib/booking/booking-rules';
+import type { SalonPolicies } from '@/lib/booking/salon-policies';
 import type { TimeSlot } from '@/types/booking';
 import { AvailabilityCacheInvalidation } from './availability-cache-invalidation';
 import { AvailabilityCalculator } from './availability-calculator';
@@ -104,9 +105,11 @@ export interface BookedVisit {
     name: string;
     slug: string;
     timezone: string;
+    currency: string;
     email?: string;
     phone?: string;
     address?: string;
+    policies: SalonPolicies;
   };
   services: BookedService[];
   staff: { id: string; displayName: string; title?: string };
@@ -138,6 +141,10 @@ async function loadBusiness(businessId: string, rules: BookingRules) {
       phone: true,
       address: true,
       timezone: true,
+      currency: true,
+      cancellationPolicy: true,
+      noShowPolicy: true,
+      preparationInstructions: true,
       bookingEnabled: true,
       onlineBooking: true,
       publicBookingConfig: { select: { minimumNoticeHours: true } },
@@ -531,9 +538,15 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
       name: business.name,
       slug: business.slug,
       timezone: business.timezone,
+      currency: business.currency,
       email: business.email ?? undefined,
       phone: business.phone ?? undefined,
       address: business.address ?? undefined,
+      policies: {
+        cancellationPolicy: business.cancellationPolicy,
+        noShowPolicy: business.noShowPolicy,
+        preparationInstructions: business.preparationInstructions,
+      },
     },
     services: visit.services,
     staff: {

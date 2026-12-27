@@ -32,15 +32,11 @@ const RATCHET: Record<Rule, string[]> = {
     'components/payments/payment-form.tsx',
     'components/staff/staff-edit-dialog.tsx',
     'components/staff/staff-invite-dialog.tsx',
-    'lib/email/templates/appointment-reminder.ts',
-    'lib/email/templates/booking-confirmation-email.tsx',
-    'lib/email/templates/booking-confirmation.ts',
   ],
   'successfully, or oops': [
     'app/auth/staff-invite/staff-invite-form.tsx',
     'components/payments/payment-form.tsx',
     'components/payments/pos-interface.tsx',
-    'lib/email/templates/booking-confirmation-email.tsx',
   ],
   'a word from somewhere else': [
     'components/auth/signin-form.tsx',

@@ -47,6 +47,7 @@ test('an owner signs up, sets up, and is booked by a client', async ({
   };
   const salonName = `Sign Up Loop ${stamp}`;
   const serviceName = `Signature Cut ${stamp}`;
+  const cancellationPolicy = 'Call us the day before if plans change.';
   const client = {
     firstName: 'Signup',
     lastName: 'Loop',
@@ -95,6 +96,7 @@ test('an owner signs up, sets up, and is booked by a client', async ({
     await expect(
       page.getByRole('switch', { name: /clients can book online/i })
     ).toBeChecked();
+    await page.getByLabel('Cancellation policy').fill(cancellationPolicy);
     await page.getByRole('button', { name: /^create the salon$/i }).click();
 
     // Onboarding ends on the booking link, and on the menu still to fill.
@@ -186,6 +188,11 @@ test('an owner signs up, sets up, and is booked by a client', async ({
     expect(confirmation.subject).toContain(salonName);
     expect(confirmation.text).toContain(serviceName);
     expect(confirmation.text).toContain(`Time: ${salonClock}`);
+    // What it asks of the client is what the owner wrote, and no more (#249).
+    for (const body of [confirmation.text, confirmation.html]) {
+      expect(body).toContain(cancellationPolicy);
+      expect(body).not.toMatch(/medical|valid ID|minutes early/i);
+    }
 
     const alert = await waitForEmail({
       to: owner.email,

@@ -10,7 +10,9 @@
  * - Daily booking summaries
  */
 
+import { formatMoney, formatTime } from '@/lib/booking/booking-format';
 import { prisma } from '@/lib/prisma';
+import { appointmentWhen } from './appointment-time';
 import { templateEngine } from './template-engine';
 import { createEmailProvider } from './provider';
 import type { EmailProvider, EmailTemplateType } from './types';
@@ -413,6 +415,11 @@ class NotificationService {
           business: {
             select: {
               id: true,
+              timezone: true,
+              currency: true,
+              cancellationPolicy: true,
+              noShowPolicy: true,
+              preparationInstructions: true,
               name: true,
               address: true,
               city: true,
@@ -539,22 +546,16 @@ class NotificationService {
         businessPhone: appointment.business.phone || undefined,
         businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
-        clientName: recipientName || 'Valued Client',
-        appointmentDate: appointment.startTime.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        }),
-        appointmentTime: appointment.startTime.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }),
+        clientName: recipientName || 'there',
+        ...appointmentWhen(appointment, appointment.business.timezone),
         serviceName: services.map(s => s.name).join(', '),
-        servicePrice: `$${appointment.totalPrice.toNumber().toFixed(2)}`,
+        servicePrice: formatMoney(
+          appointment.totalPrice.toNumber(),
+          appointment.business.currency
+        ),
         staffName: appointment.staff.displayName,
         cancellationLink,
+        policies: appointment.business,
       };
 
       // Render email template
@@ -648,6 +649,11 @@ class NotificationService {
           business: {
             select: {
               id: true,
+              timezone: true,
+              currency: true,
+              cancellationPolicy: true,
+              noShowPolicy: true,
+              preparationInstructions: true,
               name: true,
               address: true,
               city: true,
@@ -812,23 +818,14 @@ class NotificationService {
         businessPhone: appointment.business.phone || undefined,
         businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
-        clientName: recipientName || 'Valued Client',
-        appointmentDate: appointment.startTime.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        }),
-        appointmentTime: appointment.startTime.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }),
+        clientName: recipientName || 'there',
+        ...appointmentWhen(appointment, appointment.business.timezone),
         serviceName: services.map(s => s.name).join(', '),
         staffName: appointment.staff.displayName,
         reminderType,
         rescheduleLink,
         cancellationLink,
+        policies: appointment.business,
       };
 
       // Render email template
@@ -920,6 +917,8 @@ class NotificationService {
           business: {
             select: {
               id: true,
+              timezone: true,
+              currency: true,
               name: true,
               address: true,
               city: true,
@@ -1051,18 +1050,8 @@ class NotificationService {
         businessPhone: appointment.business.phone || undefined,
         businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
-        clientName: recipientName || 'Valued Client',
-        appointmentDate: appointment.startTime.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        }),
-        appointmentTime: appointment.startTime.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }),
+        clientName: recipientName || 'there',
+        ...appointmentWhen(appointment, appointment.business.timezone),
         serviceName: services.map(s => s.name).join(', '),
         staffName: appointment.staff.displayName,
         cancellationReason:
@@ -1195,6 +1184,8 @@ class NotificationService {
           business: {
             select: {
               id: true,
+              timezone: true,
+              currency: true,
               name: true,
               logo: true,
               primaryColor: true,
@@ -1283,19 +1274,12 @@ class NotificationService {
           appointment.client?.phone || appointment.clientPhone || undefined,
         clientEmail:
           appointment.client?.email || appointment.clientEmail || undefined,
-        appointmentDate: appointment.startTime.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        }),
-        appointmentTime: appointment.startTime.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }),
+        ...appointmentWhen(appointment, appointment.business.timezone),
         serviceName: services.map(s => s.name).join(', '),
-        servicePrice: `$${appointment.totalPrice.toNumber().toFixed(2)}`,
+        servicePrice: formatMoney(
+          appointment.totalPrice.toNumber(),
+          appointment.business.currency
+        ),
         specialRequests: appointment.notes || undefined,
         viewAppointmentLink,
       };
@@ -1381,6 +1365,8 @@ class NotificationService {
           business: {
             select: {
               id: true,
+              timezone: true,
+              currency: true,
               name: true,
               logo: true,
               primaryColor: true,
@@ -1462,17 +1448,7 @@ class NotificationService {
         primaryColor: appointment.business.primaryColor || brand.gold,
         staffName: staff.displayName,
         clientName,
-        appointmentDate: appointment.startTime.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        }),
-        appointmentTime: appointment.startTime.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }),
+        ...appointmentWhen(appointment, appointment.business.timezone),
         serviceName: services.map(s => s.name).join(', '),
         cancellationReason: appointment.cancellationReason || undefined,
         viewScheduleLink,
@@ -1642,17 +1618,13 @@ class NotificationService {
 
       // Build appointments list
       const appointmentsList = appointments.map(apt => ({
-        time: apt.startTime.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }),
+        time: formatTime(apt.startTime, business.timezone),
         clientName: apt.client
           ? `${apt.client.firstName} ${apt.client.lastName}`
           : apt.clientName || 'Walk-in',
         serviceName: apt.services.map(s => s.serviceName).join(', '),
         staffName: apt.staff.displayName,
-        price: `$${apt.totalPrice.toNumber().toFixed(2)}`,
+        price: formatMoney(apt.totalPrice.toNumber(), business.currency),
       }));
 
       // Generate view dashboard link
@@ -1671,7 +1643,7 @@ class NotificationService {
           day: 'numeric',
         }),
         totalAppointments: appointments.length,
-        totalRevenue: `$${totalRevenue.toFixed(2)}`,
+        totalRevenue: formatMoney(totalRevenue, business.currency),
         appointments: appointmentsList,
         viewDashboardLink,
       };
@@ -1763,6 +1735,10 @@ class NotificationService {
           email: true,
           logo: true,
           primaryColor: true,
+          currency: true,
+          cancellationPolicy: true,
+          noShowPolicy: true,
+          preparationInstructions: true,
         },
       });
 
@@ -1806,9 +1782,10 @@ class NotificationService {
             }),
             appointmentTime: '10:00 AM',
             serviceName: 'Test Service',
-            servicePrice: '50.00',
+            servicePrice: formatMoney(50, business.currency),
             staffName: 'Test Staff Member',
             cancellationLink: `${process.env.NEXT_PUBLIC_APP_URL}/booking/cancel/test`,
+            policies: business,
           };
           break;
 
@@ -1834,6 +1811,7 @@ class NotificationService {
               templateType === 'appointment_reminder_24h' ? '24h' : '2h',
             rescheduleLink: `${process.env.NEXT_PUBLIC_APP_URL}/booking/reschedule/test`,
             cancellationLink: `${process.env.NEXT_PUBLIC_APP_URL}/booking/cancel/test`,
+            policies: business,
           };
           break;
 
@@ -1876,7 +1854,7 @@ class NotificationService {
             }),
             appointmentTime: '10:00 AM',
             serviceName: 'Test Service',
-            servicePrice: '50.00',
+            servicePrice: formatMoney(50, business.currency),
             specialRequests: 'This is a test booking alert',
             viewAppointmentLink: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/appointments/test`,
           };
@@ -1915,28 +1893,28 @@ class NotificationService {
               day: 'numeric',
             }),
             totalAppointments: 3,
-            totalRevenue: '150.00',
+            totalRevenue: formatMoney(150, business.currency),
             appointments: [
               {
                 time: '9:00 AM',
                 clientName: 'Test Client 1',
                 serviceName: 'Test Service 1',
                 staffName: 'Test Staff 1',
-                price: '50.00',
+                price: formatMoney(50, business.currency),
               },
               {
                 time: '11:00 AM',
                 clientName: 'Test Client 2',
                 serviceName: 'Test Service 2',
                 staffName: 'Test Staff 2',
-                price: '60.00',
+                price: formatMoney(60, business.currency),
               },
               {
                 time: '2:00 PM',
                 clientName: 'Test Client 3',
                 serviceName: 'Test Service 3',
                 staffName: 'Test Staff 3',
-                price: '40.00',
+                price: formatMoney(40, business.currency),
               },
             ],
             viewDashboardLink: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard`,

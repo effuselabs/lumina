@@ -28,7 +28,7 @@ export const cancellationNotificationHtml = (
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Appointment Cancelled</title>
+  <title>Your appointment is cancelled</title>
   <style>
     body {
       margin: 0;
@@ -134,13 +134,13 @@ export const cancellationNotificationHtml = (
   <div class="container">
     <div class="header">
       ${data.businessLogoUrl ? `<img src="${data.businessLogoUrl}" alt="${data.businessName}" class="logo">` : ''}
-      <h1 class="header-title">Appointment Cancelled</h1>
+      <h1 class="header-title">Your appointment is cancelled</h1>
     </div>
     
     <div class="content">
       <p class="greeting">Hi ${data.clientName},</p>
       
-      <p>Your appointment has been cancelled. We're sorry we won't be seeing you this time.</p>
+      <p>It was at ${data.businessName} on ${data.appointmentDate}.</p>
       
       <div class="cancellation-box">
         <div class="detail-row">
@@ -156,7 +156,7 @@ export const cancellationNotificationHtml = (
           <span class="detail-value">${data.appointmentTime}</span>
         </div>
         <div class="detail-row">
-          <span class="detail-label">Staff Member</span>
+          <span class="detail-label">With</span>
           <span class="detail-value">${data.staffName}</span>
         </div>
       </div>
@@ -165,22 +165,19 @@ export const cancellationNotificationHtml = (
         data.cancellationReason
           ? `
       <div class="reason-box">
-        <strong>Cancellation Reason:</strong><br>
+        <strong>Reason</strong><br>
         ${data.cancellationReason}
       </div>
       `
           : ''
       }
       
-      <p>We'd love to see you again! Book another appointment at your convenience:</p>
-      
       <center>
-        <a href="${data.rebookLink}" class="button">Book Again</a>
+        <a href="${data.rebookLink}" class="button">Book another time</a>
       </center>
       
       <p style="margin-top: 30px;">
-        <strong>Contact Us:</strong><br>
-        ${data.businessName}<br>
+                ${data.businessName}<br>
         ${data.businessAddress}
         ${data.businessPhone ? `<br>Phone: ${data.businessPhone}` : ''}
       </p>
@@ -200,35 +197,35 @@ export const cancellationNotificationHtml = (
 export const cancellationNotificationText = (
   data: CancellationNotificationData
 ): string => `
-Appointment Cancelled
+Your appointment is cancelled
 
 Hi ${data.clientName},
 
-Your appointment has been cancelled. We're sorry we won't be seeing you this time.
+It was at ${data.businessName} on ${data.appointmentDate}.
 
 CANCELLED APPOINTMENT
 ---------------------
 Service: ${data.serviceName}
 Date: ${data.appointmentDate}
 Time: ${data.appointmentTime}
-Staff Member: ${data.staffName}
+With: ${data.staffName}
 
 ${
   data.cancellationReason
     ? `
-CANCELLATION REASON
--------------------
+REASON
+------
 ${data.cancellationReason}
 `
     : ''
 }
 
-BOOK AGAIN
-----------
-We'd love to see you again! Book another appointment: ${data.rebookLink}
+BOOK ANOTHER TIME
+-----------------
+${data.rebookLink}
 
-CONTACT US
-----------
+THE SALON
+---------
 ${data.businessName}
 ${data.businessAddress}
 ${data.businessPhone ? `Phone: ${data.businessPhone}` : ''}

@@ -1,3 +1,4 @@
+import { writtenPolicies } from '@/lib/booking/salon-policies';
 import { logoPlateClass } from '@/lib/branding/logo-plate';
 import { bookingPresets } from '@/lib/design/tokens';
 import { BusinessInfo } from '@/types/booking';
@@ -131,11 +132,7 @@ function SalonDetails({ business }: { business: BusinessInfo }) {
   const hours = new Map(
     business.businessHours.map(day => [day.dayOfWeek, day])
   );
-  const policies = [
-    ['Cancellations', business.policies?.cancellationPolicy],
-    ['Missed appointments', business.policies?.noShowPolicy],
-    ['Before you come in', business.policies?.preparationInstructions],
-  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const policies = writtenPolicies(business.policies);
   const link =
     'text-ink-strong decoration-line-strong hover:decoration-ink-strong underline underline-offset-4';
 
@@ -213,7 +210,7 @@ function SalonDetails({ business }: { business: BusinessInfo }) {
           <h2 className="text-ink-strong text-sm font-semibold">
             Good to know
           </h2>
-          {policies.map(([title, text]) => (
+          {policies.map(({ title, text }) => (
             <details key={title}>
               <summary className="text-ink hover:text-ink-strong cursor-pointer list-none">
                 <span className="decoration-line-strong underline underline-offset-4">

@@ -3,7 +3,9 @@
  * Sent immediately after a client books an appointment
  */
 
+import type { SalonPolicies } from '@/lib/booking/salon-policies';
 import { base, brand, email } from '@/lib/design/tokens';
+import { policiesHtml, policiesText } from './policies';
 
 export interface BookingConfirmationData {
   clientName: string;
@@ -16,6 +18,7 @@ export interface BookingConfirmationData {
   businessAddress: string;
   businessPhone?: string;
   cancellationLink: string;
+  policies?: SalonPolicies;
   businessLogoUrl?: string;
   primaryColor?: string;
 }
@@ -28,7 +31,7 @@ export const bookingConfirmationHtml = (
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Booking Confirmation</title>
+  <title>You're booked</title>
   <style>
     body {
       margin: 0;
@@ -128,13 +131,13 @@ export const bookingConfirmationHtml = (
   <div class="container">
     <div class="header">
       ${data.businessLogoUrl ? `<img src="${data.businessLogoUrl}" alt="${data.businessName}" class="logo">` : ''}
-      <h1 class="header-title">Booking Confirmed!</h1>
+      <h1 class="header-title">You're booked</h1>
     </div>
     
     <div class="content">
       <p class="greeting">Hi ${data.clientName},</p>
       
-      <p>Great news! Your appointment has been confirmed. We're looking forward to seeing you!</p>
+      <p>Here's your appointment at ${data.businessName}.</p>
       
       <div class="confirmation-box">
         <div class="detail-row">
@@ -150,7 +153,7 @@ export const bookingConfirmationHtml = (
           <span class="detail-value">${data.appointmentTime}</span>
         </div>
         <div class="detail-row">
-          <span class="detail-label">Staff Member</span>
+          <span class="detail-label">With</span>
           <span class="detail-value">${data.staffName}</span>
         </div>
         <div class="detail-row">
@@ -164,15 +167,13 @@ export const bookingConfirmationHtml = (
       ${data.businessAddress}
       ${data.businessPhone ? `<br>Phone: ${data.businessPhone}` : ''}</p>
       
-      <p>Need to make changes? You can cancel or reschedule your appointment:</p>
+      <p>To change or cancel, open your appointment:</p>
       
       <center>
-        <a href="${data.cancellationLink}" class="button">Manage Appointment</a>
+        <a href="${data.cancellationLink}" class="button">Change or cancel</a>
       </center>
       
-      <p style="margin-top: 30px; color: ${email.html.bodyMuted}; font-size: 14px;">
-        Please arrive 5-10 minutes early for your appointment. If you need to cancel, please do so at least 24 hours in advance.
-      </p>
+      ${policiesHtml(data.policies)}
     </div>
     
     <div class="footer">
@@ -189,18 +190,18 @@ export const bookingConfirmationHtml = (
 export const bookingConfirmationText = (
   data: BookingConfirmationData
 ): string => `
-Booking Confirmed!
+You're booked
 
 Hi ${data.clientName},
 
-Great news! Your appointment has been confirmed. We're looking forward to seeing you!
+Here's your appointment at ${data.businessName}.
 
 APPOINTMENT DETAILS
 -------------------
 Service: ${data.serviceName}
 Date: ${data.appointmentDate}
 Time: ${data.appointmentTime}
-Staff Member: ${data.staffName}
+With: ${data.staffName}
 Price: ${data.servicePrice}
 
 LOCATION
@@ -209,11 +210,11 @@ ${data.businessName}
 ${data.businessAddress}
 ${data.businessPhone ? `Phone: ${data.businessPhone}` : ''}
 
-MANAGE YOUR APPOINTMENT
------------------------
-Need to make changes? Visit: ${data.cancellationLink}
+CHANGE OR CANCEL
+----------------
+${data.cancellationLink}
 
-Please arrive 5-10 minutes early for your appointment. If you need to cancel, please do so at least 24 hours in advance.
+${policiesText(data.policies)}
 
 ---
 This email was sent by ${data.businessName}
