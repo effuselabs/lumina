@@ -61,6 +61,23 @@ describe('emailTransport', () => {
     expect(() =>
       emailTransport({ EMAIL_TRANSPORT: 'outbox', NODE_ENV: 'production' })
     ).toThrow(/cannot be used in production/);
+    expect(() =>
+      emailTransport({
+        EMAIL_TRANSPORT: 'outbox',
+        NODE_ENV: 'production',
+        NEXTAUTH_URL: 'https://localhost.example.com',
+      })
+    ).toThrow(/cannot be used in production/);
+  });
+
+  it('allows it for a production build only this computer can reach', () => {
+    expect(
+      emailTransport({
+        EMAIL_TRANSPORT: 'outbox',
+        NODE_ENV: 'production',
+        NEXTAUTH_URL: 'http://localhost:3000',
+      })
+    ).toBe('outbox');
   });
 
   it('refuses an unknown transport rather than falling back to real email', () => {

@@ -11,15 +11,14 @@ import {
  * Every spec's `test`, in place of Playwright's own (an ESLint rule holds
  * the e2e folder to it).
  *
- * The suite runs against `next dev`, which keeps a socket open to every page
- * and pushes each recompile down it as a hot update. When an update cannot be
- * applied in place, the page reloads itself: in the middle of a test, under a
- * click or a `goto`, which Playwright reports as "navigation interrupted by
- * another navigation" or as a form that forgot what was typed. CI logged
- * these as "Fast Refresh had to perform a full reload", and every run that
- * failed this way had them. A test is a person using the product, and nobody
- * using it is editing its source, so no page under test hears from that
- * socket.
+ * On a developer's machine the suite runs against `next dev`, which keeps a
+ * socket open to every page and pushes each recompile down it as a hot
+ * update. When an update cannot be applied in place, the page reloads
+ * itself: in the middle of a test, under a click or a `goto`, which
+ * Playwright reports as "navigation interrupted by another navigation" or as
+ * a form that forgot what was typed. A test is a person using the product,
+ * and nobody using it is editing its source, so no page under test hears
+ * from that socket. CI runs the production build, which has none.
  */
 export const test = base.extend({
   context: async ({ context }, provide, testInfo) => {
@@ -54,10 +53,16 @@ export async function newContext(
 }
 
 async function prepare(context: BrowserContext) {
+  // Every browser is someone else, somewhere else. From one address the
+  // suite books more than the limit on one visitor allows.
+  await context.setExtraHTTPHeaders({ 'x-real-ip': randomAddress() });
   noteWhatHappens(context);
   await withoutHotReload(context);
   await watchContentPolicy(context);
 }
+
+const randomAddress = () =>
+  `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join('.')}`;
 
 /**
  * What the pages did, printed under a test that fails: a page that loaded

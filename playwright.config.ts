@@ -102,8 +102,8 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    // The visual job serves a production build (`next start`): the dev server
-    // draws its own indicator over the page, and compiles routes on demand.
+    // CI serves a production build (`npm run start`): the dev server draws its
+    // own indicator over the page, and compiles routes on demand.
     command: process.env.E2E_SERVER_COMMAND ?? 'npm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
