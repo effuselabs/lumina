@@ -1,3 +1,5 @@
+import type { ImportField } from '@/lib/clients/import-columns';
+import type { ClientImportPlan } from '@/lib/services/client-import';
 import type { ClientBookPage, ClientCard } from '@/lib/services/client-book';
 import type { ClientDetailsInput } from '@/lib/services/client-details';
 
@@ -6,7 +8,12 @@ import type { ClientDetailsInput } from '@/lib/services/client-details';
  * Types only from the server modules, so none of their code reaches the
  * browser.
  */
-export type { ClientBookPage, ClientCard, ClientDetailsInput };
+export type {
+  ClientBookPage,
+  ClientCard,
+  ClientDetailsInput,
+  ClientImportPlan,
+};
 
 /** A failure the sheet can say as it is, by the field it is about. */
 export class ClientRequestError extends Error {
@@ -57,6 +64,25 @@ export function fetchClientCard(
   clientId: string
 ): Promise<ClientCard> {
   return call(`${base(businessId)}/${clientId}`);
+}
+
+/**
+ * What bringing this file in would do (#248), and with `confirm`, does it:
+ * `added` is how many came in, null when only asked.
+ */
+export function importClientList(
+  businessId: string,
+  body: {
+    file: string;
+    columns?: (ImportField | null)[];
+    confirm?: boolean;
+  }
+): Promise<{ plan: ClientImportPlan; added: number | null }> {
+  return call(`${base(businessId)}/import`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 }
 
 /** Adds a client, or changes one when given their id; answers the id. */

@@ -30,6 +30,9 @@ const CALLED_BY: Record<string, string> = {
     'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/appointments/[appointmentId]/sale':
     'lib/desk/sale-client.ts',
+  '/api/businesses/[businessId]/clients/import':
+    'lib/clients/clients-client.ts',
+  '/api/businesses/[businessId]/export': 'lib/settings/settings-client.ts',
   '/api/businesses/[businessId]/desk/availability': 'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/clients': 'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/day': 'lib/desk/desk-client.ts',

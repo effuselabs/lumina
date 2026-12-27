@@ -36,7 +36,7 @@ A salon can run its day on it: finish a visit, take payment, mark a no-show,
 close for a holiday and close the till. A client can move or cancel their own
 visit from the link in their email.
 
-**A real salon can't move in yet.** No email has been delivered, a client list can't be brought in, and nobody has used it in a real
+**A real salon can't move in yet.** No email has been delivered, and nobody has used it in a real
 salon. Staging's sales and finished visits come from sample data. That is stage
 3, below.
 
@@ -143,13 +143,16 @@ on a phone the calendar opens a text already written
 have a field of their own on the client and the visit
 ([#283](https://github.com/effuselabs/lumina/issues/283)), read only through
 `seesHealth` in `lib/clients/health.ts`: owners, managers and the client's own
-stylist, never a shared device or an email. Left:
+stylist, never a shared device or an email. An owner or manager brings a client
+list in from a CSV file ([#248](https://github.com/effuselabs/lumina/issues/248)),
+seeing who is added and skipped first; nobody already in the book is changed. The
+owner takes everything out as a zip of CSV files
+([#287](https://github.com/effuselabs/lumina/issues/287)), whose clients come back
+in as they were. Left:
 
 | Work                                                           | Issue                                                                                                            | Size |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
 | Email delivered, on a verified domain, both sides of a booking | [#120](https://github.com/effuselabs/lumina/issues/120), [#165](https://github.com/effuselabs/lumina/issues/165) | S    |
-| Bring a client list in                                         | [#248](https://github.com/effuselabs/lumina/issues/248)                                                          | M    |
-| Export the whole salon                                         | [#287](https://github.com/effuselabs/lumina/issues/287)                                                          | M    |
 | Privacy policy and terms; export and delete one client         | [#71](https://github.com/effuselabs/lumina/issues/71)                                                            | M    |
 | Production, backups and a rehearsed restore                    | [#288](https://github.com/effuselabs/lumina/issues/288)                                                          | M    |
 

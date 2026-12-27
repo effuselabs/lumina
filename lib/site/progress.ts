@@ -123,6 +123,11 @@ export const works: ProgressItem[] = [
   },
   {
     lane: 'owner',
+    title: 'Bringing your client list with you',
+    detail: 'All at once, from a file, and all of it out again if you leave.',
+  },
+  {
+    lane: 'owner',
     title: 'Reports',
     detail:
       'Sales, visits, services and stylists, over a week, a month or 12 weeks.',
@@ -136,12 +141,6 @@ export const beforeLaunch: ProgressItem[] = [
     detail:
       'Confirmations, reminders, a move or a cancellation, receipts and password links are written and tested, but not reaching real inboxes yet.',
     issue: 120,
-  },
-  {
-    lane: 'owner',
-    title: 'Bringing your client list with you',
-    detail: 'All at once, from a file, and all of it out again if you leave.',
-    issue: 248,
   },
   {
     lane: 'owner',

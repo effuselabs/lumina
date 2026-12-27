@@ -1722,6 +1722,8 @@ enum ConsentSource {
   SALON
   /// They chose it themselves, from the link in an email.
   EMAIL_LINK
+  /// The list the salon brought from another system said so (#248).
+  IMPORT
 }
 
 enum UserRole {

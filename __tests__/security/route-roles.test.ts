@@ -40,6 +40,7 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
     GET: 'member',
     PATCH: 'member',
   },
+  '/api/businesses/[businessId]/clients/import': { POST: 'manager' },
   '/api/businesses/[businessId]/closed-dates': {
     PUT: 'manager',
     DELETE: 'manager',
@@ -55,6 +56,7 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
   '/api/businesses/[businessId]/desk/availability': { GET: 'member' },
   '/api/businesses/[businessId]/desk/clients': { GET: 'member' },
   '/api/businesses/[businessId]/desk/day': { GET: 'member' },
+  '/api/businesses/[businessId]/export': { POST: 'owner' },
   '/api/businesses/[businessId]/invitations': { POST: 'manager' },
   '/api/businesses/[businessId]/invitations/[invitationId]': {
     POST: 'manager',

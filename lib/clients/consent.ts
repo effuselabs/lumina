@@ -7,6 +7,14 @@ import type { ConsentSource } from '@prisma/client';
  * and a no clears them.
  */
 
+/** Where a yes was given, after "said yes to email". */
+export const CONSENT_WORDS: Record<ConsentSource, string> = {
+  ONLINE_BOOKING: 'when booking online',
+  SALON: 'at the salon',
+  EMAIL_LINK: 'from an email',
+  IMPORT: 'in a list brought in',
+};
+
 interface Choices {
   emailMarketing?: boolean;
   smsMarketing?: boolean;
