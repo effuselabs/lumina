@@ -95,8 +95,6 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_NEXTAUTH_URL: process.env.NEXTAUTH_URL,
-    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:
-      process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
     // The browser reports to the same Sentry project as the server, from one
     // variable (#100). A DSN is public by design: it only accepts events.
     NEXT_PUBLIC_SENTRY_DSN: process.env.SENTRY_DSN || '',

@@ -25,14 +25,8 @@ type Rule = keyof typeof RULES;
 const RATCHET: Record<Rule, string[]> = {
   hype: [],
   'a team we may not have': [],
-  please: [
-    'components/payments/payment-form.tsx',
-    'components/staff/staff-invite-dialog.tsx',
-  ],
-  'successfully, or oops': [
-    'components/payments/payment-form.tsx',
-    'components/payments/pos-interface.tsx',
-  ],
+  please: ['components/staff/staff-invite-dialog.tsx'],
+  'successfully, or oops': [],
   'a word from somewhere else': [
     'components/settings/device-section.tsx',
     'components/settings/takings-section.tsx',

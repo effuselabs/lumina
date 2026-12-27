@@ -7,17 +7,12 @@ import type { Prisma } from '@prisma/client';
  * online, and performed by at least one active stylist who takes online
  * bookings. A service nobody can perform used to be listed anyway, and
  * choosing it led to a day with no times and no reason given.
- *
- * Shared by the booking page, which renders the list on the server, and the
- * public booking API (`app/api/public/booking/[businessId]/route.ts`).
  */
 const bookableStaff = {
   staff: { isActive: true, acceptsOnlineBookings: true },
 } satisfies Prisma.StaffServiceWhereInput;
 
-export function bookableServicesWhere(
-  businessId: string
-): Prisma.ServiceWhereInput {
+function bookableServicesWhere(businessId: string): Prisma.ServiceWhereInput {
   return {
     businessId,
     isActive: true,

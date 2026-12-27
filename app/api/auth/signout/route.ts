@@ -16,16 +16,3 @@ export async function POST() {
     return NextResponse.json({ error: 'Failed to sign out' }, { status: 500 });
   }
 }
-
-export async function GET() {
-  const home = new URL(
-    '/',
-    process.env.NEXTAUTH_URL || 'http://localhost:3000'
-  );
-  try {
-    await endSession();
-    return NextResponse.redirect(home);
-  } catch {
-    return NextResponse.redirect(home);
-  }
-}

@@ -24,33 +24,16 @@ import { join, relative, sep } from 'path';
  * - `member`   anyone who works at the salon
  * - `manager`  its managers and owners
  * - `owner`    its owners
- * - `platform` whoever runs this Lumina, across salons
  */
-type Access = 'public' | 'self' | 'member' | 'manager' | 'owner' | 'platform';
+type Access = 'public' | 'self' | 'member' | 'manager' | 'owner';
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
-  '/api/appointments': { GET: 'member', POST: 'member' },
-  '/api/appointments/[id]': { GET: 'member', PUT: 'member', DELETE: 'member' },
-  '/api/appointments/[id]/services': {
-    GET: 'member',
-    POST: 'member',
-    DELETE: 'member',
-  },
-  '/api/appointments/[id]/status': { GET: 'member', PUT: 'member' },
-  '/api/appointments/conflicts': { GET: 'member', POST: 'member' },
-  '/api/appointments/validate': { POST: 'member' },
   '/api/auth/[...nextauth]': { GET: 'public', POST: 'public' },
   '/api/auth/register': { POST: 'public' },
-  '/api/auth/reset-password': { POST: 'public', PUT: 'public' },
-  '/api/auth/signout': { GET: 'public', POST: 'public' },
+  '/api/auth/signout': { POST: 'public' },
   '/api/booking/[id]': { GET: 'member', PUT: 'member', DELETE: 'member' },
-  '/api/business': { GET: 'self', POST: 'self' },
-  '/api/business/[businessId]': {
-    GET: 'member',
-    PUT: 'manager',
-    DELETE: 'owner',
-  },
+  '/api/business': { POST: 'self' },
   '/api/businesses/[businessId]/clients': { GET: 'member', POST: 'member' },
   '/api/businesses/[businessId]/clients/[clientId]': {
     GET: 'member',
@@ -86,40 +69,16 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
     DELETE: 'owner',
   },
   '/api/businesses/[businessId]/staff/[staffId]/hours': { PUT: 'manager' },
-  '/api/clients/import': { POST: 'manager' },
   '/api/cron/reminders': { GET: 'public', POST: 'public' },
   '/api/gdpr/delete': { GET: 'owner', POST: 'owner' },
   '/api/gdpr/export': { POST: 'manager' },
   '/api/health': { GET: 'public' },
-  '/api/monitoring/alerts': { GET: 'platform', PUT: 'platform' },
-  '/api/monitoring/availability': { GET: 'member' },
-  '/api/monitoring/performance': { GET: 'platform' },
-  '/api/notifications/health': { GET: 'platform' },
-  '/api/notifications/history': { GET: 'manager' },
-  '/api/notifications/metrics': { GET: 'manager' },
   '/api/notifications/preferences': { GET: 'public', POST: 'public' },
-  '/api/notifications/retry': { POST: 'manager' },
-  '/api/notifications/test': { POST: 'owner' },
-  '/api/payments': { GET: 'manager', POST: 'manager' },
-  '/api/payments/cash': { POST: 'manager' },
-  '/api/payments/refund': { POST: 'manager' },
-  '/api/payments/webhook': { POST: 'public' },
-  '/api/public/booking/[businessId]': { GET: 'public' },
   '/api/public/booking/[businessId]/availability': { GET: 'public' },
   '/api/public/booking/[businessId]/book': { POST: 'public' },
   '/api/public/booking/[businessId]/csrf-token': { GET: 'public' },
-  '/api/public/booking/[businessId]/staff': { GET: 'public' },
-  '/api/reminders/config': {
-    GET: 'manager',
-    PUT: 'manager',
-    DELETE: 'manager',
-  },
-  '/api/reports/financial': { GET: 'manager' },
   '/api/staff/invite/accept': { POST: 'public' },
   '/api/staff/invite/verify': { POST: 'public' },
-  '/api/transactions': { GET: 'manager' },
-  '/api/user/businesses': { GET: 'self' },
-  '/api/websocket': { GET: 'member' },
 };
 
 /* ------------------------------------------------------------- the callers */
@@ -206,33 +165,17 @@ jest.mock('@/lib/prisma', () => {
   };
 });
 
-const mockStripe = jest.fn();
-jest.mock('@/lib/stripe', () => ({
-  createPaymentIntent: (...args: unknown[]) => mockStripe(...args),
-  getPaymentIntent: (...args: unknown[]) => mockStripe(...args),
-  createRefund: (...args: unknown[]) => mockStripe(...args),
-}));
-
 /** What a well-meant request carries, for the routes that read it first. */
 const QUERY = new URLSearchParams({
   businessId: SALON,
   clientId: RECORD,
   startDate: '2026-12-01',
   endDate: '2026-12-31',
-  paymentIntentId: 'pi_1',
 });
-const QUERIES: Record<string, URLSearchParams> = {
-  '/api/notifications/history': new URLSearchParams({ businessId: SALON }),
-};
 const BODY = {
   businessId: SALON,
   clientId: RECORD,
   appointmentId: RECORD,
-  notificationId: RECORD,
-  paymentIntentId: 'pi_1',
-  amount: 10,
-  recipientEmail: 'someone@example.com',
-  templateType: 'booking_confirmation',
   reason: 'The client asked for it',
   confirmationCode: 'ABC123',
   acknowledgeIrreversible: true,
@@ -240,19 +183,9 @@ const BODY = {
 };
 
 function request(pathname: string, method: Method): NextRequest {
-  const url = `http://localhost${pathname}?${QUERIES[pathname] ?? QUERY}`;
+  const url = `http://localhost${pathname}?${QUERY}`;
   if (method === 'GET') return new NextRequest(url);
-  if (pathname === '/api/clients/import') {
-    const form = new FormData();
-    form.set('businessId', SALON);
-    form.set('file', new File(['firstName,lastName\nA,B'], 'clients.csv'));
-    return new NextRequest(url, { method, body: form });
-  }
-  const body =
-    pathname === '/api/payments/refund'
-      ? { paymentIntentId: 'pi_1', amount: 10 }
-      : BODY;
-  return new NextRequest(url, { method, body: JSON.stringify(body) });
+  return new NextRequest(url, { method, body: JSON.stringify(BODY) });
 }
 
 const params = Promise.resolve({
@@ -271,7 +204,6 @@ global.setInterval = ((...args: Parameters<typeof setInterval>) =>
 async function callAs(role: string, pathname: string, method: Method) {
   mockCaller.role = role;
   mockCalls.length = 0;
-  mockStripe.mockClear();
   const route = await import(`@/app${pathname}/route`);
   const response: Response = await route[method](request(pathname, method), {
     params,
@@ -344,31 +276,25 @@ describe('who may call each route', () => {
 });
 
 describe('turning people away', () => {
-  const cardPayments = process.env.CARD_PAYMENTS;
   beforeAll(() => {
-    // On, so that the role check answers and not the switch.
-    process.env.CARD_PAYMENTS = 'true';
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
   });
   afterAll(() => {
-    if (cardPayments === undefined) delete process.env.CARD_PAYMENTS;
-    else process.env.CARD_PAYMENTS = cardPayments;
     jest.restoreAllMocks();
   });
 
-  it.each(entries(['manager', 'owner', 'platform']))(
+  it.each(entries(['manager', 'owner']))(
     '%s %s refuses a stylist',
     async (method, pathname) => {
       expect(await callAs('STAFF', pathname, method)).toEqual({
         status: 403,
         writes: [],
       });
-      expect(mockStripe).not.toHaveBeenCalled();
     }
   );
 
-  it.each(entries(['owner', 'platform']))(
+  it.each(entries(['owner']))(
     '%s %s refuses a manager',
     async (method, pathname) => {
       expect(await callAs('MANAGER', pathname, method)).toEqual({
@@ -377,26 +303,4 @@ describe('turning people away', () => {
       });
     }
   );
-
-  it.each(entries(['platform']))(
-    '%s %s refuses a salon’s owner',
-    async (method, pathname) => {
-      expect((await callAs('OWNER', pathname, method)).status).toBe(403);
-    }
-  );
-
-  it.each([
-    ['POST', '/api/payments'],
-    ['GET', '/api/payments'],
-    ['POST', '/api/payments/refund'],
-    ['POST', '/api/payments/webhook'],
-  ] as const)('%s %s is off unless switched on', async (method, pathname) => {
-    delete process.env.CARD_PAYMENTS;
-    try {
-      expect((await callAs('OWNER', pathname, method)).status).toBe(404);
-      expect(mockStripe).not.toHaveBeenCalled();
-    } finally {
-      process.env.CARD_PAYMENTS = 'true';
-    }
-  });
 });

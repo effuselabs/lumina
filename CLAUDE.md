@@ -67,11 +67,12 @@ npm run db:migrate && npm run db:seed
 
 - `app/` — routes. `app/api/**/route.ts` are the HTTP handlers.
 - `components/` — `ui/` holds primitives; feature folders hold the rest.
-- `lib/services/` — domain logic (availability, conflicts, appointments).
-- `lib/repositories/` — data access.
+- `lib/services/` — domain logic (availability, conflicts, booking) and the
+  data access that goes with it. A route handler checks who is asking, reads
+  the request and calls one of these.
 - `prisma/schema.prisma` — 53 models, and many have no active code path. There
-  is no marker distinguishing them, so check for a repository, service or route
-  that actually reads a model before building on it. Say so explicitly if you
+  is no marker distinguishing them, so check for a service or route that
+  actually reads a model before building on it. Say so explicitly if you
   are the first.
 - `auth.config.ts` is Edge-safe and has no providers; `auth.ts` adds the
   Node-only Credentials provider. `middleware.ts` must import `auth.config.ts`
@@ -136,7 +137,7 @@ The old suite was deleted: 101 of 114 suites failed and coverage was 0%.
 Rebuild deliberately.
 
 - Unit-test real logic (`availability-calculator`, `conflict-detection-engine`,
-  `appointment-service`). Don't chase coverage on presentational components.
+  `booking-engine`). Don't chase coverage on presentational components.
 - The definition of done for the first release: owner signs up → creates
   services, staff, hours → client books at `/book/[businessId]` → both parties
   emailed → appointment on the calendar. `e2e/sign-up-loop.spec.ts` proves all
@@ -178,6 +179,6 @@ recursion`, `docs/add-plan`, `test/tenant-isolation`. Branch from the current
 - Prisma: camelCase fields, snake_case tables via `@@map`. Index foreign keys
   and common composite query paths.
 - Prefer functional, declarative code. Reuse what exists — check
-  `lib/services/` and `lib/repositories/` before writing a new module.
+  `lib/services/` before writing a new module.
 - If the same correction comes up twice, add a lint rule or a test instead of
   writing it down. Enforcement beats documentation.

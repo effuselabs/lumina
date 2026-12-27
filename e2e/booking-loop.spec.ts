@@ -170,27 +170,29 @@ test.describe('booking loop', () => {
     ).toEqual([]);
   });
 
-  test('public booking API exposes the salon and its services', async ({
+  test('the booking page names the salon and lists its services', async ({
     request,
   }) => {
     const business = await seededBusiness();
+    const service = await prisma.service.findFirstOrThrow({
+      where: {
+        businessId: business.id,
+        isActive: true,
+        isOnline: true,
+        staff: {
+          some: { staff: { isActive: true, acceptsOnlineBookings: true } },
+        },
+      },
+      select: { id: true },
+    });
 
-    const response = await request.get(`/api/public/booking/${business.id}`);
-
-    expect(
-      response.ok(),
-      `GET /api/public/booking/${business.id} returned ${response.status()}`
-    ).toBe(true);
-
-    // Contract confirmed against the running route: this endpoint returns the
-    // payload directly, NOT wrapped in { success, data }.
-    const body = await response.json();
-    expect(body.business?.name).toBe(business.name);
-    expect(
-      Array.isArray(body.services) && body.services.length,
-      'services returned to the public booking page'
-    ).toBeTruthy();
-    expect(body.bookingConfig, 'booking configuration').toBeTruthy();
+    // Asked for without a browser: the page arrives with its services already
+    // in it, so a client on a slow phone isn't left looking at an empty one.
+    const response = await request.get(`/book/${business.id}`);
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain(business.name);
+    expect(html).toContain(service.id);
   });
 
   /**
