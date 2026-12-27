@@ -78,6 +78,7 @@ describe('the built stylesheet', () => {
       'lumina-development-csrf',
       'lumina-development-public-booking-csrf',
       'lumina-theme',
+      'lumina-calendar-hidden',
       'lumina-glass',
       'lumina-last-active',
       'lumina-motion',

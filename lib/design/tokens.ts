@@ -922,6 +922,22 @@ export function paletteContrastPairs(): ReadonlyArray<ContrastPair> {
         ];
       })
     ),
+    // A visit on the calendar: its words on every category's tint, at the
+    // share the block takes (`components/calendar/day-grid.tsx`). Finished
+    // ones sit on `surface`, above (#279).
+    ...themes.flatMap(theme =>
+      Object.entries(categoryHues).flatMap(([hue, colour]) =>
+        (['inkStrong', 'inkSoft', 'inkMuted'] as const).map(role => ({
+          name: `${theme}: ${role} on the ${hue} tint`,
+          foreground: palette[theme][role],
+          background: composite(
+            colour[theme],
+            palette[theme].surface,
+            theme === 'dark' ? 0.14 : 0.1
+          ),
+        }))
+      )
+    ),
     // Glass, with no credit for the blur: the dark theme's canvas at its
     // tint over pure white, the light theme's over pure black, the worst a
     // page could scroll beneath it. And the fallback, at its own tint.

@@ -5,6 +5,11 @@ import { prisma } from '@/lib/prisma';
 import { calendarDay } from '@/lib/services/calendar-day';
 import { requestDevice } from '@/lib/device/device-cookies';
 import { privateDay } from '@/lib/device/private-view';
+import {
+  HIDDEN_STYLISTS_COOKIE,
+  hiddenStylists,
+} from '@/lib/calendar/shown-stylists';
+import { cookies } from 'next/headers';
 
 export const metadata = { title: 'Calendar' };
 
@@ -32,9 +37,10 @@ export default async function CalendarPage(props: {
     date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))
       ? date
       : salonToday(business.timezone);
-  const [day, device] = await Promise.all([
+  const [day, device, jar] = await Promise.all([
     calendarDay(business.id, wanted, { role, userId: user.id }),
     requestDevice(),
+    cookies(),
   ]);
   const initial = device.shared ? privateDay(day) : day;
 
@@ -47,6 +53,7 @@ export default async function CalendarPage(props: {
       role={role}
       userName={user.name || user.email || 'User'}
       initial={initial}
+      initiallyHidden={hiddenStylists(jar.get(HIDDEN_STYLISTS_COOKIE)?.value)}
     />
   );
 }

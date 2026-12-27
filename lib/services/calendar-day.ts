@@ -272,7 +272,11 @@ export async function calendarDay(
     span: daySpan(salon, visits),
     now: date === today ? minutesIntoBusinessDay(now, timezone) : null,
     categories,
-    stylists: staff.map(person => ({
+    // Their own column first; everyone else by name.
+    stylists: [
+      ...staff.filter(person => person.id === own),
+      ...staff.filter(person => person.id !== own),
+    ].map(person => ({
       id: person.id,
       displayName: clean(person.displayName),
       windows: stylists.get(person.id) ?? [],

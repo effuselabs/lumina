@@ -19,6 +19,7 @@ import type {
   CalendarVisit,
 } from '@/lib/services/calendar-day';
 import { cn } from '@/lib/utils';
+import { Check } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 /**
@@ -35,6 +36,9 @@ const HUES = [
   { bar: 'bg-hue-iris', tint: 'bg-hue-iris/10 dark:bg-hue-iris/14' },
   { bar: 'bg-hue-orchid', tint: 'bg-hue-orchid/10 dark:bg-hue-orchid/14' },
 ] as const;
+
+/** What a finished visit has instead of its tint: an outline. */
+const DONE = 'border-line-strong rounded-md border';
 
 export function hueFor(day: CalendarDay, visit: CalendarVisit) {
   return HUES[hueIndex(day.categories, visit.services[0]?.category ?? '')];
@@ -283,7 +287,10 @@ export function DayGrid({
     if (touch) timer = window.setTimeout(lift, PRESS_MS);
   };
 
-  const columns = `3.5rem repeat(${Math.max(day.stylists.length, 1)}, minmax(9.5rem, 1fr))`;
+  // Eight fit across a 1440px screen; a phone shows two and the edge of a
+  // third, so it is plain there are more (#275).
+  const count = Math.max(day.stylists.length, 1);
+  const columns = `3.5rem repeat(${count}, minmax(8.5rem, 1fr))`;
 
   return (
     <div
@@ -291,13 +298,19 @@ export function DayGrid({
       className="border-line bg-surface relative max-h-[calc(100dvh-13rem)] min-h-96 overflow-auto overscroll-contain rounded-lg border"
       data-calendar-grid
     >
-      <div className="grid min-w-max" style={{ gridTemplateColumns: columns }}>
+      <div
+        className="grid"
+        style={{
+          gridTemplateColumns: columns,
+          minWidth: `${3.5 + count * 8.5}rem`,
+        }}
+      >
         {/* The stylists, across the top. */}
         <div className="bg-surface border-line sticky top-0 left-0 z-30 border-b" />
         {day.stylists.map(stylist => (
           <div
             key={stylist.id}
-            className="bg-surface border-line text-ink-strong sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-l px-3 text-sm font-semibold"
+            className="bg-surface border-line text-ink-strong sticky top-0 z-20 flex h-12 min-w-0 items-center gap-2 border-b border-l px-2.5 text-sm font-semibold"
           >
             <span
               aria-hidden="true"
@@ -554,17 +567,13 @@ function VisitBlock({
   const hue = hueFor(day, visit);
   const height = (end - start) * PX_PER_MINUTE - 2;
   const finished = visit.status === 'COMPLETED' || visit.status === 'NO_SHOW';
-  const arrived = Boolean(visit.checkedInAt);
+  // Once it's over, how it went is what matters, not that they came.
+  const arrived = Boolean(visit.checkedInAt) && !finished;
+  // Beside another visit there is room for the name or the word, not both.
+  const narrow = lane.of > 1;
   const inProgress = now !== null && now >= start && now < end && !finished;
   const services = visit.services.map(service => service.name).join(', ');
   const time = `${clockLabel(start)}–${clockLabel(end)}`;
-  const state = arrived
-    ? 'arrived'
-    : visit.status === 'NO_SHOW'
-      ? 'no-show'
-      : visit.status === 'COMPLETED'
-        ? 'done'
-        : null;
 
   return (
     <button
@@ -577,7 +586,6 @@ function VisitBlock({
         'group/visit bg-surface text-ink-strong focus-visible:outline-focus absolute z-[1] flex touch-manipulation flex-col overflow-hidden rounded-md text-left text-xs leading-tight select-none focus-visible:outline-2 focus-visible:outline-offset-1',
         'transition-[opacity,box-shadow] duration-(--duration-fast)',
         lifted && 'opacity-40',
-        finished && 'opacity-60',
         inProgress && 'shadow-[0_0_0_1px_var(--ui-gold)]'
       )}
       style={{
@@ -587,8 +595,13 @@ function VisitBlock({
         width: `calc(${100 / lane.of}% - 4px)`,
       }}
     >
-      {/* The tint on a solid base, so the rules and shading stay behind. */}
-      <span aria-hidden="true" className={cn('absolute inset-0', hue.tint)} />
+      {/* The tint on a solid base, so the rules and shading stay behind.
+          A finished visit gives its tint up instead of fading: faded words
+          fell to 2.4:1 (#279). */}
+      <span
+        aria-hidden="true"
+        className={cn('absolute inset-0', finished ? DONE : hue.tint)}
+      />
       {/* Checked in: the success tint sweeps across, under the words. */}
       {arrived && (
         <span
@@ -607,7 +620,8 @@ function VisitBlock({
         <span className="flex items-center gap-1.5">
           <span
             className={cn(
-              'truncate font-semibold',
+              'truncate',
+              finished ? 'text-ink-soft font-medium' : 'font-semibold',
               visit.status === 'NO_SHOW' && 'line-through'
             )}
           >
@@ -619,7 +633,17 @@ function VisitBlock({
                 aria-hidden="true"
                 className="bg-ink-success size-1.5 rounded-full"
               />
-              Arrived
+              <span className={cn(narrow && 'sr-only')}>Arrived</span>
+            </span>
+          )}
+          {finished && (
+            <span className="text-ink-soft ml-auto flex shrink-0 items-center gap-0.5 text-[0.6875rem] font-medium">
+              {visit.status === 'COMPLETED' && (
+                <Check className="size-3" aria-hidden="true" />
+              )}
+              <span className={cn(narrow && 'sr-only')}>
+                {visit.status === 'COMPLETED' ? 'Done' : 'No-show'}
+              </span>
             </span>
           )}
         </span>
@@ -632,15 +656,14 @@ function VisitBlock({
           {services}
         </span>
         <span
-          className={height > 46 ? 'text-ink-muted tabular-nums' : 'sr-only'}
+          className={
+            height > 46 ? 'text-ink-muted truncate tabular-nums' : 'sr-only'
+          }
         >
           <span className="sr-only">, </span>
           {time}
         </span>
-        <span className="sr-only">
-          , with {stylist}
-          {state && state !== 'arrived' ? `, ${state}` : ''}
-        </span>
+        <span className="sr-only">, with {stylist}</span>
       </span>
     </button>
   );

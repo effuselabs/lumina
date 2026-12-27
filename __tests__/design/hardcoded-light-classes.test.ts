@@ -24,10 +24,6 @@ const ALLOWED: Record<string, { classes: string[]; why: string }> = {
     ],
     why: 'a badge with white text, which needs a fixed mid-grey fill; and the three employment types, which are categories, not statuses, and move to the category hues when staff is rebuilt (5g)',
   },
-  'components/appointments/month-view.tsx': {
-    classes: ['bg-gray-400'],
-    why: 'a status dot with a white ring, the same in both themes',
-  },
 };
 
 const HARDCODED =

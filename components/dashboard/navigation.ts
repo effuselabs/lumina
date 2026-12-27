@@ -50,7 +50,7 @@ export function navigationFor(
     {
       id: 'appointments',
       label: 'Appointments',
-      href: `${base}/appointments`,
+      href: `${base}/appointments/calendar`,
       icon: Calendar,
       tab: true,
     },
@@ -108,8 +108,7 @@ export function navigationFor(
 
 /**
  * Whether `pathname` is in this entry's section: the overview only at its
- * own address, every other entry at its address and anything beneath it
- * (the calendar is part of Appointments).
+ * own address, every other entry at its address and anything beneath it.
  */
 export function isCurrent(
   item: NavigationItem,

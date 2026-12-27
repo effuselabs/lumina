@@ -9,6 +9,10 @@ import { bookingDays, dayLabels } from '@/lib/booking/booking-days';
 import { canBookAnyTime } from '@/lib/booking/booking-rules';
 import { clockLabel } from '@/lib/calendar/day-layout';
 import { movedVisit } from '@/lib/calendar/moved-visit';
+import {
+  hiddenStylistsCookie,
+  shownStylists,
+} from '@/lib/calendar/shown-stylists';
 import { clockTime, withinWindows } from '@/lib/calendar/working-hours';
 import { fromWallClock } from '@/lib/calendar/zoned';
 import { useBookedRevision } from '@/lib/desk/booked';
@@ -25,12 +29,14 @@ import {
   lazy,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { DayGrid, type Drop } from './day-grid';
 import type { ChangeTo } from './change-form';
 import { OverDialog, overlaps, useOver } from './over-dialog';
+import { StylistPicker } from './stylist-picker';
 import { type MoveTo, VisitPanel } from './visit-panel';
 
 const AwaySheet = lazy(() => import('@/components/schedule/away-sheet'));
@@ -92,6 +98,7 @@ export function CalendarView({
   role,
   userName,
   initial,
+  initiallyHidden,
 }: {
   businessId: string;
   businessSlug: string;
@@ -100,10 +107,13 @@ export function CalendarView({
   role: string;
   userName: string;
   initial: CalendarDay;
+  /** Whose columns this device leaves off (#275). */
+  initiallyHidden: string[];
 }) {
   const desk = useDesk();
   const [day, setDay] = useState(initial);
   const [date, setDate] = useState(initial.date);
+  const [hidden, setHidden] = useState(initiallyHidden);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -400,6 +410,21 @@ export function CalendarView({
       key: (current?.key ?? 0) + 1,
     }));
 
+  const shownDay = useMemo(
+    () => ({ ...day, stylists: shownStylists(day.stylists, hidden) }),
+    [day, hidden]
+  );
+  const show = (ids: string[]) => {
+    const here = day.stylists.map(stylist => stylist.id);
+    // Someone hidden who isn't on this day stays hidden.
+    const next = [
+      ...hidden.filter(id => !here.includes(id)),
+      ...here.filter(id => !ids.includes(id)),
+    ];
+    setHidden(next);
+    document.cookie = hiddenStylistsCookie(businessSlug, next);
+  };
+
   const labels = dayLabels(day.date);
   const isToday = date === day.today;
   const visit = day.visits.find(each => each.id === openId) ?? null;
@@ -467,6 +492,14 @@ export function CalendarView({
                 className="border-line-strong bg-surface text-ink-strong focus-visible:outline-focus h-10 rounded-md border px-3 text-sm focus-visible:outline-2"
               />
             </nav>
+            {day.stylists.length > 1 && (
+              <StylistPicker
+                stylists={day.stylists}
+                shown={shownDay.stylists}
+                own={day.own}
+                onShow={show}
+              />
+            )}
             {blockable.length > 0 && (
               <Button
                 variant="outline"
@@ -516,7 +549,7 @@ export function CalendarView({
             </p>
           ) : (
             <DayGrid
-              day={day}
+              day={shownDay}
               now={day.date === day.today ? now : null}
               arrived={arrived}
               onOpen={each => setOpenId(each.id)}
