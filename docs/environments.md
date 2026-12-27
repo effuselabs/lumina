@@ -159,8 +159,8 @@ curl -s https://staging.uselumina.app/api/health | jq
 
 Purpose: real salons, real client data. It is the Railway project
 `lumina-production`, environment `production`: an app service and a Postgres of
-its own, in the US East region. It has never held demo data after its
-rehearsals, and shares no secret with staging.
+its own, in the US East region. It holds no demo data, and shares no
+secret with staging.
 
 **It is closed to the public until the pilot.** It has no address yet, because
 an empty Lumina gives the owner's account to whoever signs up first.
@@ -196,8 +196,32 @@ migration between the two versions, so it didn't test this.
 
 ### Restoring a backup
 
-Being rehearsed ([#288](https://github.com/effuselabs/lumina/issues/288)); the steps go here once one has been
-restored and compared.
+The database is backed up every day and every week, and the oldest backup is
+gone after about 30 days. The privacy policy promises that, so **a backup made
+by hand has to be deleted by hand**: those don't expire.
+
+Restoring replaces the whole database. Everything written after the backup was
+taken is no longer served, bookings included, so it is for losing the lot. For
+one salon's mistake, restore into a new service instead (the backup's menu has
+it) and copy back what they need.
+
+1. Take a backup of the database as it is now, however broken it is.
+2. On the Postgres service, **Backups**, choose the backup and **Restore**.
+   Railway copies it to a new volume and stages the swap. Nothing has changed
+   yet.
+3. Press **Deploy** on the staged change. The database is away for a few
+   seconds, and the app reconnects by itself.
+4. Check it. `npm run db:fingerprint` prints a count and a checksum for each
+   table, and never what a row says. Run it where the app runs (`railway ssh`
+   into the service).
+5. Check the backup schedule is still daily and weekly.
+6. The old volume stays, detached. Delete it once nobody needs it, and within 30
+   days.
+
+Rehearsed on 2026-12-27 with the demo salon, before any real one: 3,891 rows in
+17 tables, backed up, the salon deleted, the backup restored. Every table's
+count and checksum matched. The copy took under 30 seconds to stage, and the
+database was away for 4. The database was emptied again afterwards.
 
 ### The home page on its own, until then
 

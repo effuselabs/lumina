@@ -150,13 +150,16 @@ owner takes everything out as a zip of CSV files
 ([#287](https://github.com/effuselabs/lumina/issues/287)), whose clients come back
 in as they were. A client's own card gives them a copy of what the salon has on
 them, or deletes it all when they ask: the visits and sales stay, with nobody's
-name on them ([#71](https://github.com/effuselabs/lumina/issues/71)). Left:
+name on them ([#71](https://github.com/effuselabs/lumina/issues/71)). Production
+runs on Railway with a database of its own, closed to the public until the pilot;
+a restore and going back a version have both been rehearsed
+([#288](https://github.com/effuselabs/lumina/issues/288), steps in
+[environments.md](environments.md#production)). Left:
 
 | Work                                                           | Issue                                                                                                            | Size |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
 | Email delivered, on a verified domain, both sides of a booking | [#120](https://github.com/effuselabs/lumina/issues/120), [#165](https://github.com/effuselabs/lumina/issues/165) | S    |
 | Privacy policy and terms                                       | [#71](https://github.com/effuselabs/lumina/issues/71)                                                            | M    |
-| Production, backups and a rehearsed restore                    | [#288](https://github.com/effuselabs/lumina/issues/288)                                                          | M    |
 
 ### Stage 4: pilot
 
