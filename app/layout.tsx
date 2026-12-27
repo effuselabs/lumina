@@ -1,8 +1,10 @@
 import { Providers } from '@/components/providers';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import './globals.css';
 import { palette } from '@/lib/design/tokens';
 import { fontVariables } from './fonts';
+import { NONCE_HEADER } from '@/lib/security/content-policy';
 import { initialThemeScript } from '@/lib/theme/initial-theme-script';
 
 export const metadata: Metadata = {
@@ -53,17 +55,26 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Reading it draws every page per request, which a nonce needs: one drawn at
+  // build would carry scripts with none, and the policy would refuse them.
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
+
   return (
     <html lang="en" suppressHydrationWarning className={fontVariables}>
       <head>
         {/* The theme, set before the first paint so dark pages never
-            flash light: lib/theme/initial-theme.ts */}
-        <script dangerouslySetInnerHTML={{ __html: initialThemeScript }} />
+            flash light: lib/theme/initial-theme.ts. Browsers hide a nonce
+            once they have read it, so React would call it a mismatch. */}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: initialThemeScript }}
+        />
         <meta name="theme-color" content={palette.dark.canvas} />
         <meta name="color-scheme" content="light dark" />
       </head>
