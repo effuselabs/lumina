@@ -5,6 +5,7 @@ import {
   lengthLabel,
   nowAndNext,
   stylistsDay,
+  toFinish,
   todayFigures,
 } from '@/lib/calendar/today';
 import type { CalendarDay, CalendarVisit } from '@/lib/services/calendar-day';
@@ -35,6 +36,7 @@ function visit(
     endTime: '',
     status: 'SCHEDULED',
     checkedInAt: null,
+    paid: false,
     client: {
       id: null,
       firstName: 'Client',
@@ -225,4 +227,20 @@ describe('lengthLabel', () => {
     expect(lengthLabel(120)).toBe('2 h');
     expect(lengthLabel(135)).toBe('2 h 15 min');
   });
+});
+
+it('lists what is over but not marked done or a no-show, or not paid for (#266, #267)', () => {
+  const over = visit('emma', h(9), h(10));
+  const arrived = visit('mike', h(9), h(10, 30), { checkedInAt: 'x' });
+  const later = visit('emma', h(10), h(12));
+  const done = visit('mike', h(8), h(9), { status: 'COMPLETED', paid: true });
+  const day = dayOf([later, arrived, over, done]);
+  expect(toFinish(day, h(10, 30))).toEqual([arrived, over]);
+
+  // Done early and not paid for: still the desk's to settle (#267).
+  const unpaid = visit('mike', h(12), h(13), { status: 'COMPLETED' });
+  const paid = { ...unpaid, id: 'paid', paid: true };
+  expect(toFinish({ ...day, visits: [unpaid, paid] }, h(10, 30))).toEqual([
+    unpaid,
+  ]);
 });

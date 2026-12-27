@@ -33,6 +33,13 @@ interface GDPRExportData {
   personalData: Record<string, any>;
   appointments: any[];
   transactions: any[];
+  sales: {
+    number: number;
+    takenAt: Date;
+    items: string[];
+    total: number;
+    voided: boolean;
+  }[];
   communications: any[];
   metadata: {
     exportDate: Date;
@@ -376,6 +383,19 @@ class DataProtectionService {
               transactions: true,
             },
           },
+          sales: {
+            select: {
+              number: true,
+              takenAt: true,
+              total: true,
+              voidedAt: true,
+              lines: {
+                select: { name: true },
+                orderBy: { position: 'asc' },
+              },
+            },
+            orderBy: { number: 'asc' },
+          },
           communicationHistory: true,
           loyaltyMemberships: {
             include: {
@@ -443,6 +463,13 @@ class DataProtectionService {
             createdAt: transaction.createdAt,
           }))
         ),
+        sales: client.sales.map(sale => ({
+          number: sale.number,
+          takenAt: sale.takenAt,
+          items: sale.lines.map(line => line.name),
+          total: Number(sale.total),
+          voided: sale.voidedAt !== null,
+        })),
         communications: client.communicationHistory.map(comm => ({
           id: comm.id,
           type: comm.type,

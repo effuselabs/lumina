@@ -160,12 +160,18 @@ jobs:
         # silently break again.
         run: npm run db:seed
 
-  e2e:
-    name: Booking loop (end to end)
+  e2e-part:
+    name: End to end, ${{ matrix.browser }} ${{ matrix.part }}
     runs-on: ubuntu-latest
-    # The suite runs twice (Chromium and Mobile Safari) on one worker against a
-    # dev server: about 15 minutes by stage 5b.
-    timeout-minutes: 40
+    # In four parts at once, each with its own database: two browsers, half the
+    # suite each. In one job on one worker it passed 38 minutes, and GitHub
+    # stopped it at 40 with nothing failed.
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ['chromium', 'Mobile Safari']
+        part: ['1/2', '2/2']
 
     # The browsers and their system libraries come in this image, the one the
     # visual job uses. Installing them on a bare runner timed out whenever the
@@ -220,17 +226,29 @@ jobs:
       # `test.describe()`, which Playwright rejects at collection — so
       # `npm run test:e2e` could not start at all. Those specs are gone.
       - name: End-to-end suite
-        run: npm run test:e2e
+        run: npx playwright test --project="${{ matrix.browser }}" --shard=${{ matrix.part }}
 
       - name: Upload report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ strategy.job-index }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  # The one check `main` requires: every part above, passed. It runs whatever
+  # they did, because a check GitHub skips counts as one that passed.
+  e2e:
+    name: Booking loop (end to end)
+    needs: e2e-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        run: test "${{ needs.e2e-part.result }}" = success
 
   visual:
     name: Pages look the way they did (visual)

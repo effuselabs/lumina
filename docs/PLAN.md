@@ -106,25 +106,22 @@ cheap only while there is no real data: sales, stylists apart from sign-ins
 (#276), and a visit in parts (#277). Whether a stylist is free is read from a
 visit's parts, `lib/services/visit-parts.ts`, never from its own times.
 
-| Work                                              | Issue                                                   | Size |
-| ------------------------------------------------- | ------------------------------------------------------- | ---- |
-| **Sales, tax and tips:** record how a client paid | [#267](https://github.com/effuselabs/lumina/issues/267) | L    |
-| Finish a visit, or mark a no-show                 | [#266](https://github.com/effuselabs/lumina/issues/266) | M    |
-| Tax by service and product                        | [#268](https://github.com/effuselabs/lumina/issues/268) | M    |
-| The day's total, and closing the till             | [#269](https://github.com/effuselabs/lumina/issues/269) | M    |
-| Holidays, days off, sick days, breaks             | [#270](https://github.com/effuselabs/lumina/issues/270) | M    |
-| Change a visit's services, length and price       | [#271](https://github.com/effuselabs/lumina/issues/271) | M    |
-| Walk-ins by name alone                            | [#272](https://github.com/effuselabs/lumina/issues/272) | S    |
-| Show the name that was booked                     | [#273](https://github.com/effuselabs/lumina/issues/273) | S    |
-| Book over a visit on purpose, at the desk         | [#274](https://github.com/effuselabs/lumina/issues/274) | S    |
-| A calendar that fits the team, and the phone      | [#275](https://github.com/effuselabs/lumina/issues/275) | M    |
-| Finished visits readable                          | [#279](https://github.com/effuselabs/lumina/issues/279) | S    |
-| Old Appointments page gone                        | [#278](https://github.com/effuselabs/lumina/issues/278) | S    |
-| A stylist's own price on the booking page         | [#222](https://github.com/effuselabs/lumina/issues/222) | S    |
-| Policies can be changed after setup               | [#254](https://github.com/effuselabs/lumina/issues/254) | S    |
-| Touch targets and faint lines                     | [#252](https://github.com/effuselabs/lumina/issues/252) | S    |
-| Older screens in Lumina's voice                   | [#250](https://github.com/effuselabs/lumina/issues/250) | S    |
-| **The whole day, proven**                         | [#280](https://github.com/effuselabs/lumina/issues/280) | M    |
+| Work                                         | Issue                                                   | Size |
+| -------------------------------------------- | ------------------------------------------------------- | ---- |
+| The day's total, and closing the till        | [#269](https://github.com/effuselabs/lumina/issues/269) | M    |
+| Holidays, days off, sick days, breaks        | [#270](https://github.com/effuselabs/lumina/issues/270) | M    |
+| Change a visit's services, length and price  | [#271](https://github.com/effuselabs/lumina/issues/271) | M    |
+| Walk-ins by name alone                       | [#272](https://github.com/effuselabs/lumina/issues/272) | S    |
+| Show the name that was booked                | [#273](https://github.com/effuselabs/lumina/issues/273) | S    |
+| Book over a visit on purpose, at the desk    | [#274](https://github.com/effuselabs/lumina/issues/274) | S    |
+| A calendar that fits the team, and the phone | [#275](https://github.com/effuselabs/lumina/issues/275) | M    |
+| Finished visits readable                     | [#279](https://github.com/effuselabs/lumina/issues/279) | S    |
+| Old Appointments page gone                   | [#278](https://github.com/effuselabs/lumina/issues/278) | S    |
+| A stylist's own price on the booking page    | [#222](https://github.com/effuselabs/lumina/issues/222) | S    |
+| Policies can be changed after setup          | [#254](https://github.com/effuselabs/lumina/issues/254) | S    |
+| Touch targets and faint lines                | [#252](https://github.com/effuselabs/lumina/issues/252) | S    |
+| Older screens in Lumina's voice              | [#250](https://github.com/effuselabs/lumina/issues/250) | S    |
+| **The whole day, proven**                    | [#280](https://github.com/effuselabs/lumina/issues/280) | M    |
 
 A sale is stored with its lines, taxes, payments and tips, is never edited, and
 is what every revenue figure reads. Refunds are positive amounts whose type says

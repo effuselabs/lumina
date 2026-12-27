@@ -1,5 +1,6 @@
 'use client';
 
+import { ClientOnly } from '@/components/ui/client-only';
 import { FirstLight } from '@/components/brand/first-light';
 import {
   type IdleState,
@@ -56,13 +57,21 @@ async function endSession(): Promise<boolean> {
  * staying on top: while it is up, everything else on the page is hidden
  * outright, sheets and menus included.
  */
-export default function PrivacyGuard({
-  logo,
-  signedInAt,
-}: {
+export default function PrivacyGuard(props: GuardProps) {
+  // Only the browser knows when it was last touched.
+  return (
+    <ClientOnly>
+      <Guard {...props} />
+    </ClientOnly>
+  );
+}
+
+interface GuardProps {
   logo: string | null;
   signedInAt: number;
-}) {
+}
+
+function Guard({ logo, signedInAt }: GuardProps) {
   // Loading a page isn't touching it: a reload carries on from where it was.
   const [arrivedAt] = useState(
     () => lastActiveAnywhere(signedInAt) || Date.now()

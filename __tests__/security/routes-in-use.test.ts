@@ -24,6 +24,8 @@ const CALLED_BY: Record<string, string> = {
   '/api/businesses/[businessId]/desk': 'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/appointments/[appointmentId]':
     'lib/desk/desk-client.ts',
+  '/api/businesses/[businessId]/desk/appointments/[appointmentId]/sale':
+    'lib/desk/sale-client.ts',
   '/api/businesses/[businessId]/desk/availability': 'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/clients': 'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/day': 'lib/desk/desk-client.ts',
@@ -32,6 +34,10 @@ const CALLED_BY: Record<string, string> = {
     'lib/staff/invitations-client.ts',
   '/api/businesses/[businessId]/notifications':
     'components/notifications/notifications-popover.tsx',
+  '/api/businesses/[businessId]/products': 'lib/menu/menu-client.ts',
+  '/api/businesses/[businessId]/products/[productId]':
+    'lib/menu/menu-client.ts',
+  '/api/businesses/[businessId]/sales/[saleId]': 'lib/desk/sale-client.ts',
   '/api/businesses/[businessId]/search': 'components/desk/command-menu.tsx',
   '/api/businesses/[businessId]/services': 'lib/menu/menu-client.ts',
   '/api/businesses/[businessId]/services/[serviceId]':
@@ -46,6 +52,8 @@ const CALLED_BY: Record<string, string> = {
     'components/staff/staff-edit-dialog.tsx',
   '/api/businesses/[businessId]/staff/[staffId]/hours':
     'lib/settings/settings-client.ts',
+  '/api/businesses/[businessId]/taxes': 'lib/settings/tax-client.ts',
+  '/api/businesses/[businessId]/taxes/[taxId]': 'lib/settings/tax-client.ts',
   '/api/public/booking/[businessId]/availability':
     'lib/booking/public-booking-client.ts',
   '/api/public/booking/[businessId]/book':

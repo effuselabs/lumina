@@ -4,11 +4,15 @@ import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
 import { BrandSections, type BrandSectionsProps } from './brand-sections';
 import { DeviceSection } from './device-section';
 import { HoursSection } from './hours-section';
+import type { TaxRule } from '@/lib/sales/taxes';
 import { TakingsSection } from './takings-section';
+import { type Taxables, TaxesSection } from './taxes-section';
 
 interface SettingsViewProps extends BrandSectionsProps {
   role: string;
   userName: string;
+  /** For the owner; null for anyone else. */
+  taxes: { rules: TaxRule[]; taxables: Taxables } | null;
 }
 
 /**
@@ -17,7 +21,12 @@ interface SettingsViewProps extends BrandSectionsProps {
  * beside the form, so a colour or a logo is seen on both kinds of phone the
  * moment it is chosen; on a phone it follows the section that changes it.
  */
-export function SettingsView({ role, userName, ...brand }: SettingsViewProps) {
+export function SettingsView({
+  role,
+  userName,
+  taxes,
+  ...brand
+}: SettingsViewProps) {
   const { businessSlug, businessName, settings } = brand;
   return (
     <DashboardLayout
@@ -42,6 +51,13 @@ export function SettingsView({ role, userName, ...brand }: SettingsViewProps) {
             initial={settings.hours}
             staffedDays={settings.staffedDays}
           />
+          {taxes && (
+            <TaxesSection
+              businessId={settings.id}
+              taxes={taxes.rules}
+              taxables={taxes.taxables}
+            />
+          )}
           {role === 'OWNER' && (
             <TakingsSection
               businessId={settings.id}

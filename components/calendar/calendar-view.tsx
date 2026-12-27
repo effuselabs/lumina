@@ -171,6 +171,9 @@ export function CalendarView({
     } catch (error) {
       restore(visit);
       toast.error(failed(error));
+      if (error instanceof DeskRequestError && error.type === 'CHANGED') {
+        load(dateRef.current);
+      }
       return false;
     }
   };
@@ -186,6 +189,17 @@ export function CalendarView({
 
   const undoCheckIn = (visit: CalendarVisit) =>
     optimistic(visit, { checkedInAt: null }, { action: 'undo-check-in' });
+
+  const finish = (visit: CalendarVisit, status: 'COMPLETED' | 'NO_SHOW') =>
+    optimistic(
+      visit,
+      { status },
+      { action: status === 'COMPLETED' ? 'finish' : 'no-show' }
+    );
+
+  /** Back to how it was; the server knows whether that was confirmed. */
+  const reopen = (visit: CalendarVisit) =>
+    optimistic(visit, { status: 'SCHEDULED' }, { action: 'reopen' });
 
   const describe = (staffId: string, start: number, toDate: string) => {
     const name =
@@ -280,6 +294,11 @@ export function CalendarView({
         }
       },
     });
+  };
+
+  const pay = (visit: CalendarVisit) => {
+    setOpenId(null);
+    desk.pay({ id: visit.id, clientName: visit.client.name });
   };
 
   const rebook = (visit: CalendarVisit) => {
@@ -425,10 +444,14 @@ export function CalendarView({
       <VisitPanel
         day={day}
         visit={visit}
+        now={now}
         currency={currency}
         onClose={() => setOpenId(null)}
         onCheckIn={checkIn}
         onUndoCheckIn={undoCheckIn}
+        onFinish={finish}
+        onReopen={reopen}
+        onPay={pay}
         onRebook={rebook}
         onMove={move}
         onCancel={cancel}

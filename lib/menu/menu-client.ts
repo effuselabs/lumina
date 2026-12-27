@@ -1,3 +1,4 @@
+import type { ProductInput } from '@/lib/services/product-list';
 import type { MenuService, ServiceInput } from '@/lib/services/service-menu';
 
 /**
@@ -19,27 +20,40 @@ export class MenuRequestError extends Error {
 
 const OFFLINE = 'That didn’t save. Check the connection and try again.';
 
-/** Adds a service, or changes one when given its id. */
-export async function saveMenuService(
-  businessId: string,
-  service: ServiceInput,
-  serviceId?: string
+/** Adds one, or changes one when given its id. */
+async function save(
+  base: string,
+  body: ServiceInput | ProductInput,
+  id?: string
 ): Promise<void> {
-  const base = `/api/businesses/${businessId}/services`;
   let response: Response;
   try {
-    response = await fetch(serviceId ? `${base}/${serviceId}` : base, {
-      method: serviceId ? 'PATCH' : 'POST',
+    response = await fetch(id ? `${base}/${id}` : base, {
+      method: id ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(service),
+      body: JSON.stringify(body),
     });
   } catch {
     throw new MenuRequestError(OFFLINE);
   }
   if (response.ok) return;
-  const body = await response.json().catch(() => null);
+  const answer = await response.json().catch(() => null);
   throw new MenuRequestError(
-    typeof body?.error === 'string' ? body.error : OFFLINE,
-    typeof body?.field === 'string' ? body.field : null
+    typeof answer?.error === 'string' ? answer.error : OFFLINE,
+    typeof answer?.field === 'string' ? answer.field : null
   );
 }
+
+export const saveMenuService = (
+  businessId: string,
+  service: ServiceInput,
+  serviceId?: string
+): Promise<void> =>
+  save(`/api/businesses/${businessId}/services`, service, serviceId);
+
+export const saveProduct = (
+  businessId: string,
+  product: ProductInput,
+  productId?: string
+): Promise<void> =>
+  save(`/api/businesses/${businessId}/products`, product, productId);

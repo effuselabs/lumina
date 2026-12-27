@@ -37,6 +37,7 @@ const visit = (id: string, staffId: string) => ({
   endTime: '',
   status: 'SCHEDULED',
   checkedInAt: null,
+  paid: false,
   client: {
     id: null,
     firstName: 'A',

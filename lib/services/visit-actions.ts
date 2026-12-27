@@ -1,3 +1,4 @@
+import { salonToday } from '@/lib/booking/booking-days';
 import { earliestStart } from '@/lib/booking/booking-rules';
 import {
   clockMinutes,
@@ -5,20 +6,25 @@ import {
   workingWindows,
 } from '@/lib/calendar/working-hours';
 import { prisma } from '@/lib/prisma';
-import { AppointmentStatus } from '@prisma/client';
+import type { AppointmentStatus, Prisma } from '@prisma/client';
 import { AvailabilityCacheInvalidation } from './availability-cache-invalidation';
-import { AppointmentStatusManager } from './appointment-status-manager';
 import {
   businessDayBounds,
   businessTimeToInstant,
   dayOfWeekFor,
 } from './business-time';
 import { claimSlot } from './staff-schedule-lock';
-import { VISIT_PARTS, holdsSlot, moveParts, replaceParts } from './visit-parts';
+import {
+  VISIT_PARTS,
+  type VisitPart,
+  holdsSlot,
+  moveParts,
+  replaceParts,
+} from './visit-parts';
 
 /**
  * What staff do to a booked visit from the calendar (#160): check the client
- * in, move it, cancel it, and undo each. Every function takes a business id
+ * in, move it, cancel it, say how it ended (#266), and undo each. Every function takes a business id
  * the route has already proved the caller belongs to, and finds the
  * appointment inside that business only.
  *
@@ -34,6 +40,9 @@ export type VisitErrorType =
   | 'IN_THE_PAST'
   | 'CANNOT_DO_SERVICE'
   | 'SLOT_TAKEN'
+  /** Someone else changed it first. */
+  | 'CHANGED'
+  | 'NOT_YET'
   | 'NOT_ALLOWED';
 
 export class VisitError extends Error {
@@ -50,6 +59,7 @@ export class VisitError extends Error {
       case 'NOT_FOUND':
         return 404;
       case 'SLOT_TAKEN':
+      case 'CHANGED':
         return 409;
       case 'NOT_ALLOWED':
         return 403;
@@ -287,29 +297,75 @@ export async function moveVisit(request: MoveRequest) {
   };
 }
 
-const statusManager = new AppointmentStatusManager();
+/**
+ * Move a visit from the status it was read with to another, and say so in
+ * its history. Inside the caller's transaction, so a sale can be written
+ * with it. Coming back to a status that holds its slot claims the slot
+ * again: it may have been booked since.
+ */
+async function changeStatus(
+  tx: Prisma.TransactionClient,
+  businessId: string,
+  visit: { id: string; status: AppointmentStatus; parts: VisitPart[] },
+  to: AppointmentStatus,
+  changedBy: string,
+  reason: string
+): Promise<void> {
+  if (
+    !holdsSlot(visit.status) &&
+    holdsSlot(to) &&
+    !(await claimSlot(tx, {
+      businessId,
+      parts: visit.parts,
+      excludeId: visit.id,
+    }))
+  ) {
+    throw new VisitError(
+      'SLOT_TAKEN',
+      'That time has been booked since. Book a new visit instead.'
+    );
+  }
+  const now = new Date();
+  // Only from the status it was read with: of two people changing it at
+  // once, one is told.
+  const { count } = await tx.appointment.updateMany({
+    where: { id: visit.id, businessId, status: visit.status },
+    data: {
+      status: to,
+      completedAt: to === 'COMPLETED' ? now : null,
+      cancelledAt: to === 'CANCELLED' || to === 'NO_SHOW' ? now : null,
+    },
+  });
+  if (count === 0) {
+    throw new VisitError(
+      'CHANGED',
+      'Someone else just changed this visit. Open it again to see it as it is.'
+    );
+  }
+  await tx.appointmentStatusHistory.create({
+    data: {
+      appointmentId: visit.id,
+      businessId,
+      oldStatus: visit.status,
+      newStatus: to,
+      changedBy,
+      reason,
+    },
+  });
+}
 
 /** Cancel a visit; its slot is free at once. */
 export async function cancelVisit(
   businessId: string,
   appointmentId: string,
   changedBy: string,
-  reason?: string
+  reason = 'Cancelled from the calendar'
 ): Promise<{ previousStatus: AppointmentStatus }> {
   const visit = await findVisit(businessId, appointmentId);
   assertOpen(visit.status);
-  const result = await statusManager.updateStatus(
-    visit.id,
-    AppointmentStatus.CANCELLED,
-    businessId,
-    { changedBy, reason: reason ?? 'Cancelled from the calendar' }
+  await prisma.$transaction(tx =>
+    changeStatus(tx, businessId, visit, 'CANCELLED', changedBy, reason)
   );
-  if (!result.success) {
-    throw new VisitError(
-      'FINISHED',
-      result.error ?? 'It could not be cancelled.'
-    );
-  }
   return { previousStatus: visit.status };
 }
 
@@ -324,24 +380,105 @@ export async function reinstateVisit(
   status: 'SCHEDULED' | 'CONFIRMED'
 ): Promise<void> {
   const visit = await findVisit(businessId, appointmentId);
-  if (visit.status !== AppointmentStatus.CANCELLED) {
+  if (visit.status !== 'CANCELLED') {
     throw new VisitError(
       'NOT_ALLOWED',
       'Only a cancelled visit can come back.'
     );
   }
-  const result = await statusManager.updateStatus(
-    visit.id,
-    status,
-    businessId,
-    // CANCELLED → CONFIRMED is not a transition the workflow offers, but
-    // undoing a cancel restores what was there; the slot is still claimed.
-    { changedBy, reason: 'Cancellation undone', skipValidation: true }
+  await prisma.$transaction(tx =>
+    changeStatus(
+      tx,
+      businessId,
+      visit,
+      status,
+      changedBy,
+      'Cancellation undone'
+    )
   );
-  if (!result.success) {
-    throw new VisitError(
-      'SLOT_TAKEN',
-      result.error ?? 'That time has been booked since.'
-    );
+}
+
+/**
+ * How a visit ended (#266). Done from the day it is on, since a client may
+ * come early; a no-show only once it should have started, and never for
+ * someone who checked in.
+ */
+export async function finishVisit(
+  businessId: string,
+  appointmentId: string,
+  changedBy: string,
+  outcome: 'COMPLETED' | 'NO_SHOW',
+  now: Date = new Date()
+): Promise<void> {
+  const visit = await findVisit(businessId, appointmentId);
+  assertOpen(visit.status);
+  if (outcome === 'NO_SHOW') {
+    if (visit.checkedInAt) {
+      throw new VisitError(
+        'NOT_ALLOWED',
+        'They checked in. Undo the check-in first if that was a mistake.'
+      );
+    }
+    if (visit.startTime > now) {
+      throw new VisitError('NOT_YET', 'This visit hasn’t started yet.');
+    }
+  } else {
+    const { timezone } = await prisma.business.findUniqueOrThrow({
+      where: { id: businessId },
+      select: { timezone: true },
+    });
+    const { endOfDay } = businessDayBounds(salonToday(timezone, now), timezone);
+    if (visit.startTime > endOfDay) {
+      throw new VisitError('NOT_YET', 'This visit is on a later day.');
+    }
   }
+  await prisma.$transaction(tx =>
+    changeStatus(
+      tx,
+      businessId,
+      visit,
+      outcome,
+      changedBy,
+      outcome === 'COMPLETED' ? 'Marked done' : 'Marked a no-show'
+    )
+  );
+}
+
+/**
+ * Undo Done or No-show: back to the status it had before. Not once it's
+ * paid for: the sale has to be voided first, or the visit could change
+ * under it.
+ */
+export async function reopenVisit(
+  businessId: string,
+  appointmentId: string,
+  changedBy: string
+): Promise<{ status: AppointmentStatus }> {
+  const visit = await findVisit(businessId, appointmentId);
+  if (visit.status !== 'COMPLETED' && visit.status !== 'NO_SHOW') {
+    throw new VisitError('NOT_ALLOWED', 'This visit is already open.');
+  }
+  const last = await prisma.appointmentStatusHistory.findFirst({
+    where: { businessId, appointmentId: visit.id, newStatus: visit.status },
+    orderBy: { createdAt: 'desc' },
+    select: { oldStatus: true },
+  });
+  const status =
+    last?.oldStatus && holdsSlot(last.oldStatus) ? last.oldStatus : 'SCHEDULED';
+  await prisma.$transaction(async tx => {
+    // First, since it locks the visit's row: a sale being taken right now
+    // is either there to be found or finds the visit open.
+    await changeStatus(tx, businessId, visit, status, changedBy, 'Reopened');
+    const sale = await tx.sale.findFirst({
+      where: { businessId, appointmentId: visit.id, voidedAt: null },
+      select: { number: true },
+    });
+    if (sale) {
+      throw new VisitError(
+        'NOT_ALLOWED',
+        `This visit is paid. Void sale ${sale.number} first.`
+      );
+    }
+  });
+  return { status };
 }

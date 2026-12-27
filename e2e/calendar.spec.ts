@@ -19,9 +19,11 @@ import {
 
 const prisma = new PrismaClient();
 // What these tests booked goes, or repeated local runs fill the day.
+/** Only this worker's bookings: another may still be looking at its own. */
+const made: string[] = [];
 test.afterAll(async () => {
   await prisma.appointment.deleteMany({
-    where: { clientName: { startsWith: 'Calendar ' } },
+    where: { id: { in: made } },
   });
   await prisma.$disconnect();
 });
@@ -80,7 +82,9 @@ async function book(
     }
   );
   expect(response.status(), await response.text()).toBe(201);
-  return (await response.json()).appointment.id as string;
+  const { id } = (await response.json()).appointment as { id: string };
+  made.push(id);
+  return id;
 }
 
 const block = (page: Page, name: string) =>

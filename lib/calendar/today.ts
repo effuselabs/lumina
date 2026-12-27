@@ -107,6 +107,21 @@ export function nowAndNext(day: CalendarDay, now: number): CalendarVisit[] {
     .sort((a, b) => a.start - b.start);
 }
 
+/**
+ * Over, and nobody has said how it went (#266), or done and not paid for
+ * (#267): the desk settles each, so the day's record is right before the
+ * till closes.
+ */
+export function toFinish(day: CalendarDay, now: number): CalendarVisit[] {
+  return day.visits
+    .filter(visit =>
+      visit.status === 'COMPLETED'
+        ? !visit.paid
+        : visit.end <= now && HOLDING.has(visit.status)
+    )
+    .sort((a, b) => a.start - b.start);
+}
+
 /** One stylist's share of the day, for My day. */
 export function stylistsDay(day: CalendarDay, staffId: string): CalendarDay {
   return {
