@@ -7,6 +7,7 @@ import { businessDayBounds, minutesIntoBusinessDay } from './business-time';
 import { type SeenAway, type Viewer, awayAsSeenBy } from './time-away';
 import { VISIT_PARTS } from './visit-parts';
 import { workingDay } from './working-day';
+import { nameOnFile, visitName } from './visit-name';
 
 /**
  * One day of the salon's calendar (#160), laid out on the salon's own clock:
@@ -48,7 +49,10 @@ export interface CalendarVisit {
     id: string | null;
     firstName: string;
     lastName: string;
+    /** As booked (#273). */
     name: string;
+    /** Their client record's name, when it isn't the one booked. */
+    onFile: string | null;
     phone: string | null;
     email: string | null;
   };
@@ -210,6 +214,8 @@ export async function calendarDay(
       start +
       Math.round((at.getTime() - appointment.startTime.getTime()) / 60000);
     const client = appointment.client;
+    const name = visitName(appointment);
+    const onFile = nameOnFile(appointment);
     return {
       id: appointment.id,
       staffId: appointment.staffId,
@@ -225,23 +231,15 @@ export async function calendarDay(
       status: appointment.status,
       checkedInAt: appointment.checkedInAt?.toISOString() ?? null,
       paid: appointment.sales.length > 0,
-      client: client
-        ? {
-            id: client.id,
-            firstName: clean(client.firstName),
-            lastName: clean(client.lastName),
-            name: clean(`${client.firstName} ${client.lastName}`),
-            phone: client.phone,
-            email: client.email,
-          }
-        : {
-            id: null,
-            firstName: clean(appointment.clientName ?? 'Walk-in'),
-            lastName: '',
-            name: clean(appointment.clientName ?? 'Walk-in'),
-            phone: appointment.clientPhone,
-            email: appointment.clientEmail,
-          },
+      client: {
+        id: client?.id ?? null,
+        firstName: clean(name.firstName),
+        lastName: clean(name.lastName),
+        name: clean(name.full),
+        onFile: onFile && clean(onFile),
+        phone: client?.phone ?? appointment.clientPhone,
+        email: client?.email ?? appointment.clientEmail,
+      },
       services: appointment.services.map(service => ({
         id: service.serviceId,
         name: clean(service.serviceName),

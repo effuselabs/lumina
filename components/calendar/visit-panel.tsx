@@ -187,6 +187,11 @@ function PanelBody({
             {clockLabel(visit.start)} to {clockLabel(visit.end)} with{' '}
             {stylist?.displayName ?? 'a stylist'}
           </BottomSheetDescription>
+          {visit.client.onFile && (
+            <p className="text-ink-soft mt-1 text-sm">
+              On {visit.client.onFile}’s client card
+            </p>
+          )}
           <p className="mt-2 flex items-center gap-1.5 text-sm" role="status">
             {arrivedAt && open ? (
               <>

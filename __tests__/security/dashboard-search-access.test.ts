@@ -62,6 +62,7 @@ beforeEach(() => {
     {
       id: 'v1',
       startTime: new Date('2026-12-12T20:30:00Z'),
+      clientName: null,
       client: { firstName: 'Amber', lastName: 'Martinez' },
       staff: { displayName: 'Emma' },
       services: [{ serviceName: 'Cut' }],
@@ -88,7 +89,10 @@ it('searches this salon only, every kind', async () => {
   for (const call of asMock(prisma.appointment.findMany).mock.calls) {
     expect(call[0].where).toMatchObject({
       businessId: SALON,
-      clientId: { in: ['c1'] },
+      OR: [
+        { clientId: { in: ['c1'] } },
+        { clientName: { contains: 'amb', mode: 'insensitive' } },
+      ],
     });
   }
 });

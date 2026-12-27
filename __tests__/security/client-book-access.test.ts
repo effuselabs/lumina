@@ -35,7 +35,12 @@ jest.mock('@/lib/prisma', () => ({
       create: jest.fn(),
       update: jest.fn(),
     },
-    appointment: { findMany: jest.fn(), findFirst: jest.fn() },
+    appointment: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    $transaction: jest.fn(),
   },
 }));
 
@@ -191,7 +196,13 @@ describe('a client’s card', () => {
     member('OWNER');
     asMock(prisma.appointment.findMany)
       .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([visit]);
+      .mockResolvedValueOnce([
+        {
+          ...visit,
+          clientName: 'Ben Martinez',
+          client: { firstName: 'Amber', lastName: 'Martinez' },
+        },
+      ]);
     const body = await (
       await card(
         new NextRequest(`${base}/${CLIENT}`, { headers: SHARED }),
@@ -201,6 +212,8 @@ describe('a client’s card', () => {
     expect(body).toMatchObject({ firstName: 'Amber', lastName: 'M.' });
     expect(body.notes).toBeNull();
     expect(body.history[0].price).toBeNull();
+    // Booked on their number for someone else (#273).
+    expect(body.history[0].bookedFor).toBe('Ben M.');
     expect(JSON.stringify(body)).not.toContain('Martinez');
     expect(JSON.stringify(body)).not.toContain('ammonia');
   });
@@ -327,5 +340,16 @@ describe('changing a client’s details', () => {
     expect(prisma.client.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: CLIENT } })
     );
+    // The visits booked under the old name follow it, and no others (#273).
+    expect(prisma.appointment.updateMany).toHaveBeenCalledWith({
+      where: {
+        businessId: SALON,
+        clientId: CLIENT,
+        clientName: { in: ['Amber Martinez', 'Amber Martinez'] },
+      },
+      data: {
+        clientName: `${details.firstName} ${details.lastName}`.trim(),
+      },
+    });
   });
 });

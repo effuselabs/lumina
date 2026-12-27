@@ -33,7 +33,7 @@ export async function announceBooking(
     business.timezone,
     TIME_FORMAT
   );
-  const clientName = `${client.firstName} ${client.lastName}`;
+  const clientName = `${client.firstName} ${client.lastName}`.trim();
   const serviceName = services.map(service => service.name).join(', ');
 
   let confirmationSent = false;

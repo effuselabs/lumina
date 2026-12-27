@@ -42,6 +42,7 @@ function visit(
       firstName: 'Client',
       lastName: String(counter),
       name: `Client ${counter}`,
+      onFile: null,
       phone: null,
       email: null,
     },

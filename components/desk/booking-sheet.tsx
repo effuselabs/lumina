@@ -29,6 +29,7 @@ import {
   DeskRequestError,
   type DeskSlot,
   type NewDeskClient,
+  type RebookedClient,
   bookAtDesk,
   fetchDeskCatalogue,
   fetchDeskSlots,
@@ -47,6 +48,8 @@ const PARTS: PartOfDay[] = ['Morning', 'Afternoon', 'Evening'];
 type Who =
   | { kind: 'none' }
   | { kind: 'existing'; client: DeskClient }
+  /** Rebooking: whoever that visit was for, on file or not. */
+  | { kind: 'again'; client: RebookedClient }
   | { kind: 'new'; draft: NewDeskClient };
 
 type Load<T> =
@@ -84,7 +87,9 @@ export default function BookingSheet({
   const [who, setWho] = useState<Who>(
     prefill?.client
       ? { kind: 'existing', client: prefill.client }
-      : { kind: 'none' }
+      : prefill?.again
+        ? { kind: 'again', client: prefill.again }
+        : { kind: 'none' }
   );
   const [basket, setBasket] = useState<string[]>(prefill?.serviceIds ?? []);
   const [stylist, setStylist] = useState<string | null>(
@@ -172,10 +177,11 @@ export default function BookingSheet({
       slot ? null : 'time',
     ].filter((gap): gap is string => gap !== null);
     if (who.kind === 'new') {
-      const { firstName, lastName, phone } = who.draft;
+      const { firstName, phone } = who.draft;
       if (!firstName.trim()) gaps.push('firstName');
-      if (!lastName.trim()) gaps.push('lastName');
-      if (phone.replace(/\D/g, '').length < 7) gaps.push('phone');
+      if (phone.trim() && phone.replace(/\D/g, '').length < 7) {
+        gaps.push('phone');
+      }
     }
     setMissing(gaps);
     if (gaps.length > 0 || !slot || who.kind === 'none') {
@@ -195,13 +201,15 @@ export default function BookingSheet({
         client:
           who.kind === 'existing'
             ? { clientId: who.client.id }
-            : {
-                ...who.draft,
-                firstName: who.draft.firstName.trim(),
-                lastName: who.draft.lastName.trim(),
-                phone: who.draft.phone.trim(),
-                email: who.draft.email.trim(),
-              },
+            : who.kind === 'again'
+              ? { sameAs: who.client.visitId }
+              : {
+                  ...who.draft,
+                  firstName: who.draft.firstName.trim(),
+                  lastName: who.draft.lastName.trim(),
+                  phone: who.draft.phone.trim(),
+                  email: who.draft.email.trim(),
+                },
         notes: note.trim() || undefined,
       });
       const when = new Date(booked.appointment.startTime);
@@ -519,7 +527,7 @@ function ClientPicker({
     };
   }, [businessId, query]);
 
-  if (who.kind === 'existing') {
+  if (who.kind === 'existing' || who.kind === 'again') {
     const { client } = who;
     return (
       <div className="flex items-center justify-between gap-4">
@@ -587,13 +595,22 @@ function ClientPicker({
         </div>
         <div className="grid grid-cols-2 gap-3">
           {field('firstName', 'First name', { autoComplete: 'off' })}
-          {field('lastName', 'Last name', { autoComplete: 'off' })}
-          {field('phone', 'Phone', { type: 'tel', autoComplete: 'off' })}
+          {field('lastName', 'Last name (optional)', { autoComplete: 'off' })}
+          {field('phone', 'Phone (optional)', {
+            type: 'tel',
+            autoComplete: 'off',
+          })}
           {field('email', 'Email, for the confirmation (optional)', {
             type: 'email',
             autoComplete: 'off',
           })}
         </div>
+        {!draft.phone.trim() && !draft.email.trim() && (
+          <p className="text-ink-soft mt-3 text-sm">
+            A name is enough. With a phone number or email, they’re added to
+            your clients too.
+          </p>
+        )}
       </div>
     );
   }
@@ -1042,8 +1059,8 @@ function ReadBack({
 }) {
   const { timezone } = ready.salon;
   const name =
-    who.kind === 'existing'
-      ? `${who.client.firstName} ${who.client.lastName}`
+    who.kind === 'existing' || who.kind === 'again'
+      ? `${who.client.firstName} ${who.client.lastName}`.trim()
       : who.kind === 'new'
         ? `${who.draft.firstName} ${who.draft.lastName}`.trim()
         : '';

@@ -88,6 +88,15 @@ export async function searchDeskClients(
   return clients;
 }
 
+/** Whoever a visit was for, as this device may see them. */
+export interface RebookedClient {
+  visitId: string;
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+  email: string | null;
+}
+
 export interface NewDeskClient {
   firstName: string;
   lastName: string;
@@ -110,7 +119,7 @@ export async function bookAtDesk(
     anyTime: boolean;
     /** Over someone already booked then; owners and managers only. */
     over: boolean;
-    client: { clientId: string } | NewDeskClient;
+    client: { clientId: string } | { sameAs: string } | NewDeskClient;
     notes?: string;
   }
 ): Promise<DeskBooked> {

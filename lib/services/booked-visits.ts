@@ -6,6 +6,7 @@ import {
   dateKeyIn,
   minutesIntoBusinessDay,
 } from './business-time';
+import { visitName } from './visit-name';
 import { BLOCKING_STATUSES } from './visit-parts';
 
 /**
@@ -80,16 +81,11 @@ export async function bookedVisits(
     const begins = minutesIntoBusinessDay(startTime, timezone);
     const ends = begins + (endTime.getTime() - startTime.getTime()) / 60000;
     if (!lands(date, { start: begins, end: ends })) continue;
-    const { client } = appointment;
     found.set(appointment.id, {
       id: appointment.id,
       date,
       start: begins,
-      clientName: clean(
-        client
-          ? `${client.firstName} ${client.lastName}`.trim()
-          : (appointment.clientName ?? 'Walk-in')
-      ),
+      clientName: clean(visitName(appointment).full),
       stylist: clean(staff.displayName),
       what: appointment.services
         .map(service => clean(service.serviceName))

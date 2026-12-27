@@ -175,7 +175,7 @@ export async function POST(
         request,
         {
           appointmentId: appointment.id,
-          clientId: client.id,
+          clientId: client.id ?? undefined,
           serviceIds: booking.services,
           staffId: booking.timeSlot.staffId,
           totalAmount: visit.totalPrice,

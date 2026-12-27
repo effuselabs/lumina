@@ -329,6 +329,7 @@ function Visits({
                     {[visit.services.join(', '), `with ${visit.stylist}`]
                       .filter(Boolean)
                       .join(' ')}
+                    {visit.bookedFor ? `, for ${visit.bookedFor}` : ''}
                     {status ? `. ${status}` : ''}
                   </span>
                 </span>

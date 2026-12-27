@@ -27,7 +27,7 @@ jest.mock('@/lib/prisma', () => ({
     business: { findUnique: jest.fn() },
     service: { findMany: jest.fn() },
     client: { findFirst: jest.fn() },
-    appointment: { create: jest.fn() },
+    appointment: { create: jest.fn(), findFirst: jest.fn() },
     appointmentPart: { findFirst: jest.fn() },
     appointmentService: { create: jest.fn() },
     $transaction: jest.fn(),
@@ -284,6 +284,55 @@ describe('the write', () => {
 
     expect(error.type).toBe(BookingErrorType.BOOKING_CONFLICT);
     expect(prisma.appointment.create).not.toHaveBeenCalled();
+  });
+
+  it('books a walk-in under their name, with no client record (#272)', async () => {
+    const visit = await bookVisit(
+      request({ client: { firstName: 'Ana ', lastName: '' } })
+    );
+
+    expect(ClientService.findOrCreateForBooking).not.toHaveBeenCalled();
+    expect(visit.client).toMatchObject({ id: null, isNew: false });
+    expect(asMock(prisma.appointment.create).mock.calls[0][0].data).toEqual(
+      expect.objectContaining({ clientId: null, clientName: 'Ana' })
+    );
+  });
+
+  it('rebooks whoever the visit was for, on whoever’s card it was (#273)', async () => {
+    asMock(prisma.appointment.findFirst).mockResolvedValueOnce({
+      clientId: 'clana',
+      clientName: 'Ben Ruiz',
+      clientEmail: null,
+      clientPhone: '204 555 0100',
+      client: {
+        firstName: 'Ana',
+        lastName: 'Ruiz',
+        email: 'ana@example.com',
+        phone: '+12045550100',
+      },
+    });
+
+    await bookVisit(request({ client: { sameAs: 'clvisit' } }));
+
+    expect(asMock(prisma.appointment.findFirst).mock.calls[0][0].where).toEqual(
+      { id: 'clvisit', businessId: SALON }
+    );
+    expect(asMock(prisma.appointment.create).mock.calls[0][0].data).toEqual(
+      expect.objectContaining({
+        clientId: 'clana',
+        clientName: 'Ben Ruiz',
+        clientEmail: 'ana@example.com',
+      })
+    );
+  });
+
+  it('rebooks a visit only from this salon', async () => {
+    asMock(prisma.appointment.findFirst).mockResolvedValueOnce(null);
+    const error = await failure(
+      bookVisit(request({ client: { sameAs: 'clvisit' } }))
+    );
+    expect(error.type).toBe(BookingErrorType.CLIENT_NOT_FOUND);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('books an existing client only from this salon', async () => {

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { InputSanitizer } from '@/lib/security/input-sanitizer';
 import type { Prisma } from '@prisma/client';
 import { clientSearchWhere } from './client-search';
+import { visitName } from './visit-name';
 
 /**
  * The dashboard's search (#105): clients, their visits, services and the
@@ -42,6 +43,7 @@ const clean = (text: string) => InputSanitizer.sanitizeString(text);
 const visitSelect = {
   id: true,
   startTime: true,
+  clientName: true,
   client: { select: { firstName: true, lastName: true } },
   staff: { select: { displayName: true } },
   services: {
@@ -85,25 +87,24 @@ export async function dashboardSearch(
   const ids = clients.map(client => client.id);
   const visitWhere = {
     businessId,
-    clientId: { in: ids },
+    // Theirs, or booked in this name without being on file under it (#273).
+    OR: [{ clientId: { in: ids } }, { clientName: contains }],
     status: { notIn: ['CANCELLED'] },
   } satisfies Prisma.AppointmentWhereInput;
-  const [ahead, behind] = ids.length
-    ? await Promise.all([
-        prisma.appointment.findMany({
-          where: { ...visitWhere, startTime: { gte: now } },
-          orderBy: { startTime: 'asc' },
-          take: EACH,
-          select: visitSelect,
-        }),
-        prisma.appointment.findMany({
-          where: { ...visitWhere, startTime: { lt: now } },
-          orderBy: { startTime: 'desc' },
-          take: EACH,
-          select: visitSelect,
-        }),
-      ])
-    : [[], []];
+  const [ahead, behind] = await Promise.all([
+    prisma.appointment.findMany({
+      where: { ...visitWhere, startTime: { gte: now } },
+      orderBy: { startTime: 'asc' },
+      take: EACH,
+      select: visitSelect,
+    }),
+    prisma.appointment.findMany({
+      where: { ...visitWhere, startTime: { lt: now } },
+      orderBy: { startTime: 'desc' },
+      take: EACH,
+      select: visitSelect,
+    }),
+  ]);
 
   return {
     clients: clients.map(client => ({
@@ -117,8 +118,8 @@ export async function dashboardSearch(
       at: visit.startTime.toISOString(),
       date: salonToday(timezone, visit.startTime),
       when: visitWhen(visit.startTime.toISOString(), timezone),
-      firstName: clean(visit.client?.firstName ?? ''),
-      lastName: clean(visit.client?.lastName ?? ''),
+      firstName: clean(visitName(visit).firstName),
+      lastName: clean(visitName(visit).lastName),
       stylist: clean(visit.staff.displayName),
       services: visit.services.map(each => clean(each.serviceName)),
     })),

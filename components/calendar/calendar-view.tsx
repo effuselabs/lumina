@@ -379,16 +379,13 @@ export function CalendarView({
     desk.book({
       staffId: visit.staffId,
       serviceIds: visit.services.map(service => service.id),
-      client: visit.client.id
-        ? {
-            id: visit.client.id,
-            firstName: visit.client.firstName,
-            lastName: visit.client.lastName,
-            email: visit.client.email,
-            phone: visit.client.phone,
-            lastVisit: visit.startTime,
-          }
-        : undefined,
+      again: {
+        visitId: visit.id,
+        firstName: visit.client.firstName,
+        lastName: visit.client.lastName,
+        email: visit.client.email,
+        phone: visit.client.phone,
+      },
     });
   };
 

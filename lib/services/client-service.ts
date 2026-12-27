@@ -5,9 +5,9 @@ export interface BookingClientData {
   businessId: string;
   firstName: string;
   lastName: string;
-  /** Always given online; a phone-in client at the desk may have none. */
+  /** Both are given online; the desk may have only one. */
   email?: string;
-  phone: string;
+  phone?: string;
   notes?: string;
   marketingOptIn: boolean;
 }
@@ -31,7 +31,7 @@ export class ClientService {
     data: BookingClientData
   ): Promise<{ client: Client; created: boolean }> {
     const email = data.email?.toLowerCase().trim() || null;
-    const phone = this.normalizePhoneNumber(data.phone);
+    const phone = data.phone ? this.normalizePhoneNumber(data.phone) : null;
 
     const [emailMatch, phoneMatch] = await Promise.all([
       email
@@ -39,9 +39,11 @@ export class ClientService {
             where: { businessId_email: { businessId: data.businessId, email } },
           })
         : null,
-      prisma.client.findUnique({
-        where: { businessId_phone: { businessId: data.businessId, phone } },
-      }),
+      phone
+        ? prisma.client.findUnique({
+            where: { businessId_phone: { businessId: data.businessId, phone } },
+          })
+        : null,
     ]);
 
     const existing = emailMatch ?? phoneMatch;

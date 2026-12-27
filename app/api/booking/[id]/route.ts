@@ -3,6 +3,7 @@ import { appointmentWhen } from '@/lib/email/appointment-time';
 import { emailService } from '@/lib/email/email-service';
 import { prisma } from '@/lib/prisma';
 import { SlotTakenError, claimSlot } from '@/lib/services/staff-schedule-lock';
+import { visitName } from '@/lib/services/visit-name';
 import {
   VISIT_PARTS,
   holdsSlot,
@@ -66,7 +67,7 @@ function clientEmail(appointment: AppointmentForEmail) {
   const { client, business, staff, services } = appointment;
   if (!client?.email) return null;
   return {
-    customerName: `${client.firstName} ${client.lastName}`,
+    customerName: visitName(appointment).full,
     customerEmail: client.email,
     businessName: business.name,
     serviceName: services.map(service => service.serviceName).join(', '),
@@ -168,8 +169,8 @@ export async function GET(
         status: appointment.status,
         notes: appointment.notes,
         client: {
-          firstName: appointment.client?.firstName,
-          lastName: appointment.client?.lastName,
+          firstName: visitName(appointment).firstName,
+          lastName: visitName(appointment).lastName,
           email: appointment.client?.email,
           phone: appointment.client?.phone,
         },
@@ -311,8 +312,8 @@ export async function PUT(
         status: updatedAppointment.status,
         notes: updatedAppointment.notes,
         client: {
-          firstName: updatedAppointment.client?.firstName,
-          lastName: updatedAppointment.client?.lastName,
+          firstName: visitName(updatedAppointment).firstName,
+          lastName: visitName(updatedAppointment).lastName,
           email: updatedAppointment.client?.email,
         },
         staff: {

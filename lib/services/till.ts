@@ -5,6 +5,7 @@ import { fromCents, toCents } from '@/lib/sales/totals';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { businessDayBounds, toDateKey } from './business-time';
+import { visitName } from './visit-name';
 
 /**
  * The day's sales, and closing the till (#269). Everything is read from the
@@ -169,8 +170,6 @@ export async function salesDay(
   const date = dayFrom(wanted, today);
   const bounds = businessDayBounds(date, timezone);
   const within = { gte: bounds.startOfDay, lte: bounds.endOfDay };
-  const clientName = (client: { firstName: string; lastName: string } | null) =>
-    client && `${client.firstName} ${client.lastName}`.trim();
 
   const [totals, sales, visits, unfinished, closes, earlier] =
     await Promise.all([
@@ -239,15 +238,17 @@ export async function salesDay(
       number: sale.number,
       takenAt: sale.takenAt.toISOString(),
       appointmentId: sale.appointmentId,
-      clientName:
-        clientName(sale.client) ?? sale.appointment?.clientName ?? 'Walk-in',
+      clientName: visitName({
+        clientName: sale.appointment?.clientName ?? null,
+        client: sale.client,
+      }).full,
       what: sale.lines.map(line => line.name).join(', '),
       total: toCents(sale.total),
       voided: sale.voidedAt !== null,
     })),
     unpaid: visits.map(visit => ({
       id: visit.id,
-      clientName: clientName(visit.client) ?? visit.clientName ?? 'Walk-in',
+      clientName: visitName(visit).full,
     })),
     unfinished,
     closes: closes.map(record),

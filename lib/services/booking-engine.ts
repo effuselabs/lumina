@@ -13,6 +13,7 @@ import { ClientService } from './client-service';
 import { timesNear } from './open-times';
 import { claimSlot, hasOverlappingAppointment } from './staff-schedule-lock';
 import { workingDay } from './working-day';
+import { visitName } from './visit-name';
 
 /**
  * The one way an appointment is booked (#159).
@@ -67,9 +68,12 @@ export class BookingError extends Error {
 export interface NewClient {
   firstName: string;
   lastName: string;
-  /** Required online; optional at the desk, where a caller may give none. */
+  /**
+   * Both required online. The desk may have neither (#272): someone who
+   * walked in and gave a name, with no client record to find or make.
+   */
   email?: string;
-  phone: string;
+  phone?: string;
   notes?: string;
   marketingOptIn?: boolean;
 }
@@ -80,7 +84,8 @@ export interface VisitRequest {
   serviceIds: string[];
   staffId: string;
   startTime: Date;
-  client: NewClient | { clientId: string };
+  /** `sameAs`: rebooking, for whoever that visit was for (#273). */
+  client: NewClient | { clientId: string } | { sameAs: string };
   /** Over someone already booked then (#274): at the desk only. */
   over?: boolean;
   /** The visit's notes, shown to the client. */
@@ -118,7 +123,8 @@ export interface BookedVisit {
   staff: { id: string; displayName: string; title?: string };
   /** As typed for a new client; from the record for an existing one. */
   client: {
-    id: string;
+    /** Null for a walk-in with no way to reach them, so no record. */
+    id: string | null;
     isNew: boolean;
     firstName: string;
     lastName: string;
@@ -367,14 +373,50 @@ async function resolveClient(
     };
   }
 
+  if ('sameAs' in client) {
+    const visit = await prisma.appointment.findFirst({
+      where: { id: client.sameAs, businessId },
+      select: {
+        clientId: true,
+        clientName: true,
+        clientEmail: true,
+        clientPhone: true,
+        client: {
+          select: { firstName: true, lastName: true, email: true, phone: true },
+        },
+      },
+    });
+    if (!visit) {
+      throw new BookingError(
+        BookingErrorType.CLIENT_NOT_FOUND,
+        'Visit to rebook not found in this business',
+        'That visit could not be found. Search for the client instead.'
+      );
+    }
+    const { firstName, lastName } = visitName(visit);
+    return {
+      id: visit.clientId,
+      isNew: false,
+      firstName,
+      lastName,
+      email: visit.clientEmail ?? visit.client?.email ?? undefined,
+      phone: visit.clientPhone ?? visit.client?.phone ?? undefined,
+    };
+  }
+
   // A booking attaches to an existing client but never edits their record;
   // everything said back to the person booking uses what they typed.
   const typed = {
-    firstName: InputSanitizer.sanitizeString(client.firstName),
-    lastName: InputSanitizer.sanitizeString(client.lastName),
+    firstName: InputSanitizer.sanitizeString(client.firstName).trim(),
+    lastName: InputSanitizer.sanitizeString(client.lastName).trim(),
     email: client.email?.toLowerCase().trim() || undefined,
-    phone: client.phone,
+    phone: client.phone?.trim() || undefined,
   };
+  // Nothing to find them by again: the visit keeps the name, and the client
+  // book is spared a second Ana every time one walks in (#272).
+  if (!typed.email && !typed.phone) {
+    return { id: null, isNew: false, ...typed };
+  }
   const { client: record, created } =
     await ClientService.findOrCreateForBooking({
       businessId,
@@ -469,7 +511,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
         // As typed, beside the client record a booking never edits, so
         // staff can see when someone booked under an existing client's
         // email or phone with different details.
-        clientName: `${client.firstName} ${client.lastName}`,
+        clientName: `${client.firstName} ${client.lastName}`.trim(),
         clientEmail: client.email,
         clientPhone: client.phone,
         internalNotes: `Confirmation: ${number}`,

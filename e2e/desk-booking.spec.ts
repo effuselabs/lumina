@@ -97,7 +97,7 @@ test.describe('booking at the desk', () => {
       .click();
     await expect(desk.getByLabel('First name')).toHaveValue(firstName);
     await expect(desk.getByLabel('Last name')).toHaveValue(lastName);
-    await desk.getByLabel('Phone', { exact: true }).fill(phone);
+    await desk.getByLabel('Phone (optional)').fill(phone);
 
     await desk.getByText(service.name, { exact: true }).click();
     await desk.getByText(staff.displayName, { exact: true }).click();
@@ -152,6 +152,69 @@ test.describe('booking at the desk', () => {
         .setZone(business.timezone)
         .toISODate()
     ).toBe(date);
+  });
+
+  test('books a walk-in by first name alone, and rebooks them (#272)', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'The same sheet; one size is enough for the record.');
+    const business = await seededBusiness();
+    const date = await nextOpenDate(business.id, 6 + projectIndex());
+    const { staff, service } = await visit(business.id, date);
+    const name = `Walkin${Date.now()}`;
+    const booked = () =>
+      prisma.appointment.findMany({
+        where: { businessId: business.id, clientName: name },
+        select: { clientId: true, clientPhone: true },
+      });
+
+    await signInAsOwner(page);
+    await page.goto(
+      `/dashboard/${business.slug}/appointments/calendar?date=${date}`
+    );
+    await openSheet(page, () =>
+      page.getByRole('button', { name: 'New appointment' }).first().click()
+    );
+    const desk = sheet(page);
+    await desk.getByRole('button', { name: 'Someone new' }).click();
+    await desk.getByLabel('First name').fill(name);
+    await expect(desk.getByText('A name is enough.')).toBeVisible();
+    const pickTime = async () => {
+      await desk
+        .getByRole('button', { name: dayName(date), exact: true })
+        .click();
+      await desk
+        .getByRole('group', { name: /^(Morning|Afternoon|Evening)$/ })
+        .first()
+        .getByRole('button')
+        .first()
+        .click();
+    };
+    await desk.getByText(service.name, { exact: true }).click();
+    await desk.getByText(staff.displayName, { exact: true }).click();
+    await pickTime();
+    await desk.getByRole('button', { name: 'Book appointment' }).click();
+    await expect(desk).toBeHidden();
+    expect(await booked()).toEqual([{ clientId: null, clientPhone: null }]);
+    expect(
+      await prisma.client.count({
+        where: { businessId: business.id, firstName: name },
+      })
+    ).toBe(0);
+
+    // On the calendar under that name, and booked again without typing it.
+    await page
+      .getByRole('button', { name: new RegExp(name) })
+      .first()
+      .click();
+    const panel = page.locator('[data-visit-panel]');
+    await panel.getByRole('button', { name: 'Rebook' }).click();
+    await expect(desk.locator('[data-read-back]')).toContainText(name);
+    await pickTime();
+    await desk.getByRole('button', { name: 'Book appointment' }).click();
+    await expect(desk).toBeHidden();
+    expect(await booked()).toHaveLength(2);
   });
 
   test('finds an existing client, and opens from ⌘K and from Today', async ({

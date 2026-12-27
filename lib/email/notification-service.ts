@@ -11,6 +11,7 @@
  */
 
 import { formatMoney, formatTime } from '@/lib/booking/booking-format';
+import { visitName } from '@/lib/services/visit-name';
 import { prisma } from '@/lib/prisma';
 import { appointmentWhen } from './appointment-time';
 import { templateEngine } from './template-engine';
@@ -485,9 +486,7 @@ class NotificationService {
       // Determine recipient email
       const recipientEmail =
         appointment.client?.email || appointment.clientEmail || undefined;
-      const recipientName = appointment.client
-        ? `${appointment.client.firstName} ${appointment.client.lastName}`
-        : appointment.clientName || undefined;
+      const recipientName = visitName(appointment).full;
 
       if (!recipientEmail) {
         throw new NotificationError(
@@ -546,7 +545,7 @@ class NotificationService {
         businessPhone: appointment.business.phone || undefined,
         businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
-        clientName: recipientName || 'there',
+        clientName: recipientName,
         ...appointmentWhen(appointment, appointment.business.timezone),
         serviceName: services.map(s => s.name).join(', '),
         servicePrice: formatMoney(
@@ -754,9 +753,7 @@ class NotificationService {
       // Determine recipient email
       const recipientEmail =
         appointment.client?.email || appointment.clientEmail || undefined;
-      const recipientName = appointment.client
-        ? `${appointment.client.firstName} ${appointment.client.lastName}`
-        : appointment.clientName || undefined;
+      const recipientName = visitName(appointment).full;
 
       if (!recipientEmail) {
         throw new NotificationError(
@@ -818,7 +815,7 @@ class NotificationService {
         businessPhone: appointment.business.phone || undefined,
         businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
-        clientName: recipientName || 'there',
+        clientName: recipientName,
         ...appointmentWhen(appointment, appointment.business.timezone),
         serviceName: services.map(s => s.name).join(', '),
         staffName: appointment.staff.displayName,
@@ -989,9 +986,7 @@ class NotificationService {
       // Determine recipient email (client)
       const recipientEmail =
         appointment.client?.email || appointment.clientEmail || undefined;
-      const recipientName = appointment.client
-        ? `${appointment.client.firstName} ${appointment.client.lastName}`
-        : appointment.clientName || undefined;
+      const recipientName = visitName(appointment).full;
 
       if (!recipientEmail) {
         throw new NotificationError(
@@ -1050,7 +1045,7 @@ class NotificationService {
         businessPhone: appointment.business.phone || undefined,
         businessLogoUrl: emailLogoUrl(appointment.business.logo),
         primaryColor: appointment.business.primaryColor || brand.gold,
-        clientName: recipientName || 'there',
+        clientName: recipientName,
         ...appointmentWhen(appointment, appointment.business.timezone),
         serviceName: services.map(s => s.name).join(', '),
         staffName: appointment.staff.displayName,
@@ -1249,9 +1244,7 @@ class NotificationService {
       }
 
       // Build client name
-      const clientName = appointment.client
-        ? `${appointment.client.firstName} ${appointment.client.lastName}`
-        : appointment.clientName || 'Walk-in Client';
+      const clientName = visitName(appointment).full;
 
       // Build services list
       const services = appointment.services.map(as => ({
@@ -1428,9 +1421,7 @@ class NotificationService {
       }
 
       // Build client name
-      const clientName = appointment.client
-        ? `${appointment.client.firstName} ${appointment.client.lastName}`
-        : appointment.clientName || 'Walk-in Client';
+      const clientName = visitName(appointment).full;
 
       // Build services list
       const services = appointment.services.map(as => ({
@@ -1619,9 +1610,7 @@ class NotificationService {
       // Build appointments list
       const appointmentsList = appointments.map(apt => ({
         time: formatTime(apt.startTime, business.timezone),
-        clientName: apt.client
-          ? `${apt.client.firstName} ${apt.client.lastName}`
-          : apt.clientName || 'Walk-in',
+        clientName: visitName(apt).full,
         serviceName: apt.services.map(s => s.serviceName).join(', '),
         staffName: apt.staff.displayName,
         price: formatMoney(apt.totalPrice.toNumber(), business.currency),

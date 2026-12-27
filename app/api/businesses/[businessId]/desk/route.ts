@@ -27,9 +27,10 @@ export async function GET(_request: NextRequest, props: Params) {
   return NextResponse.json(await deskCatalogue(access.businessId, access.role));
 }
 
+/** Someone new: a name is enough (#272). A phone or email adds them to Clients. */
 const newClient = z.object({
   firstName: z.string().trim().min(1, 'First name is required').max(50),
-  lastName: z.string().trim().min(1, 'Last name is required').max(50),
+  lastName: z.string().trim().max(50).default(''),
   email: z
     .string()
     .trim()
@@ -42,7 +43,9 @@ const newClient = z.object({
     .trim()
     .min(7, 'Enter a phone number')
     .max(20)
-    .regex(/^[\d\s()+.-]+$/, 'Enter a phone number'),
+    .regex(/^[\d\s()+.-]+$/, 'Enter a phone number')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
 });
 
 const deskBookingSchema = z.object({
@@ -53,7 +56,12 @@ const deskBookingSchema = z.object({
   anyTime: z.boolean().default(false),
   /** Over someone already booked then (#274). Owners and managers only. */
   over: z.boolean().default(false),
-  client: z.union([z.object({ clientId: z.string().cuid() }), newClient]),
+  client: z.union([
+    z.object({ clientId: z.string().cuid() }),
+    /** Rebooking: whoever that visit was for. */
+    z.object({ sameAs: z.string().cuid() }),
+    newClient,
+  ]),
   notes: z.string().trim().max(500).optional(),
 });
 
@@ -122,7 +130,7 @@ export async function POST(request: NextRequest, props: Params) {
         client: {
           id: visit.client.id,
           isNew: visit.client.isNew,
-          name: `${visit.client.firstName} ${visit.client.lastName}`,
+          name: `${visit.client.firstName} ${visit.client.lastName}`.trim(),
           emailed: Boolean(visit.client.email),
         },
         staff: { id: visit.staff.id, displayName: visit.staff.displayName },
