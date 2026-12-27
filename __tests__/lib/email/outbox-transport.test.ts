@@ -3,7 +3,12 @@
  */
 import { readOutbox } from '@/lib/email/outbox';
 import { OutboxEmailProvider } from '@/lib/email/outbox-provider';
-import { createEmailProvider, emailTransport } from '@/lib/email/provider';
+import {
+  canSendEmail,
+  createEmailProvider,
+  emailTransport,
+  mayEmail,
+} from '@/lib/email/provider';
 import { ResendEmailProvider } from '@/lib/email/resend-provider';
 import type { EmailMessage } from '@/lib/email/types';
 import { mkdtemp, rm } from 'fs/promises';
@@ -79,6 +84,70 @@ describe('createEmailProvider', () => {
       createEmailProvider({}, { RESEND_API_KEY: 're_test_key' })
     ).toBeInstanceOf(ResendEmailProvider);
     expect(() => createEmailProvider({}, {})).toThrow(/API key is required/);
+  });
+});
+
+describe('who a server may email', () => {
+  const listed = {
+    EMAIL_RECIPIENTS: 'owner@salon.test, Desk@Salon.test',
+    RESEND_API_KEY: 're_test_key',
+  };
+
+  it('is nobody until it is set', () => {
+    expect(mayEmail('owner@salon.test', {})).toBe(false);
+    expect(mayEmail('owner@salon.test', { EMAIL_RECIPIENTS: ' ' })).toBe(false);
+    expect(canSendEmail({ RESEND_API_KEY: 're_test_key' })).toBe(false);
+    expect(canSendEmail(listed)).toBe(true);
+  });
+
+  it('is anyone only when it says so', () => {
+    expect(mayEmail('x@y.test', { EMAIL_RECIPIENTS: 'anyone' })).toBe(true);
+    expect(mayEmail('x@y.test', { EMAIL_RECIPIENTS: 'anyone, a@b.test' })).toBe(
+      false
+    );
+  });
+
+  it('matches a listed address whatever its case, and its + aliases', () => {
+    expect(mayEmail('desk@salon.test', listed)).toBe(true);
+    expect(mayEmail('owner+client@salon.test', listed)).toBe(true);
+  });
+
+  it('refuses addresses that only look like a listed one', () => {
+    for (const address of [
+      'stranger@salon.test',
+      'owner@salon.test.evil.test',
+      'notowner@salon.test',
+      'owner@salon.test,x@y.test',
+      'x+owner@salon.test',
+      'owner+x,stranger@salon.test',
+    ]) {
+      expect(mayEmail(address, listed)).toBe(false);
+    }
+  });
+
+  it('never reaches Resend for an address that is not listed', async () => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const request = jest.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ id: 'sent-1' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+    );
+
+    const provider = createEmailProvider({}, listed);
+    const refused = await provider.send(message({ to: 'stranger@y.test' }));
+    expect(refused).toMatchObject({
+      success: false,
+      error: expect.stringContaining('EMAIL_RECIPIENTS'),
+    });
+    expect(request).not.toHaveBeenCalled();
+
+    const sent = await provider.send(message({ to: 'owner@salon.test' }));
+    expect(sent.success).toBe(true);
+    expect(request).toHaveBeenCalledTimes(1);
+    jest.restoreAllMocks();
   });
 });
 

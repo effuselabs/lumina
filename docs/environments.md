@@ -107,9 +107,15 @@ Demo logins, all with password `demo123`:
 | `emma@example.com`  | Staff |
 
 They are on `example.com` because it is reserved: nothing sent there reaches
-anyone, and Resend refuses it with a 422, so a demo booking logs a failed email
-rather than delivering one. To see real delivery, sign up a salon of your own
-with an address you can read.
+anyone, and Resend refuses it with a 422.
+
+**Staging emails only the addresses in `EMAIL_RECIPIENTS`** (#295). The owner
+login above is public, and the booking page emails whatever address a visitor
+types, so without the list a stranger could send mail to anyone from Lumina's
+domain. An address that isn't listed logs "Not sent"; with the variable unset,
+nothing is sent at all. To see real delivery, add your own address and book with
+it. `you+client@…` counts as `you@…`, so one inbox can play both sides.
+Production sets it to `anyone`.
 
 A database seeded before
 [#241](https://github.com/effuselabs/lumina/issues/241) has them on
@@ -227,6 +233,7 @@ same list with production values.
    | `NEXTAUTH_URL`               | `https://staging.uselumina.app`                           |
    | `NEXT_PUBLIC_APP_URL`        | `https://staging.uselumina.app`                           |
    | `RESEND_API_KEY`             | from Resend                                               |
+   | `EMAIL_RECIPIENTS`           | the few addresses staging may email, comma-separated      |
    | `EMAIL_FROM`                 | `noreply@mail.uselumina.app`                              |
    | `EMAIL_FROM_NAME`            | `Lumina`                                                  |
    | `CRON_SECRET`                | `openssl rand -hex 32`                                    |
