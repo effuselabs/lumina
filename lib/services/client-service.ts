@@ -1,3 +1,4 @@
+import { consentChange } from '@/lib/clients/consent';
 import { prisma } from '@/lib/prisma';
 import { Client, Prisma } from '@prisma/client';
 
@@ -56,8 +57,12 @@ export class ClientService {
         lastName: data.lastName.trim(),
         email,
         phone,
-        emailMarketing: data.marketingOptIn,
-        smsMarketing: data.marketingOptIn,
+        // The box asks about email, so it is a yes to nothing else.
+        ...consentChange(
+          { emailMarketing: data.marketingOptIn },
+          null,
+          'ONLINE_BOOKING'
+        ),
         notes: data.notes?.trim() || null,
       },
     });

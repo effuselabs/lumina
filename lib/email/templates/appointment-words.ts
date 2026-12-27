@@ -16,7 +16,8 @@ export type AppointmentNotice =
       kind: 'moved';
       previous: { appointmentDate: string; appointmentTime: string };
     }
-  | { kind: 'cancelled' };
+  | { kind: 'cancelled' }
+  | { kind: 'reminder' };
 
 /** One appointment, as its client is told about it. Times in salon time. */
 export interface AppointmentEmailData {
@@ -42,6 +43,8 @@ export interface AppointmentEmailData {
   notes?: string;
   /** Where the client changes it themselves, while they still can (#84). */
   manage?: ManageVisit;
+  /** Where they turn reminders off, with no sign-in (#282). */
+  choices?: string;
 }
 
 export interface AppointmentWords {
@@ -55,6 +58,8 @@ export interface AppointmentWords {
   action?: { label: string; link: string };
   /** How to change the appointment, or to book again. */
   next: string;
+  /** In an email they can turn off, where to do it. */
+  choices?: { label: string; link: string };
   footer: string;
 }
 
@@ -98,6 +103,11 @@ export function appointmentWords(
       heading: 'Your appointment is cancelled',
       subtitle: `It was at ${businessName} on ${appointmentDate}.`,
     },
+    reminder: {
+      subject: `Reminder: ${businessName}, ${appointmentDate}`,
+      heading: 'See you soon',
+      subtitle: `Your appointment at ${businessName} is coming up.`,
+    },
   }[notice.kind];
   const cancelled = notice.kind === 'cancelled';
   const manage = cancelled ? undefined : data.manage;
@@ -131,6 +141,10 @@ export function appointmentWords(
     next: manage
       ? `You can do that online until ${manage.until}. After that, ${reachSalon(data)}.`
       : `${cancelled ? 'To book again' : 'To change or cancel'}, ${reachSalon(data)}.`,
+    choices:
+      notice.kind === 'reminder' && data.choices
+        ? { label: 'Stop these reminders', link: data.choices }
+        : undefined,
     footer: `Sent by Lumina for ${businessName}. Replies to this address aren't read.`,
   };
 }
@@ -149,5 +163,8 @@ export function appointmentText(
     ...(words.action ? [`${words.action.label}:\n${words.action.link}`] : []),
     words.next,
     words.footer,
+    ...(words.choices
+      ? [`${words.choices.label}:\n${words.choices.link}`]
+      : []),
   ].join('\n\n');
 }

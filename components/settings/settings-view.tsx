@@ -9,6 +9,7 @@ import { HoursSection } from './hours-section';
 import type { TaxRule } from '@/lib/sales/taxes';
 import { ChangesSection } from './changes-section';
 import { PoliciesSection } from './policies-section';
+import { RemindersSection } from './reminders-section';
 import { TakingsSection } from './takings-section';
 import { type Taxables, TaxesSection } from './taxes-section';
 
@@ -66,6 +67,10 @@ export function SettingsView({
           <ChangesSection
             businessId={settings.id}
             initial={settings.changeNoticeHours}
+          />
+          <RemindersSection
+            businessId={settings.id}
+            initiallyOn={settings.sendReminderEmail}
           />
           <PoliciesSection
             businessId={settings.id}

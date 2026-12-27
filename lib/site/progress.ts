@@ -43,6 +43,12 @@ export const works: ProgressItem[] = [
   },
   {
     lane: 'clients',
+    title: 'Changing or cancelling online',
+    detail:
+      'From the visit’s own link, until a cut-off the salon sets. No account.',
+  },
+  {
+    lane: 'clients',
     title: 'The salon’s own look',
     detail: 'Its logo and one of eight colours, readable in light and dark.',
   },
@@ -115,21 +121,9 @@ export const works: ProgressItem[] = [
 export const beforeLaunch: ProgressItem[] = [
   {
     lane: 'clients',
-    title: 'Confirmation emails',
+    title: 'Confirmations and reminders by email',
     detail: 'Written and tested, but not reaching real inboxes yet.',
     issue: 120,
-  },
-  {
-    lane: 'clients',
-    title: 'Reminders before a visit',
-    detail: 'Not sent yet.',
-    issue: 195,
-  },
-  {
-    lane: 'clients',
-    title: 'Changing or cancelling online',
-    detail: 'From a link in the confirmation, without calling the salon.',
-    issue: 84,
   },
   {
     lane: 'clients',

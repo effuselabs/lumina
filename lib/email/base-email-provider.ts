@@ -163,8 +163,7 @@ export abstract class BaseEmailProvider implements EmailProvider {
     console.log(`[${this.providerName}] Sending email`, {
       messageId: email.id,
       businessId: email.businessId,
-      to: email.to,
-      subject: email.subject,
+      // Not the address or the subject: a client's details, in a log.
       templateType: email.templateType,
       attemptCount: email.attemptCount,
     });

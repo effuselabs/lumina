@@ -43,6 +43,7 @@ export async function announceBooking(
   if (client.email) {
     try {
       const result = await emailService.sendBookingConfirmation({
+        businessId: business.id,
         customerName: clientName,
         customerEmail: client.email,
         businessName: business.name,

@@ -2,6 +2,7 @@
  * ClientFactory - Generates comprehensive client data with demographic diversity and realistic profiles
  */
 
+import { consentChange } from '../../lib/clients/consent';
 import { faker } from '@faker-js/faker';
 import { Client, PrismaClient } from '@prisma/client';
 import { BaseFactory } from './base-factory';
@@ -502,8 +503,7 @@ export class ClientFactory extends BaseFactory<Client> {
       zipCode: profile.zipCode,
       preferredStaff: profile.preferredStaff?.[0], // Prisma schema only supports single preferred staff
       notes: this.formatClientNotes(profile),
-      emailMarketing: profile.emailMarketing,
-      smsMarketing: profile.smsMarketing,
+      ...consentChange(profile, null, 'SALON', profile.firstVisitDate),
     };
   }
 

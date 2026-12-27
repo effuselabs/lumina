@@ -351,15 +351,18 @@ Two that are easy to get wrong:
 
 ## Scheduled jobs
 
-`POST /api/cron/reminders` processes appointment reminders and expects
-`Authorization: Bearer $CRON_SECRET`. It is reachable without a session — the
-middleware allows `/api/cron/`, and the handler does its own check — so
-`CRON_SECRET` is the only thing protecting it. If unset, the endpoint returns
-500 and reminders never send.
+Reminder emails go out from the server itself: a timer started by
+`instrumentation.ts` looks every ten minutes for visits in the next day
+(`lib/services/reminders.ts`). There is nothing to set up. Each visit is claimed
+in the database first, so running more than one server sends no doubles. Nothing
+goes until the server can send email, and never outside 8 AM to 9 PM at the
+salon.
 
-This previously ran on a Vercel cron declared in `vercel.json`, which could
-never have fired because the app deploys to Railway. Configure it as a Railway
-cron (every 15 minutes) when reminders are wired up in Phase 4.
+`POST /api/cron/reminders` does the same on request, for a deployment that
+sleeps between requests: call it every 15 minutes with
+`Authorization: Bearer $CRON_SECRET`. It is reachable without a session, so
+that secret is the only thing protecting it. Unset, every call is refused, and
+the timer still runs.
 
 ## Routes that bypass session auth
 
@@ -367,7 +370,8 @@ cron (every 15 minutes) when reminders are wired up in Phase 4.
 to either is a security decision and should be called out explicitly in review.
 
 Genuinely public: `/`, `/api/health`, `/auth/*`, `/api/auth/*`, `/api/public/*`,
-`/book/*` (the public booking page), `/booking/*` (booking confirmation).
+`/book/*` (the public booking page), `/booking/*` (a client's own visit and email choices, on a
+signed link).
 
 Public at the middleware layer but **authenticated by other means** — each
 carries its own check and must keep it:

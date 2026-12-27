@@ -9,14 +9,12 @@
  */
 export type EmailTemplateType =
   | 'booking_confirmation'
-  | 'appointment_reminder_24h'
-  | 'appointment_reminder_2h'
+  | 'appointment_reminder'
   | 'cancellation_notification'
   | 'modification_notification'
   | 'staff_booking_alert'
   | 'staff_move_alert'
   | 'staff_cancellation_alert'
-  | 'daily_booking_summary'
   | 'staff_invitation';
 
 /**
@@ -37,6 +35,8 @@ export interface EmailMessage {
   maxAttempts: number;
   scheduledAt: Date;
   createdAt: Date;
+  /** Extra headers, such as where a mail app's own Unsubscribe button goes. */
+  headers?: Record<string, string>;
 }
 
 /**

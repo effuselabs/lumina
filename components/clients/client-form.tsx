@@ -192,6 +192,9 @@ export default function ClientForm({
         <legend className="text-ink mb-2 text-sm font-medium">
           Offers and news
         </legend>
+        <p className="text-ink-soft mb-2 text-sm">
+          Only if they told you yes. Lumina keeps the date.
+        </p>
         <div className="flex flex-col gap-2">
           {(
             [

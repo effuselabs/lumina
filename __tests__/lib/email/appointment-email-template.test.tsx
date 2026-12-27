@@ -60,6 +60,22 @@ describe('appointment email', () => {
     expect(body).toContain('2:00 PM – 3:00 PM PDT');
   });
 
+  it('reminds, with the way to stop reminders, which no other email has', () => {
+    const choices = 'https://salon.test/booking/emails/ada.signed';
+    const reminder = { ...base, policies, choices };
+    const notice = { kind: 'reminder' } as const;
+    const body = text({ ...reminder, notice });
+
+    expect(body).toContain('See you soon');
+    expect(body).toContain('2:00 PM – 3:00 PM PDT');
+    expect(body).toContain(policies.preparationInstructions);
+    expect(body).toContain('Stop these reminders');
+    expect(appointmentText(reminder, notice)).toContain(choices);
+    expect(text({ ...reminder, notice: { kind: 'cancelled' } })).not.toContain(
+      'Stop these reminders'
+    );
+  });
+
   it("says a cancelled appointment is cancelled, without the salon's policies", async () => {
     const body = text({ ...base, policies, notice: { kind: 'cancelled' } });
 

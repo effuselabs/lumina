@@ -59,10 +59,7 @@ const SCOPED_BY_SESSION: Record<string, string> = {
  * each read and confirmed, and the mechanism is named so the next reader does
  * not have to repeat the work.
  */
-const GUARDED_BY_INSPECTION: Record<string, string> = {
-  '/api/notifications/preferences':
-    'an HMAC of businessId + email, like an unsubscribe link — a capability, not a session',
-};
+const GUARDED_BY_INSPECTION: Record<string, string> = {};
 
 /**
  * Routes that genuinely do not check. Every entry is a real hole.

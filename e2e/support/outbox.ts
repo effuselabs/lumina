@@ -39,7 +39,7 @@ function matches(query: EmailQuery) {
 }
 
 /** Every matching email so far, oldest first. */
-async function emailsTo(query: EmailQuery): Promise<OutboxEmail[]> {
+export async function emailsTo(query: EmailQuery): Promise<OutboxEmail[]> {
   return (await readOutbox(E2E_OUTBOX_DIR)).filter(matches(query));
 }
 

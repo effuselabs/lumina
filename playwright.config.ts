@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_CRON_SECRET } from './e2e/support/cron';
 import { E2E_OUTBOX_DIR } from './e2e/support/outbox';
 
 const VISUAL_SPECS = /visual\.spec\.ts$/;
@@ -139,6 +140,8 @@ export default defineConfig({
        */
       ALLOW_PUBLIC_SIGNUP: process.env.ALLOW_PUBLIC_SIGNUP ?? 'true',
       EMAIL_OUTBOX_DIR: E2E_OUTBOX_DIR,
+      // So reminders.spec.ts can say when they go, rather than wait.
+      CRON_SECRET: E2E_CRON_SECRET,
     },
   },
 

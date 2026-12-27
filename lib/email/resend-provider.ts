@@ -79,8 +79,12 @@ export class ResendEmailProvider extends BaseEmailProvider {
         subject: email.subject,
         html: email.html,
         text: email.text,
+        headers: email.headers,
         tags: [
-          { name: 'businessId', value: email.businessId },
+          // Resend refuses an email with an empty tag.
+          ...(email.businessId
+            ? [{ name: 'businessId', value: email.businessId }]
+            : []),
           { name: 'templateType', value: email.templateType },
           { name: 'messageId', value: email.id },
         ],
