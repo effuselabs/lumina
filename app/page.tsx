@@ -112,7 +112,7 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   {
     question: 'Does it take payments?',
     answer:
-      'No. Keep the card machine you have. Recording how each client paid comes before launch.',
+      'No. Keep the card machine you have. Lumina records how each client paid, with tax and tips.',
   },
   {
     question: 'Where are our clients’ details kept?',
