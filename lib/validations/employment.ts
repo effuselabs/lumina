@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/validations/browser-zod';
 
 // Employment type enums
 const employmentTypeSchema = z.enum(['COMMISSION', 'CHAIR_RENTAL', 'HYBRID'], {

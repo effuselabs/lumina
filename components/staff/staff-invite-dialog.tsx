@@ -43,7 +43,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { DollarSign, Loader2, Mail, User } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { z } from '@/lib/validations/browser-zod';
 import { EmploymentCalculationPreview } from './employment-calculation-preview';
 import { EmploymentTypeSelector } from './employment-type-selector';
 

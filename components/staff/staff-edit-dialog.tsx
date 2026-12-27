@@ -29,7 +29,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { DollarSign, Loader2, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { z } from '@/lib/validations/browser-zod';
 
 const editStaffSchema = z
   .object({

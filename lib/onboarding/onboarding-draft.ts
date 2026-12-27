@@ -3,7 +3,7 @@ import {
   type WeekDay,
   weekBody,
 } from '@/components/schedule/week-rows';
-import { z } from 'zod';
+import { z } from '@/lib/validations/browser-zod';
 import { countryOf } from './places';
 
 /**
