@@ -15,19 +15,22 @@ datasource db {
 // ============================================================================
 
 model User {
-  id            String    @id @default(cuid())
-  email         String    @unique
-  emailVerified DateTime?
-  name          String?
-  image         String?
-  password      String? // For email/password auth
-  role          UserRole  @default(STAFF)
+  id                String    @id @default(cuid())
+  email             String    @unique
+  emailVerified     DateTime?
+  name              String?
+  image             String?
+  password          String? // For email/password auth
+  /// Sessions from before this are over (#166).
+  passwordChangedAt DateTime?
+  role              UserRole  @default(STAFF)
 
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
+  passwordResets   PasswordReset[]
   accounts         Account[]
   sessions         Session[]
   businesses       BusinessUser[]
@@ -74,6 +77,23 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("sessions")
+}
+
+/// A link to choose a new password (#166): good for an hour, and once. Only a
+/// hash is kept, so reading this table opens nobody's account.
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_resets")
 }
 
 model VerificationToken {

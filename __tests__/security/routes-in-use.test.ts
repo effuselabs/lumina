@@ -15,6 +15,9 @@ import { preProcessFile } from 'typescript';
 
 /** Each route, and the file in the app that calls it. */
 const CALLED_BY: Record<string, string> = {
+  '/api/auth/forgot-password':
+    'app/auth/forgot-password/forgot-password-form.tsx',
+  '/api/auth/reset-password': 'app/auth/reset-password/reset-password-form.tsx',
   '/api/auth/register': 'components/auth/signup-form.tsx',
   '/api/business': 'components/onboarding/onboarding-flow.tsx',
   '/api/businesses/[businessId]/clients': 'lib/clients/clients-client.ts',

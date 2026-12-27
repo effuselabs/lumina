@@ -57,6 +57,23 @@ export const emailChoiceLimits = (clientId: string): Limit[] => [
   { key: `email-choice:${clientId}`, most: 30, minutes: 15 },
 ];
 
+/**
+ * Asking for a link to reset a password (#166). Counted whether or not there
+ * is such an account, so being refused doesn't say. Each one is an email in
+ * someone's inbox, so few; the account's own limit is higher, so that a
+ * stranger can't use up someone's asks by themselves.
+ */
+export function resetLimits(email: string, address: string | null): Limit[] {
+  const account = email.trim().toLowerCase();
+  return [
+    ...(address
+      ? [{ key: `reset-from:${address}`, most: 20, minutes: 60 }]
+      : []),
+    { key: `reset:${account}:${address}`, most: 3, minutes: 15 },
+    { key: `reset-to:${account}`, most: 10, minutes: 60 },
+  ];
+}
+
 export const signUpLimits = (address: string | null): Limit[] =>
   address ? [{ key: `sign-up-from:${address}`, most: 20, minutes: 60 }] : [];
 

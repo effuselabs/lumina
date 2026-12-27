@@ -1,5 +1,6 @@
 'use client';
 
+import { startAtHeading } from '@/lib/booking/start-at-heading';
 import type { Salon } from '@/components/booking/flow/booking-flow';
 import { StepHeading } from '@/components/booking/flow/step-heading';
 import { TicketCard } from '@/components/booking/flow/ticket-card';
@@ -72,7 +73,6 @@ export function VisitManager({
   const [refreshing, startRefresh] = useTransition();
   const busy = sending || refreshing;
 
-  const ticket = useRef<HTMLHeadingElement>(null);
   const entered = useRef(false);
   useEffect(() => {
     // Not on arrival: the page starts at its top, as any page does.
@@ -80,8 +80,7 @@ export function VisitManager({
       entered.current = true;
       return;
     }
-    if (screen === 'visit') ticket.current?.focus();
-    else document.querySelector<HTMLElement>('[data-step-heading]')?.focus();
+    startAtHeading();
   }, [screen]);
 
   const go = (next: Screen, change?: () => void) =>
@@ -258,7 +257,7 @@ export function VisitManager({
         booked={visit}
         salon={salon}
         headingId="visit-heading"
-        headingRef={ticket}
+        titled
         standing={
           standing.kind === 'cancelled' || standing.kind === 'over'
             ? standing.kind

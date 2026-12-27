@@ -71,9 +71,7 @@ describe('internal links', () => {
       linksIn('<Link href={`/dashboard/${slug}/clients?action=add`}>')
     ).toEqual(['/dashboard/x/clients']);
     expect(routes.some(route => route.test('/dashboard/x/clients'))).toBe(true);
-    expect(routes.some(route => route.test('/auth/forgot-password'))).toBe(
-      false
-    );
+    expect(routes.some(route => route.test('/auth/no-such-page'))).toBe(false);
   });
 });
 

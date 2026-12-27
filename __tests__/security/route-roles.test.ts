@@ -30,6 +30,8 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
   '/api/auth/[...nextauth]': { GET: 'public', POST: 'public' },
+  '/api/auth/forgot-password': { POST: 'public' },
+  '/api/auth/reset-password': { POST: 'public' },
   '/api/auth/register': { POST: 'public' },
   '/api/auth/signout': { POST: 'public' },
   '/api/business': { POST: 'self' },

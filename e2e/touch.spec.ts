@@ -121,7 +121,13 @@ test('in the booking sheet', async ({ page }) => {
 });
 
 test('on the way in', async ({ page }) => {
-  for (const path of ['/', '/auth/signin', '/auth/signup']) {
+  for (const path of [
+    '/',
+    '/auth/signin',
+    '/auth/signup',
+    '/auth/forgot-password',
+    '/auth/reset-password',
+  ]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect.soft(await tooSmall(page), path).toEqual([]);

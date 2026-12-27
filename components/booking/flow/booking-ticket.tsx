@@ -4,7 +4,6 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { formatDay, formatTimeRange } from '@/lib/booking/booking-format';
 import { saveToCalendar } from '@/lib/booking/calendar-file';
 import type { Booked } from '@/lib/booking/public-booking-client';
-import { useEffect, useRef } from 'react';
 import type { Salon } from './booking-flow';
 import { TicketCard } from './ticket-card';
 
@@ -27,9 +26,6 @@ export function BookingTicket({
   salon,
   onBookAnother,
 }: BookingTicketProps) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
-
   const day = formatDay(booked.start, salon.timezone);
   const when = formatTimeRange(booked.start, booked.end, salon.timezone);
   const place = [salon.address, salon.city].filter(Boolean).join(', ');
@@ -53,7 +49,7 @@ export function BookingTicket({
         booked={booked}
         salon={salon}
         headingId="ticket-heading"
-        headingRef={heading}
+        titled
       />
       <div className="mx-auto mt-6 flex max-w-md flex-col gap-3 sm:flex-row">
         <button

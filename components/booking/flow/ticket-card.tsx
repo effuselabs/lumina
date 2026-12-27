@@ -5,7 +5,6 @@ import {
 } from '@/lib/booking/booking-format';
 import type { Booked } from '@/lib/booking/public-booking-client';
 import { logoPlateClass } from '@/lib/branding/logo-plate';
-import type { Ref } from 'react';
 import type { Salon } from './booking-flow';
 
 /** What the ticket draws: the booking, and the salon it is at. */
@@ -44,18 +43,18 @@ export function TicketCard({
   booked,
   salon,
   headingId,
-  headingRef,
+  titled,
   standing = 'booked',
 }: {
   booked: TicketBooking;
   salon: TicketSalon;
   headingId: string;
   /** Where focus lands once booked. Without it the ticket is an example. */
-  headingRef?: Ref<HTMLHeadingElement>;
+  titled?: boolean;
   standing?: keyof typeof HEADINGS;
 }) {
   // Nobody has booked on an example, so it adds no heading to its page.
-  const Heading = headingRef ? 'h2' : 'p';
+  const Heading = titled ? 'h2' : 'p';
   const day = formatDay(booked.start, salon.timezone);
   const [weekday, date] = day.split(', ');
   const when = formatTimeRange(booked.start, booked.end, salon.timezone);
@@ -89,8 +88,8 @@ export function TicketCard({
       <div className="px-6 pt-5 pb-6">
         <Heading
           id={headingId}
-          ref={headingRef}
-          tabIndex={headingRef ? -1 : undefined}
+          data-step-heading={titled}
+          tabIndex={titled ? -1 : undefined}
           className="text-ink-strong flex items-center gap-2 text-sm font-semibold outline-none"
         >
           {standing === 'booked' && <Check />}

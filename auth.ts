@@ -1,5 +1,6 @@
 import { authConfig } from '@/auth.config';
 import { authorizeCredentials } from '@/lib/auth/authorize-credentials';
+import { isSessionOver } from '@/lib/auth/session-over';
 import { prisma } from '@/lib/prisma';
 import {
   clearAttempts,
@@ -16,6 +17,21 @@ import Credentials from 'next-auth/providers/credentials';
 // Edge bundle. Only the Node-only Credentials provider is added here.
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+
+  callbacks: {
+    ...authConfig.callbacks,
+    /**
+     * A session from before the password changed is over, on every device
+     * (#166). Asked here and not in auth.config.ts, because the middleware
+     * can't reach the database; every page and route that reads anything asks
+     * `auth()` from this file.
+     */
+    async jwt(params) {
+      const token = await authConfig.callbacks.jwt(params);
+      if (!token || params.user) return token;
+      return (await isSessionOver(token.id, token.signedInAt)) ? null : token;
+    },
+  },
 
   // Authentication providers
   providers: [

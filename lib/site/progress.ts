@@ -121,8 +121,9 @@ export const works: ProgressItem[] = [
 export const beforeLaunch: ProgressItem[] = [
   {
     lane: 'clients',
-    title: 'Confirmations and reminders by email',
-    detail: 'Written and tested, but not reaching real inboxes yet.',
+    title: 'Emails that arrive',
+    detail:
+      'Confirmations, reminders and password links are written and tested, but not reaching real inboxes yet.',
     issue: 120,
   },
   {
@@ -130,12 +131,6 @@ export const beforeLaunch: ProgressItem[] = [
     title: 'Receipts by email',
     detail: 'With the tax and the tip, once the visit is paid.',
     issue: 284,
-  },
-  {
-    lane: 'desk',
-    title: 'Resetting a forgotten password',
-    detail: 'For owners and staff, by email.',
-    issue: 166,
   },
   {
     lane: 'desk',

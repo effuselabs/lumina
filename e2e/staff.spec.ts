@@ -136,7 +136,11 @@ test('the owner changes a stylist’s title and makes them a manager', async ({
       businessId: business.id,
       isActive: true,
       user: {
-        email: { not: DEMO_EMMA_EMAIL },
+        // From the seed: other specs add stylists, and take them away again.
+        AND: [
+          { email: { not: DEMO_EMMA_EMAIL } },
+          { email: { not: { endsWith: '@example.test' } } },
+        ],
         businesses: { some: { businessId: business.id, role: 'STAFF' } },
       },
     },
