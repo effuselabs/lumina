@@ -58,14 +58,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!businessUser) {
-      return NextResponse.json(
-        { error: 'Access denied to this business' },
-        { status: 403 }
-      );
-    }
-
-    if (businessUser.role !== 'OWNER') {
+    if (businessUser?.role !== 'OWNER') {
       return NextResponse.json(
         { error: 'Only business owners can send test emails' },
         { status: 403 }

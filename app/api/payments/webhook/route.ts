@@ -4,6 +4,7 @@
  * Processes Stripe webhook events for real-time payment status updates
  */
 
+import { cardPaymentsOff } from '@/lib/financial/card-payments';
 import {
   getTransactionByPaymentId,
   updateTransactionStatus,
@@ -20,6 +21,9 @@ const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
  * Handles Stripe webhook events
  */
 export async function POST(request: NextRequest) {
+  const off = cardPaymentsOff();
+  if (off) return off;
+
   try {
     // Check for required environment variables at runtime
     if (!WEBHOOK_SECRET) {

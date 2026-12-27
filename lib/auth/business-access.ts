@@ -98,3 +98,8 @@ export async function authorizeBusinessAccess(
     role: membership.role,
   };
 }
+
+/** Owners and managers: whoever may see the salon's money and run it. */
+export function managesSalon(role: BusinessRole | null | undefined): boolean {
+  return role === 'OWNER' || role === 'MANAGER';
+}

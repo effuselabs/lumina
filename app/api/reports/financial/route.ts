@@ -10,6 +10,7 @@ import {
   calculateStaffEarnings,
   getBusinessTransactions,
 } from '@/lib/financial/transaction-service';
+import { managesSalon } from '@/lib/auth/business-access';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    if (!businessUser) {
+    if (!managesSalon(businessUser?.role)) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 
@@ -115,7 +116,12 @@ export async function GET(request: NextRequest) {
         }
         report = {
           ...report,
-          ...(await generateStaffReport(staffId, startDateTime, endDateTime)),
+          ...(await generateStaffReport(
+            businessId,
+            staffId,
+            startDateTime,
+            endDateTime
+          )),
         };
         break;
 
@@ -202,19 +208,14 @@ async function generateRevenueReport(
  * Generates staff-specific report
  */
 async function generateStaffReport(
+  businessId: string,
   staffId: string,
   startDate: Date,
   endDate: Date
 ) {
-  const staffEarnings = await calculateStaffEarnings(
-    staffId,
-    startDate,
-    endDate
-  );
-
-  // Get staff details
-  const staff = await prisma.staff.findUnique({
-    where: { id: staffId },
+  // This salon's stylist, before anything of theirs is read
+  const staff = await prisma.staff.findFirst({
+    where: { id: staffId, businessId },
     include: {
       user: {
         select: {
@@ -228,6 +229,12 @@ async function generateStaffReport(
   if (!staff) {
     throw new Error('Staff not found');
   }
+
+  const staffEarnings = await calculateStaffEarnings(
+    staffId,
+    startDate,
+    endDate
+  );
 
   return {
     staff: {

@@ -12,6 +12,7 @@
  * Requirements: 8.1, 8.2, 8.3, 8.4
  */
 
+import { createHmac, timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
@@ -22,7 +23,8 @@ import { z } from 'zod';
 const updatePreferencesSchema = z.object({
   businessId: z.string().min(1, 'Business ID is required'),
   email: z.string().email('Valid email address is required'),
-  token: z.string().optional(), // Optional token for unauthenticated access
+  // From the link in the client's email: it proves the address is theirs.
+  token: z.string().min(1),
   receiveConfirmations: z.boolean().optional(),
   receiveReminders: z.boolean().optional(),
   receiveCancellations: z.boolean().optional(),
@@ -36,32 +38,23 @@ const updatePreferencesSchema = z.object({
 const getPreferencesSchema = z.object({
   businessId: z.string().min(1, 'Business ID is required'),
   email: z.string().email('Valid email address is required'),
-  token: z.string().optional(), // Optional token for unauthenticated access
+  // From the link in the client's email: it proves the address is theirs.
+  token: z.string().min(1),
 });
 
-/**
- * Generate a simple verification token for email preferences
- * In production, this should be a more secure token stored in the database
- */
-function generatePreferenceToken(businessId: string, email: string): string {
-  const crypto = require('crypto');
-  const secret = process.env.NEXTAUTH_SECRET || 'default-secret';
-  return crypto
-    .createHmac('sha256', secret)
-    .update(`${businessId}:${email}`)
-    .digest('hex');
-}
-
-/**
- * Verify preference token
- */
+/** Whether the token is the one made for this salon and address. */
 function verifyPreferenceToken(
   token: string,
   businessId: string,
   email: string
 ): boolean {
-  const expectedToken = generatePreferenceToken(businessId, email);
-  return token === expectedToken;
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (!secret) return false;
+  const expected = createHmac('sha256', secret)
+    .update(`${businessId}:${email}`)
+    .digest();
+  const given = Buffer.from(token, 'hex');
+  return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
 /**
@@ -80,20 +73,17 @@ export async function GET(request: NextRequest) {
 
     const validatedParams = getPreferencesSchema.parse(queryParams);
 
-    // Verify token if provided (for unauthenticated access)
-    if (validatedParams.token) {
-      const isValid = verifyPreferenceToken(
+    if (
+      !verifyPreferenceToken(
         validatedParams.token,
         validatedParams.businessId,
         validatedParams.email
+      )
+    ) {
+      return NextResponse.json(
+        { error: 'Invalid or expired token' },
+        { status: 403 }
       );
-
-      if (!isValid) {
-        return NextResponse.json(
-          { error: 'Invalid or expired token' },
-          { status: 403 }
-        );
-      }
     }
 
     // Verify business exists
@@ -179,20 +169,17 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = updatePreferencesSchema.parse(body);
 
-    // Verify token if provided (for unauthenticated access)
-    if (validatedData.token) {
-      const isValid = verifyPreferenceToken(
+    if (
+      !verifyPreferenceToken(
         validatedData.token,
         validatedData.businessId,
         validatedData.email
+      )
+    ) {
+      return NextResponse.json(
+        { error: 'Invalid or expired token' },
+        { status: 403 }
       );
-
-      if (!isValid) {
-        return NextResponse.json(
-          { error: 'Invalid or expired token' },
-          { status: 403 }
-        );
-      }
     }
 
     // Verify business exists
@@ -266,7 +253,6 @@ export async function POST(request: NextRequest) {
 
     console.log('[NotificationPreferences] Preferences updated', {
       businessId: validatedData.businessId,
-      email: validatedData.email,
       unsubscribed: !!preferences.unsubscribedAt,
     });
 

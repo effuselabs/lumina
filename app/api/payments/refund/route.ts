@@ -5,10 +5,12 @@
  */
 
 import { auth } from '@/auth';
+import { cardPaymentsOff } from '@/lib/financial/card-payments';
 import {
   createRefundTransaction,
   getTransactionByPaymentId,
 } from '@/lib/financial/transaction-service';
+import { managesSalon } from '@/lib/auth/business-access';
 import { prisma } from '@/lib/prisma';
 import { createRefund } from '@/lib/stripe';
 import { NextRequest, NextResponse } from 'next/server';
@@ -28,6 +30,9 @@ const refundSchema = z.object({
  * Creates a refund for a payment
  */
 export async function POST(request: NextRequest) {
+  const off = cardPaymentsOff();
+  if (off) return off;
+
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -57,7 +62,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!businessUser) {
+    if (!managesSalon(businessUser?.role)) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 

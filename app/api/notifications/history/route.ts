@@ -10,6 +10,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
+import { managesSalon } from '@/lib/auth/business-access';
 import { prisma } from '@/lib/prisma';
 import { notificationRepository } from '@/lib/email/notification-repository';
 import { z } from 'zod';
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    if (!businessUser) {
+    if (!managesSalon(businessUser?.role)) {
       return NextResponse.json(
         { error: 'Access denied to this business' },
         { status: 403 }

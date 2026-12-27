@@ -6,6 +6,7 @@
 
 import { auth } from '@/auth';
 import { createTransaction } from '@/lib/financial/transaction-service';
+import { managesSalon } from '@/lib/auth/business-access';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!businessUser) {
+    if (!managesSalon(businessUser?.role)) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 

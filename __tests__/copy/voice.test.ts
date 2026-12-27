@@ -29,7 +29,6 @@ const RATCHET: Record<Rule, string[]> = {
     'components/auth/signin-form.tsx',
     'components/auth/signup-form.tsx',
     'components/payments/payment-form.tsx',
-    'components/staff/staff-edit-dialog.tsx',
     'components/staff/staff-invite-dialog.tsx',
   ],
   'successfully, or oops': [

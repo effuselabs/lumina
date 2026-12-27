@@ -192,7 +192,8 @@ class AlertingSystem {
     await this.sendNotifications(alert);
 
     // Log alert
-    console.error(`ALERT [${alert.severity}]: ${alert.message}`, alert.data);
+    // Log alert, without its data: that can hold a client's details
+    console.error(`ALERT [${alert.severity}]: ${alert.message}`);
   }
 
   /**

@@ -5,7 +5,6 @@
  */
 
 import { auth } from '@/auth';
-import { getTransactionAuditTrail } from '@/lib/financial/transaction-service';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -62,12 +61,16 @@ export async function GET(request: NextRequest) {
 
     // Get user's businesses
     const userBusinesses = await prisma.businessUser.findMany({
-      where: { userId: session.user.id },
+      where: {
+        userId: session.user.id,
+        // The salon's money: owners and managers only.
+        role: { in: ['OWNER', 'MANAGER'] },
+      },
       select: { businessId: true, role: true },
     });
 
     if (userBusinesses.length === 0) {
-      return NextResponse.json({ transactions: [], total: 0, page, limit });
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 
     const businessIds = userBusinesses.map(b => b.businessId);
@@ -183,51 +186,5 @@ export async function GET(request: NextRequest) {
       { error: 'Failed to retrieve transactions' },
       { status: 500 }
     );
-  }
-}
-
-/**
- * GET /api/transactions/[id]
- * Retrieves a specific transaction with audit trail
- */
-export async function getTransactionById(
-  transactionId: string,
-  userId: string
-) {
-  try {
-    // Get user's businesses
-    const userBusinesses = await prisma.businessUser.findMany({
-      where: { userId },
-      select: { businessId: true },
-    });
-
-    const businessIds = userBusinesses.map(b => b.businessId);
-
-    // Get transaction and verify access
-    const transaction = await prisma.transaction.findFirst({
-      where: {
-        id: transactionId,
-        businessId: { in: businessIds },
-      },
-    });
-
-    if (!transaction) {
-      return null;
-    }
-
-    // Get full audit trail
-    const auditTrail = await getTransactionAuditTrail(transactionId);
-
-    return {
-      ...auditTrail,
-      transaction: {
-        ...auditTrail.transaction,
-        amount: auditTrail.transaction.amount,
-        commissionAmount: auditTrail.transaction.commissionAmount,
-      },
-    };
-  } catch (error) {
-    console.error('Error retrieving transaction:', error);
-    throw error;
   }
 }

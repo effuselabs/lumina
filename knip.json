@@ -4,6 +4,7 @@
     "app/**/{page,layout,route,error,loading,not-found,template,default}.{ts,tsx}",
     "auth.ts",
     "auth.config.ts",
+    "components/payments/index.ts",
     "e2e/**/*.spec.ts",
     "__tests__/**/*.test.{ts,tsx}",
     "scripts/**/*.{ts,js}"
@@ -17,7 +18,6 @@
     ],
     "lib/design/tokens.ts": ["exports"],
     "lib/stripe.ts": ["exports", "types"],
-    "lib/financial/**": ["exports", "types"],
-    "components/payments/**": ["exports", "types"]
+    "lib/financial/**": ["exports", "types"]
   }
 }

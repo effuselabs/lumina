@@ -13,6 +13,7 @@ import { auth } from '@/lib/auth';
 import { emailQueueManager } from '@/lib/email/queue-manager';
 import { emailRateLimiter } from '@/lib/email/rate-limiter';
 import { emailQueueWorker } from '@/lib/email/queue-worker';
+import { managesSalon } from '@/lib/auth/business-access';
 import { prisma } from '@/lib/prisma';
 
 /**
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    if (!businessUser) {
+    if (!managesSalon(businessUser?.role)) {
       return NextResponse.json(
         { error: 'Access denied to this business' },
         { status: 403 }

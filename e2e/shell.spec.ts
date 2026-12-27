@@ -147,7 +147,7 @@ test.describe('on a phone', () => {
     await nav.getByRole('button', { name: 'More' }).click();
     const sheet = page.getByRole('dialog', { name: 'More' });
     await expect(sheet).toBeVisible();
-    for (const name of ['Services', 'Staff', 'Payments', 'Analytics']) {
+    for (const name of ['Services', 'Staff', 'Analytics']) {
       await expect(sheet.getByRole('link', { name })).toBeVisible();
     }
     await sheet.getByRole('link', { name: 'Services' }).click();

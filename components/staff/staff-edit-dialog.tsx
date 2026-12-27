@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { toast } from '@/components/ui/toast';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DollarSign, Loader2, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -34,7 +35,7 @@ const editStaffSchema = z
   .object({
     displayName: z.string().min(1, 'Display name is required').max(100),
     title: z.string().optional(),
-    role: z.enum(['STAFF', 'MANAGER']),
+    role: z.enum(['STAFF', 'MANAGER', 'OWNER']),
     employmentType: z.enum(['COMMISSION', 'CHAIR_RENTAL', 'HYBRID']),
     commissionRate: z.coerce.number().min(0).max(100).optional(),
     chairRentalAmount: z.coerce.number().min(0).optional(),
@@ -94,6 +95,9 @@ const editStaffSchema = z
 type EditStaffFormData = z.infer<typeof editStaffSchema>;
 
 interface StaffEditDialogProps {
+  businessId: string;
+  /** Whether the person saving may make someone a manager: owners only. */
+  canChangeRole: boolean;
   staff: any; // We'll type this properly based on the actual staff object
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -101,6 +105,8 @@ interface StaffEditDialogProps {
 }
 
 export function StaffEditDialog({
+  businessId,
+  canChangeRole,
   staff,
   open,
   onOpenChange,
@@ -144,43 +150,32 @@ export function StaffEditDialog({
     }
   }, [employmentType, form]);
 
-  const onSubmit = async (data: EditStaffFormData) => {
-    console.log('Form submission started', { data, staffId: staff?.id });
+  // An owner stays an owner; the form has no way to say otherwise.
+  const roleIsOpen = canChangeRole && staff?.role !== 'OWNER';
 
-    if (!staff?.id) {
-      console.error('No staff ID available');
-      return;
-    }
-
+  const onSubmit = async ({ role, ...details }: EditStaffFormData) => {
     setIsLoading(true);
     try {
-      console.log('Sending PUT request to:', `/api/staff/${staff.id}`);
-      const response = await fetch(`/api/staff/${staff.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
-      });
-
-      console.log('Response status:', response.status);
-
+      const response = await fetch(
+        `/api/businesses/${businessId}/staff/${staff.id}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(roleIsOpen ? { ...details, role } : details),
+        }
+      );
       if (!response.ok) {
-        const errorData = await response.json();
-        console.error('API Error:', errorData);
-        throw new Error(errorData.error || 'Failed to update staff member');
+        const answer = await response.json().catch(() => null);
+        toast.error(
+          answer?.error?.userMessage ?? 'Those details couldn’t be saved.'
+        );
+        return;
       }
-
-      const result = await response.json();
-      console.log('Update successful:', result);
-
       onSuccess();
       onOpenChange(false);
-    } catch (error) {
-      console.error('Error updating staff:', error);
-      // TODO: Add toast notification for user feedback
-      alert(
-        `Error updating staff: ${error instanceof Error ? error.message : 'Unknown error'}`
+    } catch {
+      toast.error(
+        'Lumina couldn’t be reached. Check the connection and try again.'
       );
     } finally {
       setIsLoading(false);
@@ -204,13 +199,7 @@ export function StaffEditDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit, errors => {
-              console.log('Form validation errors:', errors);
-              alert('Please fix the form errors before submitting');
-            })}
-            className="space-y-6"
-          >
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             {/* Basic Information */}
             <div className="space-y-4">
               <h3 className="text-lumina-primary text-lg font-semibold">
@@ -245,30 +234,32 @@ export function StaffEditDialog({
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Role *</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select role" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="STAFF">Staff</SelectItem>
-                        <SelectItem value="MANAGER">Manager</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {roleIsOpen && (
+                <FormField
+                  control={form.control}
+                  name="role"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Role *</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select role" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="STAFF">Staff</SelectItem>
+                          <SelectItem value="MANAGER">Manager</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
             </div>
 
             {/* Employment Information */}
