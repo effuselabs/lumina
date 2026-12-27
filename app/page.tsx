@@ -7,6 +7,7 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { isOpenSignupEnabled } from '@/lib/auth/signup-policy';
 import { bookingPresets } from '@/lib/design/tokens';
 import { siteLinks } from '@/lib/site/links';
+import { isSiteOnly } from '@/lib/site/site-only';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
@@ -15,7 +16,7 @@ import { displayFont } from './fonts/display';
 
 /*
  * Drawn per request, because whether to offer an account or early access is
- * this deployment's ALLOW_PUBLIC_SIGNUP, read when it runs. A page built once
+ * this deployment's ALLOW_PUBLIC_SIGNUP and SITE_ONLY, read when it runs. A page built once
  * would keep the answer from wherever the image was built.
  */
 export const dynamic = 'force-dynamic';
@@ -124,6 +125,9 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   },
 ];
 
+/** An account can be made here: sign-up is open, and there is an app behind. */
+const offersAccounts = () => isOpenSignupEnabled() && !isSiteOnly();
+
 /** Early access while accounts are by invitation; an account once they're open. */
 function MainAction({ place }: { place: 'header' | 'page' }) {
   // The header's steps aside on a phone, where the page's own is in view.
@@ -134,7 +138,7 @@ function MainAction({ place }: { place: 'header' | 'page' }) {
           className: 'min-h-11 max-sm:hidden',
         })
       : buttonVariants({ size: 'lg' });
-  return isOpenSignupEnabled() ? (
+  return offersAccounts() ? (
     <Link href="/auth/signup" className={look}>
       Get started
     </Link>
@@ -153,7 +157,7 @@ function MainAction({ place }: { place: 'header' | 'page' }) {
  * from docs/voice.md.
  */
 export default function HomePage() {
-  const openSignup = isOpenSignupEnabled();
+  const openSignup = offersAccounts();
   return (
     <div data-home className={`bg-canvas text-ink min-h-screen ${displayFont}`}>
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 sm:px-8">
@@ -168,16 +172,18 @@ export default function HomePage() {
         </Link>
         {/* Sign in at every width: an owner on a phone needs it too (#209). */}
         <nav aria-label="Account" className="flex items-center gap-1 sm:gap-2">
-          <Link
-            href="/auth/signin"
-            prefetch={false}
-            className={buttonVariants({
-              variant: 'ghost',
-              className: 'min-h-11',
-            })}
-          >
-            Sign in
-          </Link>
+          {!isSiteOnly() && (
+            <Link
+              href="/auth/signin"
+              prefetch={false}
+              className={buttonVariants({
+                variant: 'ghost',
+                className: 'min-h-11',
+              })}
+            >
+              Sign in
+            </Link>
+          )}
           <MainAction place="header" />
           <ThemeSwitch />
         </nav>
@@ -324,11 +330,17 @@ export default function HomePage() {
                 </a>
               </li>
             ))}
-            <li>
-              <Link href="/auth/signin" prefetch={false} className={footerLink}>
-                Sign in
-              </Link>
-            </li>
+            {!isSiteOnly() && (
+              <li>
+                <Link
+                  href="/auth/signin"
+                  prefetch={false}
+                  className={footerLink}
+                >
+                  Sign in
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
       </footer>
