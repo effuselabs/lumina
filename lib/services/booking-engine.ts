@@ -123,6 +123,8 @@ export interface BookedVisit {
     phone?: string;
     address?: string;
     policies: SalonPolicies;
+    /** Until when its client can change it online, if they can. */
+    changeNoticeHours: number | null;
   };
   services: BookedService[];
   staff: { id: string; displayName: string; title?: string };
@@ -163,7 +165,9 @@ async function loadBusiness(businessId: string, rules: BookingRules) {
       preparationInstructions: true,
       bookingEnabled: true,
       onlineBooking: true,
-      publicBookingConfig: { select: { minimumNoticeHours: true } },
+      publicBookingConfig: {
+        select: { minimumNoticeHours: true, changeNoticeHours: true },
+      },
     },
   });
 
@@ -566,6 +570,8 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
         noShowPolicy: business.noShowPolicy,
         preparationInstructions: business.preparationInstructions,
       },
+      changeNoticeHours:
+        business.publicBookingConfig?.changeNoticeHours ?? null,
     },
     services: visit.services,
     staff: {

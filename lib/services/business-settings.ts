@@ -42,6 +42,8 @@ export interface SalonSettings {
   logo: { url: string; plate: LogoPlate | null } | null;
   /** What clients are told, in the salon's words; empty where unwritten. */
   policies: Record<PolicyField, string>;
+  /** How late a client can still change a visit online; null for never. */
+  changeNoticeHours: number | null;
 }
 
 /** The texts `writtenPolicies` puts on the booking page and in emails (#254). */
@@ -68,7 +70,9 @@ export async function salonSettings(
       noShowPolicy: true,
       preparationInstructions: true,
       businessHours: { orderBy: { dayOfWeek: 'asc' } },
-      publicBookingConfig: { select: { isEnabled: true, brandPreset: true } },
+      publicBookingConfig: {
+        select: { isEnabled: true, brandPreset: true, changeNoticeHours: true },
+      },
       logoImage: { select: { plate: true } },
     },
   });
@@ -110,6 +114,7 @@ export async function salonSettings(
       noShowPolicy: business.noShowPolicy ?? '',
       preparationInstructions: business.preparationInstructions ?? '',
     },
+    changeNoticeHours: business.publicBookingConfig?.changeNoticeHours ?? null,
   };
 }
 
@@ -134,6 +139,7 @@ export const settingsPatchSchema = z
     cancellationPolicy: policyText,
     noShowPolicy: policyText,
     preparationInstructions: policyText,
+    changeNoticeHours: z.number().int().min(0).max(168).nullable().optional(),
   })
   .strict()
   .refine(patch => Object.keys(patch).length > 0, {
@@ -144,7 +150,7 @@ export type SettingsPatch = z.input<typeof settingsPatchSchema>;
 
 export async function updateSettings(
   businessId: string,
-  { preset, ...patch }: z.output<typeof settingsPatchSchema>
+  { preset, changeNoticeHours, ...patch }: z.output<typeof settingsPatchSchema>
 ): Promise<void> {
   await prisma.$transaction(async tx => {
     if (Object.keys(patch).length > 0) {
@@ -158,7 +164,11 @@ export async function updateSettings(
         },
       });
     }
-    if (preset !== undefined || patch.onlineBooking !== undefined) {
+    if (
+      preset !== undefined ||
+      changeNoticeHours !== undefined ||
+      patch.onlineBooking !== undefined
+    ) {
       // `/book` reads the config row and the booking engine reads the
       // business; one switch keeps the two in step.
       await tx.publicBookingConfig.upsert({
@@ -167,8 +177,13 @@ export async function updateSettings(
           businessId,
           isEnabled: patch.onlineBooking ?? false,
           brandPreset: preset,
+          changeNoticeHours,
         },
-        update: { isEnabled: patch.onlineBooking, brandPreset: preset },
+        update: {
+          isEnabled: patch.onlineBooking,
+          brandPreset: preset,
+          changeNoticeHours,
+        },
       });
     }
   });

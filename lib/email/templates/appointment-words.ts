@@ -1,8 +1,10 @@
 import { formatDuration, formatMoney } from '@/lib/booking/booking-format';
+import type { ManageVisit } from '@/lib/booking/visit-link';
 import {
   type SalonPolicies,
   writtenPolicies,
 } from '@/lib/booking/salon-policies';
+import { type Detail, detailsText } from './frame';
 
 /**
  * Why the client is hearing from us. A confirmation by default; a move carries
@@ -38,6 +40,8 @@ export interface AppointmentEmailData {
    */
   appointmentId: string;
   notes?: string;
+  /** Where the client changes it themselves, while they still can (#84). */
+  manage?: ManageVisit;
 }
 
 export interface AppointmentWords {
@@ -46,8 +50,9 @@ export interface AppointmentWords {
   preview: string;
   heading: string;
   subtitle: string;
-  details: { label: string; value: string; struck?: boolean }[];
+  details: Detail[];
   policies: { title: string; text: string }[];
+  action?: { label: string; link: string };
   /** How to change the appointment, or to book again. */
   next: string;
   footer: string;
@@ -95,6 +100,7 @@ export function appointmentWords(
     },
   }[notice.kind];
   const cancelled = notice.kind === 'cancelled';
+  const manage = cancelled ? undefined : data.manage;
 
   return {
     ...opening,
@@ -121,7 +127,10 @@ export function appointmentWords(
       ...(data.notes ? [{ label: 'Notes', value: data.notes }] : []),
     ],
     policies: cancelled ? [] : writtenPolicies(data.policies),
-    next: `${cancelled ? 'To book again' : 'To change or cancel'}, ${reachSalon(data)}.`,
+    action: manage && { label: 'Change or cancel', link: manage.link },
+    next: manage
+      ? `You can do that online until ${manage.until}. After that, ${reachSalon(data)}.`
+      : `${cancelled ? 'To book again' : 'To change or cancel'}, ${reachSalon(data)}.`,
     footer: `Sent by Lumina for ${businessName}. Replies to this address aren't read.`,
   };
 }
@@ -134,9 +143,10 @@ export function appointmentText(
   const words = appointmentWords(data, notice);
   return [
     `${words.heading}\n${words.subtitle}`,
-    words.details.map(({ label, value }) => `${label}: ${value}`).join('\n'),
+    detailsText(words.details),
     [data.businessName, data.businessAddress].filter(Boolean).join('\n'),
     ...words.policies.map(({ title, text }) => `${title}\n${text}`),
+    ...(words.action ? [`${words.action.label}:\n${words.action.link}`] : []),
     words.next,
     words.footer,
   ].join('\n\n');

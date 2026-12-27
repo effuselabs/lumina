@@ -1,3 +1,4 @@
+import { appUrl } from '@/lib/app-url';
 import type {
   PhoneTheme,
   PreviewService,
@@ -57,10 +58,9 @@ export async function brandPreview(
   ]);
   if (!settings || !place) return null;
 
-  const origin = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
   return {
     settings,
-    bookingUrl: `${origin}/book/${businessId}`,
+    bookingUrl: appUrl(`/book/${businessId}`),
     presets: Object.entries(bookingPresets).map(([id, preset]) => ({
       id: id as keyof typeof bookingPresets,
       name: preset.name,

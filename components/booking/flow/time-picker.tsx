@@ -12,17 +12,19 @@ import {
   type Availability,
   BookingRequestError,
   type Slot,
-  fetchAvailability,
 } from '@/lib/booking/public-booking-client';
 import { useEffect, useRef, useState } from 'react';
 import { StepHeading } from './step-heading';
 
 interface TimePickerProps {
-  businessId: string;
+  /** One day's times. The same function until what is asked for changes. */
+  find: (
+    day: string,
+    stylist: string | null,
+    signal: AbortSignal
+  ) => Promise<Availability>;
   currency: string;
   timezone: string;
-  serviceIds: string[];
-  duration: number;
   /** Who can do every service in the visit, and what they charge for it. */
   stylists: { id: string; displayName: string; price: number }[];
   stylist: string | null;
@@ -33,7 +35,7 @@ interface TimePickerProps {
   onDay: (day: string) => void;
   /** A time, and the button that was tapped, which travels into the bar. */
   onPick: (slot: Slot, from: HTMLElement) => void;
-  onBack: () => void;
+  back: { label: string; onClick: () => void };
   /** Said once, after the time a client chose was taken by someone else. */
   notice: string | null;
 }
@@ -55,11 +57,9 @@ const PARTS: PartOfDay[] = ['Morning', 'Afternoon', 'Evening'];
  * (#94): the strip reads at any width, with nothing to wrap.
  */
 export function TimePicker({
-  businessId,
+  find,
   currency,
   timezone,
-  serviceIds,
-  duration,
   stylists,
   stylist,
   onStylist,
@@ -68,7 +68,7 @@ export function TimePicker({
   day,
   onDay,
   onPick,
-  onBack,
+  back,
   notice,
 }: TimePickerProps) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -76,23 +76,13 @@ export function TimePicker({
   const [movedFrom, setMovedFrom] = useState<string | null>(null);
   const landed = useRef(false);
   const [retry, setRetry] = useState(0);
-  const serviceKey = serviceIds.join(',');
 
   useEffect(() => {
     // Only the latest request may draw: an older answer for another day,
     // arriving late, would show one day's times under another's name (#92).
     const controller = new AbortController();
     setLoad({ state: 'loading' });
-    fetchAvailability(
-      businessId,
-      {
-        serviceIds: serviceKey.split(','),
-        duration,
-        date: day,
-        staffId: stylist,
-      },
-      controller.signal
-    )
+    find(day, stylist, controller.signal)
       .then(result => {
         if (controller.signal.aborted) return;
         if (!landed.current) {
@@ -116,7 +106,7 @@ export function TimePicker({
         });
       });
     return () => controller.abort();
-  }, [businessId, serviceKey, duration, day, stylist, retry, onDay]);
+  }, [find, day, stylist, retry, onDay]);
 
   // Keep the chosen day in view as the strip scrolls sideways.
   const strip = useRef<HTMLDivElement>(null);
@@ -146,10 +136,10 @@ export function TimePicker({
         <StepHeading id="step-time">Choose a time</StepHeading>
         <button
           type="button"
-          onClick={onBack}
+          onClick={back.onClick}
           className="text-ink-soft hover:text-ink-strong decoration-line-strong text-sm underline underline-offset-4"
         >
-          Change service
+          {back.label}
         </button>
       </div>
 
@@ -206,9 +196,8 @@ export function TimePicker({
                 type="button"
                 disabled={closed}
                 aria-pressed={chosen}
-                aria-label={`${labels.full}${closed ? ', closed' : ''}`}
                 onClick={() => pickDay(date)}
-                className={`focus-visible:outline-focus flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center rounded-xl border tabular-nums transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                className={`focus-visible:outline-focus relative flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center rounded-xl border tabular-nums transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 ${
                   chosen
                     ? 'border-ink-strong bg-ink-strong text-canvas'
                     : closed
@@ -216,12 +205,19 @@ export function TimePicker({
                       : 'border-line text-ink-strong hover:border-ink-strong'
                 }`}
               >
+                <span className="sr-only">
+                  {`${labels.full}${closed ? ', closed' : ''}`}
+                </span>
                 <span
+                  aria-hidden="true"
                   className={`text-xs ${chosen ? '' : closed ? '' : 'text-ink-muted'}`}
                 >
                   {labels.weekday}
                 </span>
-                <span className="text-lg leading-6 font-semibold">
+                <span
+                  aria-hidden="true"
+                  className="text-lg leading-6 font-semibold"
+                >
                   {labels.day}
                 </span>
               </button>

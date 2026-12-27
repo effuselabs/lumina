@@ -32,7 +32,6 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
   '/api/auth/[...nextauth]': { GET: 'public', POST: 'public' },
   '/api/auth/register': { POST: 'public' },
   '/api/auth/signout': { POST: 'public' },
-  '/api/booking/[id]': { GET: 'member', PUT: 'member', DELETE: 'member' },
   '/api/business': { POST: 'self' },
   '/api/businesses/[businessId]/clients': { GET: 'member', POST: 'member' },
   '/api/businesses/[businessId]/clients/[clientId]': {
@@ -105,6 +104,9 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
   '/api/public/booking/[businessId]/availability': { GET: 'public' },
   '/api/public/booking/[businessId]/book': { POST: 'public' },
   '/api/public/booking/[businessId]/csrf-token': { GET: 'public' },
+  // The signed link from the client's email is the check (#84).
+  '/api/public/visit/[visit]': { PATCH: 'public' },
+  '/api/public/visit/[visit]/times': { GET: 'public' },
   '/api/staff/invite/accept': { POST: 'public' },
   '/api/staff/invite/verify': { POST: 'public' },
 };

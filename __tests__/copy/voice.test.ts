@@ -138,6 +138,7 @@ const NAMES = [
   'New Year’s Day',
   'Search Lumina',
   'Booking by Lumina ·',
+  'Sent by Lumina for',
   'Thursday, 4 December',
 ];
 const SMALL = /^(a|an|and|as|at|by|for|from|in|of|on|or|the|to|with|your)$/;

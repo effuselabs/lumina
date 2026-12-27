@@ -102,7 +102,7 @@ describe('tenant isolation', () => {
 
   /*
    * Every route behind sign-in needs a guard. Keying on `businessId` missed
-   * `/api/booking/[id]`, which loads an appointment by its own id: any
+   * `/api/booking/[id]` (since removed), which loaded an appointment by its own id: any
    * signed-in user of any salon could read, reschedule or cancel any other
    * salon's appointment. Keying on `businessId` or `prisma.` then missed
    * `/api/monitoring/alerts` and `/api/notifications/health`, which read

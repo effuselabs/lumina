@@ -94,6 +94,26 @@ export async function closedDates(
   return spans;
 }
 
+/** Which of these days the salon doesn't open: a date's own hours first. */
+export async function closedAmong(
+  salon: {
+    id: string;
+    businessHours: { dayOfWeek: number; isClosed: boolean }[];
+  },
+  days: string[]
+): Promise<string[]> {
+  if (days.length === 0) return [];
+  const special = await closedDates(salon.id, days[0]);
+  return days.filter(date => {
+    const own = special.find(each => each.from <= date && date <= each.until);
+    if (own) return !own.hours;
+    const weekday = DateTime.fromISO(date, { zone: 'utc' }).weekday % 7;
+    return salon.businessHours.some(
+      day => day.dayOfWeek === weekday && day.isClosed
+    );
+  });
+}
+
 /** Close these dates, or give them their own hours, whatever they had. */
 export async function saveClosedDates(
   businessId: string,

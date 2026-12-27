@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * What the public booking API may tell an anonymous visitor (#151).
  *
- * Every success response under `app/api/public/booking/` is parsed through
+ * Every success response under `app/api/public/` is parsed through
  * one of these before it is sent. Parsing strips any key a schema does not
  * name, so a field added to a query or a service result reaches a stranger
  * only when someone adds it here, in a diff a reviewer sees.
@@ -92,5 +92,17 @@ export const PublicBookingCreatedResponse = z.object({
     }),
   }),
   confirmationSent: z.boolean(),
+  /** Where whoever just booked it can change it, while they can (#84). */
+  managePath: optionalText,
   message: z.string(),
 });
+
+/** The times a client can move their own visit to (#84). */
+export const PublicVisitTimesResponse = z.object({
+  times: z.array(z.object({ startTime: instant, endTime: instant })),
+  /** The next day with times, when this one has none. */
+  nextDate: z.string().nullable(),
+});
+
+/** A client moved or cancelled their own visit; whether an email went out. */
+export const PublicVisitChangedResponse = z.object({ emailed: z.boolean() });

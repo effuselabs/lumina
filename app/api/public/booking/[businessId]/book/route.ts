@@ -1,3 +1,4 @@
+import { manageVisit, visitPath } from '@/lib/booking/visit-link';
 import { PublicBookingCreatedResponse } from '@/lib/booking/public-responses';
 import {
   PublicBookingAuditEvent,
@@ -186,6 +187,8 @@ export async function POST(
       PublicBookingCreatedResponse.parse({
         appointment: createdAppointment,
         confirmationSent,
+        managePath:
+          manageVisit(appointment, business) && visitPath(appointment.id),
         message: 'Appointment booked',
       }),
       request,

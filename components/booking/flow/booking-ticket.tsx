@@ -2,7 +2,7 @@
 
 import { buttonVariants } from '@/components/ui/button-variants';
 import { formatDay, formatTimeRange } from '@/lib/booking/booking-format';
-import { calendarFile } from '@/lib/booking/calendar-file';
+import { saveToCalendar } from '@/lib/booking/calendar-file';
 import type { Booked } from '@/lib/booking/public-booking-client';
 import { useEffect, useRef } from 'react';
 import type { Salon } from './booking-flow';
@@ -34,8 +34,8 @@ export function BookingTicket({
   const when = formatTimeRange(booked.start, booked.end, salon.timezone);
   const place = [salon.address, salon.city].filter(Boolean).join(', ');
 
-  const addToCalendar = () => {
-    const file = calendarFile({
+  const addToCalendar = () =>
+    saveToCalendar({
       uid: `${booked.confirmationNumber}@lumina`,
       start: booked.start,
       end: booked.end,
@@ -43,15 +43,6 @@ export function BookingTicket({
       location: place || undefined,
       description: `With ${booked.staffName}. Confirmation ${booked.confirmationNumber}.`,
     });
-    const url = URL.createObjectURL(
-      new Blob([file], { type: 'text/calendar' })
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'appointment.ics';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1_000);
-  };
 
   return (
     <section aria-labelledby="ticket-heading">
@@ -84,6 +75,17 @@ export function BookingTicket({
         {booked.confirmationSent
           ? `The details are on their way to ${booked.email}.`
           : 'The salon couldn’t email you a copy, so add it to your calendar or keep this page.'}
+        {booked.managePath && (
+          <>
+            {' '}
+            <a
+              href={booked.managePath}
+              className="text-ink-strong decoration-line-strong hover:decoration-ink-strong underline underline-offset-4"
+            >
+              Change or cancel
+            </a>
+          </>
+        )}
       </p>
     </section>
   );

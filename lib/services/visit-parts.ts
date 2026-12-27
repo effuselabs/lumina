@@ -51,14 +51,26 @@ export function busyTimes(
     staffIds,
     from,
     until,
-  }: { businessId: string; staffIds: string[]; from: Date; until: Date }
+    except,
+  }: {
+    businessId: string;
+    staffIds: string[];
+    from: Date;
+    until: Date;
+    /** A visit that is about to move, so it isn't in its own way. */
+    except?: string;
+  }
 ): Promise<VisitPart[]> {
   return db.appointmentPart.findMany({
     where: {
       staffId: { in: staffIds },
       startTime: { lt: until },
       endTime: { gt: from },
-      appointment: { businessId, status: { in: BLOCKING_STATUSES } },
+      appointment: {
+        businessId,
+        status: { in: BLOCKING_STATUSES },
+        ...(except && { id: { not: except } }),
+      },
     },
     ...VISIT_PARTS,
   });

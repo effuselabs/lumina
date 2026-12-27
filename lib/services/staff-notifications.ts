@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { dateKeyIn } from '@/lib/services/business-time';
+import type { StaffNotificationType } from '@prisma/client';
 import { DateTime } from 'luxon';
 
 /**
@@ -12,7 +13,7 @@ import { DateTime } from 'luxon';
 
 export interface StaffNotice {
   id: string;
-  /** "Ana Silva booked", or the message as written for older rows. */
+  /** "Ana Silva booked", "… moved their visit", or the message as written for older rows. */
   headline: string;
   /** "Balayage · Tue, Dec 15 at 2:00 PM", when the row says. */
   detail: string | null;
@@ -24,6 +25,13 @@ export interface StaffNotice {
 
 /** How many a list shows: the latest. Older ones are on the calendar. */
 const LATEST = 20;
+
+/** What a client did, for the rows that say who. */
+const DID: Partial<Record<StaffNotificationType, string>> = {
+  NEW_BOOKING: 'booked',
+  BOOKING_MODIFIED: 'moved their visit',
+  BOOKING_CANCELLED: 'cancelled',
+};
 
 async function stylistOf(businessId: string, userId: string) {
   return prisma.staff.findFirst({
@@ -101,11 +109,11 @@ export async function listNotices(
             .setZone(business.timezone)
             .toFormat("ccc, LLL d 'at' h:mm a")
         : null;
-      const booked = row.type === 'NEW_BOOKING' && client;
+      const did = client && DID[row.type];
       return {
         id: row.id,
-        headline: booked ? `${client} booked` : row.message,
-        detail: booked
+        headline: did ? `${client} ${did}` : row.message,
+        detail: did
           ? [services.join(', '), when].filter(Boolean).join(' · ')
           : null,
         createdAt: row.createdAt.toISOString(),

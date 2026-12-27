@@ -1,3 +1,5 @@
+import { appUrl } from '@/lib/app-url';
+import { manageVisit } from '@/lib/booking/visit-link';
 import { prisma } from '@/lib/prisma';
 import {
   DATE_FORMAT,
@@ -7,6 +9,7 @@ import {
 import { emailService } from '@/lib/email/email-service';
 import { salonRecipientsForBooking } from '@/lib/email/salon-recipients';
 import type { BookedVisit } from './booking-engine';
+import { dateKeyIn } from './business-time';
 
 /**
  * Who hears about a booking once it is made, the same way whether it was
@@ -56,6 +59,7 @@ export async function announceBooking(
         businessEmail: business.email,
         appointmentId: appointment.confirmationNumber,
         notes: options.notes,
+        manage: manageVisit(appointment, business),
       });
       confirmationSent = result.success;
     } catch (error) {
@@ -95,23 +99,29 @@ export async function announceBooking(
       await salonRecipientsForBooking(business.id, staff.id)
     ).filter(recipient => recipient.email.toLowerCase() !== bookedBy);
     if (recipients.length > 0) {
-      await emailService.sendSalonBookingAlert(recipients, {
-        businessId: business.id,
-        businessName: business.name,
-        appointmentId: appointment.id,
-        confirmationNumber: appointment.confirmationNumber,
-        clientName,
-        clientEmail: client.email,
-        clientPhone: client.phone || undefined,
-        serviceName,
-        staffName: staff.displayName,
-        appointmentDate: date,
-        appointmentTime: time,
-        price: visit.totalPrice,
-        currency: business.currency,
-        notes: options.notes,
-        viewLink: `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/dashboard/${business.slug}/appointments/calendar`,
-      });
+      await emailService.sendSalonAlert(
+        recipients,
+        {
+          businessId: business.id,
+          businessName: business.name,
+          appointmentId: appointment.id,
+          confirmationNumber: appointment.confirmationNumber,
+          clientName,
+          clientEmail: client.email,
+          clientPhone: client.phone || undefined,
+          serviceName,
+          staffName: staff.displayName,
+          appointmentDate: date,
+          appointmentTime: time,
+          price: visit.totalPrice,
+          currency: business.currency,
+          notes: options.notes,
+          viewLink: appUrl(
+            `/dashboard/${business.slug}/appointments/calendar?date=${dateKeyIn(appointment.startTime, business.timezone)}`
+          ),
+        },
+        'booked'
+      );
     }
   } catch (error) {
     console.error('Failed to email the salon:', error);

@@ -32,12 +32,14 @@ double-booking a stylist. Staff can book phone-ins, see the day by stylist, move
 visits and check clients in. Owners can set up the salon and invite their team,
 and take someone off it.
 
-**A salon can't run its day on Lumina yet.** No screen finishes a visit, marks a
-no-show, records a payment or closes for a holiday, no email has been delivered,
-and nobody has used it in a real salon. Staging looks further along than it is,
-because its sales and finished visits come from sample data. An audit on
-2026-12-26 found this: the launch checklist covered accounts, email and legal
-work, and nothing about the visit itself. Phase 7 is now five stages, below.
+A salon can run its day on it: finish a visit, take payment, mark a no-show,
+close for a holiday and close the till. A client can move or cancel their own
+visit from the link in their email.
+
+**A real salon can't move in yet.** No email has been delivered, reminders
+aren't sent, a client list can't be brought in, and nobody has used it in a real
+salon. Staging's sales and finished visits come from sample data. That is stage
+3, below.
 
 The numbers that change with every pull request are not kept here, because they
 went out of date. The CI run on `main` has the tests, `budgets.json` the size
@@ -54,7 +56,7 @@ limits, and `/api/health` on staging the deployed commit.
 | 4 — Make the booking loop work                 | Done, as tested; the sign-up half in Phase 7 |                                                                                                                                                                                                                                                                                         |
 | 5 — Design system collapse                     | Done; milestone closed 2026-10-27            | [1](https://github.com/effuselabs/lumina/milestone/1)                                                                                                                                                                                                                                   |
 | 6 — UI/UX rebuild                              | Done; what was left moved to Phase 7         | [4](https://github.com/effuselabs/lumina/milestone/4), epic #126                                                                                                                                                                                                                        |
-| **7 — From staging to launch, in five stages** | **In progress: stages 1 and 2**              | [1](https://github.com/effuselabs/lumina/milestone/5), [2](https://github.com/effuselabs/lumina/milestone/6), [3](https://github.com/effuselabs/lumina/milestone/7), [4](https://github.com/effuselabs/lumina/milestone/8), [5](https://github.com/effuselabs/lumina/milestone/2); #167 |
+| **7 — From staging to launch, in five stages** | **In progress: stage 3**                     | [1](https://github.com/effuselabs/lumina/milestone/5), [2](https://github.com/effuselabs/lumina/milestone/6), [3](https://github.com/effuselabs/lumina/milestone/7), [4](https://github.com/effuselabs/lumina/milestone/8), [5](https://github.com/effuselabs/lumina/milestone/2); #167 |
 | 8 — Ratchet and expand                         | Not started; after launch                    | [3](https://github.com/effuselabs/lumina/milestone/3)                                                                                                                                                                                                                                   |
 
 ## Waiting on Jeremy
@@ -122,6 +124,11 @@ What the stages after it build on:
 
 ### Stage 3: bring a salon in
 
+Done: clients change or cancel online
+([#84](https://github.com/effuselabs/lumina/issues/84)), from a signed link that
+opens one visit and is the whole of their permission. What a client may do is
+decided in `lib/services/client-visit.ts`. Left:
+
 | Work                                                           | Issue                                                                                                            | Size |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
 | Email delivered, on a verified domain, both sides of a booking | [#120](https://github.com/effuselabs/lumina/issues/120), [#165](https://github.com/effuselabs/lumina/issues/165) | S    |
@@ -131,7 +138,6 @@ What the stages after it build on:
 | Marketing only with consent                                    | [#281](https://github.com/effuselabs/lumina/issues/281)                                                          | S    |
 | Tell clients when a visit moves                                | [#226](https://github.com/effuselabs/lumina/issues/226)                                                          | M    |
 | Reset a forgotten password                                     | [#166](https://github.com/effuselabs/lumina/issues/166)                                                          | S    |
-| Clients change or cancel online                                | [#84](https://github.com/effuselabs/lumina/issues/84)                                                            | M    |
 | Receipts by email                                              | [#284](https://github.com/effuselabs/lumina/issues/284)                                                          | S    |
 | Text from the salon's own phone                                | [#285](https://github.com/effuselabs/lumina/issues/285)                                                          | S    |
 | Bring a client list in                                         | [#248](https://github.com/effuselabs/lumina/issues/248)                                                          | M    |
