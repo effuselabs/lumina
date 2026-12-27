@@ -10,7 +10,16 @@ import {
   Section,
   Text,
 } from '@react-email/components';
-import { base, brand, email } from '@/lib/design/tokens';
+import { brand } from '@/lib/design/tokens';
+import {
+  button,
+  container,
+  h1,
+  main,
+  paragraph,
+  plainLink,
+  small,
+} from './letter';
 
 export interface StaffInvitationEmailProps {
   /** As the owner typed it, so it may be a first name or a chair's name. */
@@ -93,34 +102,6 @@ export function staffInvitationText({
     .join('\n\n');
 }
 
-const main = {
-  backgroundColor: email.canvas,
-  fontFamily:
-    '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif',
-};
-
-const container = {
-  backgroundColor: base.white,
-  margin: '0 auto',
-  padding: '40px 32px',
-  maxWidth: '560px',
-};
-
-const h1 = {
-  color: brand.deepTeal,
-  fontSize: '26px',
-  fontWeight: 'bold',
-  lineHeight: '1.25',
-  margin: '0 0 24px',
-};
-
-const paragraph = {
-  color: email.text,
-  fontSize: '16px',
-  lineHeight: '1.5',
-  margin: '0 0 16px',
-};
-
 const quote = {
   borderLeft: `3px solid ${brand.gold}`,
   margin: '0 0 24px',
@@ -131,29 +112,4 @@ const quoteText = {
   ...paragraph,
   margin: '0',
   whiteSpace: 'pre-line' as const,
-};
-
-const button = {
-  backgroundColor: brand.deepTeal,
-  borderRadius: '8px',
-  color: base.white,
-  display: 'inline-block',
-  fontSize: '16px',
-  fontWeight: '600',
-  margin: '8px 0 24px',
-  padding: '14px 24px',
-  textDecoration: 'none',
-};
-
-const small = {
-  color: email.textMuted,
-  fontSize: '14px',
-  lineHeight: '1.5',
-  margin: '0 0 12px',
-};
-
-const plainLink = {
-  color: email.textMuted,
-  textDecoration: 'underline',
-  wordBreak: 'break-all' as const,
 };

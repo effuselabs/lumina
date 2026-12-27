@@ -10,13 +10,6 @@
 
 const CSRF_HEADER = 'x-csrf-token';
 
-class CSRFTokenError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'CSRFTokenError';
-  }
-}
-
 /**
  * Fetch a fresh CSRF token, which also sets the matching cookie on this
  * browser. Call it immediately before the booking POST rather than caching it:
@@ -31,20 +24,8 @@ export async function fetchPublicBookingCSRFToken(
     credentials: 'same-origin',
   });
 
-  if (!response.ok) {
-    throw new CSRFTokenError(
-      `Could not obtain a booking security token (HTTP ${response.status})`
-    );
-  }
-
-  const token = response.headers.get('X-CSRF-Token');
-
-  if (!token) {
-    throw new CSRFTokenError(
-      'Booking security token missing from the server response'
-    );
-  }
-
+  const token = response.ok && response.headers.get(CSRF_HEADER);
+  if (!token) throw new Error(`No booking token (HTTP ${response.status})`);
   return token;
 }
 

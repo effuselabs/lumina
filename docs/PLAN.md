@@ -131,20 +131,20 @@ between 8 AM and 9 PM at the salon
 with no sign-in ([#282](https://github.com/effuselabs/lumina/issues/282)). A yes
 to offers is kept with when and where it was given
 ([#281](https://github.com/effuselabs/lumina/issues/281)); nothing sends offers
-yet. Left:
+yet. Owners and staff reset a forgotten password from an email
+([#166](https://github.com/effuselabs/lumina/issues/166)), which ends every
+session begun with the old one. Left:
 
 | Work                                                           | Issue                                                                                                            | Size |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
 | Email delivered, on a verified domain, both sides of a booking | [#120](https://github.com/effuselabs/lumina/issues/120), [#165](https://github.com/effuselabs/lumina/issues/165) | S    |
 | Tell clients when a visit moves                                | [#226](https://github.com/effuselabs/lumina/issues/226)                                                          | M    |
-| Reset a forgotten password                                     | [#166](https://github.com/effuselabs/lumina/issues/166)                                                          | S    |
 | Receipts by email                                              | [#284](https://github.com/effuselabs/lumina/issues/284)                                                          | S    |
 | Text from the salon's own phone                                | [#285](https://github.com/effuselabs/lumina/issues/285)                                                          | S    |
 | Bring a client list in                                         | [#248](https://github.com/effuselabs/lumina/issues/248)                                                          | M    |
 | Export the whole salon                                         | [#287](https://github.com/effuselabs/lumina/issues/287)                                                          | M    |
 | Privacy policy and terms; export and delete one client         | [#71](https://github.com/effuselabs/lumina/issues/71)                                                            | M    |
 | Allergies and health notes kept apart                          | [#283](https://github.com/effuselabs/lumina/issues/283)                                                          | M    |
-| Booking page lands in the right place on a phone               | [#286](https://github.com/effuselabs/lumina/issues/286)                                                          | S    |
 | Production, backups and a rehearsed restore                    | [#288](https://github.com/effuselabs/lumina/issues/288)                                                          | M    |
 
 ### Stage 4: pilot

@@ -16,7 +16,7 @@ export function StepHeading({
       id={id}
       tabIndex={-1}
       data-step-heading
-      className="text-ink-strong scroll-mt-6 text-xl font-semibold tracking-tight outline-none"
+      className="text-ink-strong text-xl font-semibold tracking-tight outline-none"
     >
       {children}
     </h2>

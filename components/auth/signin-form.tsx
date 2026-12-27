@@ -207,7 +207,15 @@ export function SignInForm() {
           className={`space-y-2 ${reveal(1).className}`}
           style={reveal(1).style}
         >
-          <Label htmlFor="password">Password</Label>
+          <div className="flex items-baseline justify-between gap-4">
+            <Label htmlFor="password">Password</Label>
+            <a
+              href="/auth/forgot-password"
+              className="text-ink-soft hover:text-ink-strong focus-visible:outline-focus rounded-sm text-sm underline decoration-1 underline-offset-4 focus-visible:outline-2 pointer-coarse:-my-3 pointer-coarse:py-3"
+            >
+              Forgot it?
+            </a>
+          </div>
           <PasswordInput
             id="password"
             name="password"

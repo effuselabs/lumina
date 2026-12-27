@@ -15,6 +15,7 @@ import {
   bookAppointment,
   fetchAvailability,
 } from '@/lib/booking/public-booking-client';
+import { startAtHeading } from '@/lib/booking/start-at-heading';
 import { priceRange, priceWith } from '@/lib/booking/visit-price';
 import type { BookableService } from '@/lib/services/public-booking-catalogue';
 import { useViewTransition } from '@/hooks/use-view-transition';
@@ -101,11 +102,8 @@ export function BookingFlow({
 
   // Each screen starts at its heading, which a screen reader announces.
   useEffect(() => {
-    if (step === 'booked') return; // The ticket focuses its own heading.
     if (step === 'service' && !booked && basket.length === 0) return;
-    document
-      .querySelector<HTMLElement>('[data-step-heading]')
-      ?.focus({ preventScroll: false });
+    startAtHeading();
     // Only when the screen changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
