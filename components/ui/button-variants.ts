@@ -64,11 +64,12 @@ export const buttonVariants = cva(
         ],
       },
       size: {
-        sm: 'h-8 min-w-8 rounded-md px-3 text-xs',
-        default: 'h-10 min-w-10 rounded-md px-4 text-sm',
+        sm: 'h-8 min-w-8 pointer-coarse:min-w-11 rounded-md px-3 text-xs',
+        default:
+          'h-10 min-w-10 pointer-coarse:min-w-11 rounded-md px-4 text-sm',
         lg: 'h-12 min-w-12 rounded-lg px-6 text-base',
         xl: 'h-14 min-w-14 rounded-lg px-8 text-lg',
-        icon: 'h-10 w-10 min-w-10 rounded-md p-0',
+        icon: 'h-10 w-10 min-w-10 pointer-coarse:min-w-11 rounded-md p-0',
       },
     },
     compoundVariants: [{ variant: 'link', className: 'h-auto px-0' }],

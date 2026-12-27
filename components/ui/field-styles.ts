@@ -16,7 +16,7 @@ export const fieldBase = [
 /** The border and focus for each state a field can be in. */
 export const fieldTone = {
   default:
-    'border-line-strong hover:border-ink-faint focus-visible:border-focus focus-visible:ring-focus-halo',
+    'border-line-control hover:border-ink-muted focus-visible:border-focus focus-visible:ring-focus-halo',
   error:
     'border-line-error hover:border-ink-error focus-visible:border-ink-error focus-visible:ring-tint-error',
   success:

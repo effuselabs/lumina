@@ -24,7 +24,7 @@ const RadioGroupItem = React.forwardRef<
   <RadioGroupPrimitive.Item
     ref={ref}
     className={cn(
-      'peer border-ink-faint data-[state=checked]:border-ink-strong focus-visible:outline-focus contrast-more:border-ink-strong aspect-square h-4 w-4 shrink-0 rounded-full border-2 transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+      'peer border-line-control data-[state=checked]:border-ink-strong focus-visible:outline-focus contrast-more:border-ink-strong aspect-square h-4 w-4 shrink-0 rounded-full border-2 transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
       className
     )}
     {...props}

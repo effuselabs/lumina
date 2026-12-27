@@ -289,11 +289,7 @@ export function StaffInviteDialog({
                             Email Address
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="staff@example.com"
-                              {...field}
-                              className="border-line-strong bg-surface text-ink-strong"
-                            />
+                            <Input placeholder="staff@example.com" {...field} />
                           </FormControl>
                           <FormDescription className="text-ink-soft">
                             Where the invitation goes, and what they sign in
@@ -313,11 +309,7 @@ export function StaffInviteDialog({
                             Display Name
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="John Smith"
-                              {...field}
-                              className="border-line-strong bg-surface text-ink-strong"
-                            />
+                            <Input placeholder="John Smith" {...field} />
                           </FormControl>
                           <FormDescription className="text-ink-soft">
                             How this person's name will appear to clients
@@ -336,11 +328,7 @@ export function StaffInviteDialog({
                             Job Title (Optional)
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="Senior Stylist"
-                              {...field}
-                              className="border-line-strong bg-surface text-ink-strong"
-                            />
+                            <Input placeholder="Senior Stylist" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -360,7 +348,7 @@ export function StaffInviteDialog({
                             defaultValue={field.value}
                           >
                             <FormControl>
-                              <SelectTrigger className="border-line-strong bg-surface text-ink-strong">
+                              <SelectTrigger>
                                 <SelectValue
                                   placeholder="Select role"
                                   className="text-ink-strong"
@@ -453,7 +441,6 @@ export function StaffInviteDialog({
                                     parseFloat(e.target.value) || 0
                                   )
                                 }
-                                className="border-line-strong bg-surface text-ink-strong"
                               />
                             </FormControl>
                             <FormDescription className="text-ink-soft font-medium">
@@ -490,7 +477,6 @@ export function StaffInviteDialog({
                                       parseFloat(e.target.value) || 0
                                     )
                                   }
-                                  className="border-line-strong bg-surface text-ink-strong"
                                 />
                               </FormControl>
                               <FormMessage />
@@ -511,7 +497,7 @@ export function StaffInviteDialog({
                                 defaultValue={field.value}
                               >
                                 <FormControl>
-                                  <SelectTrigger className="border-line-strong bg-surface text-ink-strong">
+                                  <SelectTrigger>
                                     <SelectValue placeholder="Select period" />
                                   </SelectTrigger>
                                 </FormControl>
@@ -552,7 +538,6 @@ export function StaffInviteDialog({
                                     parseFloat(e.target.value) || 0
                                   )
                                 }
-                                className="border-line-strong bg-surface text-ink-strong"
                               />
                             </FormControl>
                             <FormDescription className="text-ink-soft font-medium">

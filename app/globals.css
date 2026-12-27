@@ -33,8 +33,15 @@
   device's setting, which the theme rule (lib/theme/initial-theme.ts) has
   already weighed. This is Tailwind 3's class strategy, selector for
   selector, so no `dark:` utility changed when the config went (#179).
+  Not on paper, where every page is light (#252).
 */
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark {
+  @media not print {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 /* Listed in tailwind-3-compat.css, which defines them the Tailwind 3 way. */
 /* prettier-ignore */
@@ -237,19 +244,21 @@
  * __tests__/design/dark-theme-cascade.test.ts fails if it does not.
  */
 
-.dark {
-  color-scheme: dark;
+@media not print {
+  .dark {
+    color-scheme: dark;
 
-  /* `status` is tuned for white; these clear AA on every dark surface, and
+    /* `status` is tuned for white; these clear AA on every dark surface, and
      fills carry dark text instead of white. */
-  --color-success: var(--semantic-success-on-dark);
-  --color-warning: var(--semantic-warning-on-dark);
-  --color-error: var(--semantic-error-on-dark);
-  --color-info: var(--semantic-info-on-dark);
-  --color-success-foreground: var(--theme-dark-background);
-  --color-warning-foreground: var(--theme-dark-background);
-  --color-error-foreground: var(--theme-dark-background);
-  --color-info-foreground: var(--theme-dark-background);
+    --color-success: var(--semantic-success-on-dark);
+    --color-warning: var(--semantic-warning-on-dark);
+    --color-error: var(--semantic-error-on-dark);
+    --color-info: var(--semantic-info-on-dark);
+    --color-success-foreground: var(--theme-dark-background);
+    --color-warning-foreground: var(--theme-dark-background);
+    --color-error-foreground: var(--theme-dark-background);
+    --color-info-foreground: var(--theme-dark-background);
+  }
 }
 
 .dark .text-lumina-primary {
@@ -291,6 +300,43 @@
   /* Ensure Inter font loads correctly across all elements */
   * {
     font-family: inherit;
+  }
+}
+
+/*
+  Fingers (#252). Every control is at least the token's 44px where the pointer
+  is a finger: phones, and the front desk's tablet. What stays its own size
+  takes the tap around it instead: a checkbox, a switch, words underlined in a
+  line. The calendar's grid is left alone, since there a height is a length of
+  time.
+*/
+@layer base {
+  @media (pointer: coarse) {
+    button:not([data-calendar-grid] *),
+    :is(a, label):is(.h-8, .h-9, .h-10),
+    select,
+    input:not([type='checkbox'], [type='radio'], [type='hidden'], .sr-only) {
+      min-height: var(--touch-target);
+      min-width: var(--touch-target);
+    }
+
+    :is(
+      button.underline,
+      button:is([role='checkbox'], [role='radio'], [role='switch'])
+    ) {
+      min-height: 0;
+      min-width: 0;
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 50% auto auto 50%;
+        width: max(100%, var(--touch-target));
+        height: var(--touch-target);
+        translate: -50% -50%;
+      }
+    }
   }
 }
 

@@ -60,6 +60,7 @@
   --color-ink-info: var(--ui-ink-info);
   --color-line: var(--ui-line);
   --color-line-strong: var(--ui-line-strong);
+  --color-line-control: var(--ui-line-control);
   --color-line-soft: var(--ui-line-soft);
   --color-line-success: var(--ui-line-success);
   --color-line-warning: var(--ui-line-warning);

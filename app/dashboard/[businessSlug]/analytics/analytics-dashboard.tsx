@@ -179,7 +179,7 @@ function RangePicker({
           href={`/dashboard/${businessSlug}/analytics?range=${range}`}
           aria-current={range === current ? 'page' : undefined}
           className={cn(
-            'rounded px-3 py-1.5 text-sm font-medium',
+            'flex items-center rounded px-3 py-1.5 text-sm font-medium pointer-coarse:min-h-11',
             range === current
               ? 'bg-surface-strong text-ink-strong'
               : 'text-ink-soft hover:text-ink-strong'

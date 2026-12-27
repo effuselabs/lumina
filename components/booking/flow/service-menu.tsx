@@ -92,10 +92,10 @@ export function ServiceMenu({
                       aria-pressed={added}
                       disabled={!added && full}
                       aria-label={`Add ${service.name} to this visit`}
-                      className={`focus-visible:outline-focus grid size-9 shrink-0 place-items-center rounded-full border transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40 ${
+                      className={`focus-visible:outline-focus grid size-9 shrink-0 place-items-center rounded-full border transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40 pointer-coarse:size-11 ${
                         added
                           ? 'border-ink-strong bg-ink-strong text-canvas'
-                          : 'border-line-strong text-ink hover:border-ink-strong hover:text-ink-strong'
+                          : 'border-line-control text-ink hover:border-ink-strong hover:text-ink-strong'
                       }`}
                     >
                       {added ? (

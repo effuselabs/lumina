@@ -1,10 +1,16 @@
+import {
+  HUE,
+  NowLine,
+  VISIT_BOX,
+  VisitFace,
+} from '@/components/calendar/visit-face';
 import { clockLabel as label } from '@/lib/calendar/day-layout';
 import { cn } from '@/lib/utils';
 
 /*
  * The same booking from the salon's side (#210): an afternoon on the
- * calendar, drawn with the calendar's own block, hues and gold now-line
- * (components/calendar/day-grid.tsx), as a still picture. Ana's balayage is
+ * calendar, in the calendar's own blocks, hues and gold now-line
+ * (components/calendar/visit-face.tsx), as a still picture. Ana's balayage is
  * the ticket above.
  */
 
@@ -19,19 +25,9 @@ const STYLISTS = ['Mika', 'Jordan', 'Priya'] as const;
 /** A phone has room for two columns; the third waits for a wider screen. */
 const WIDE_ONLY = 'Priya';
 const COLUMNS =
-  'grid grid-cols-[3.25rem_repeat(2,minmax(0,1fr))] sm:grid-cols-[3.25rem_repeat(3,minmax(0,1fr))]';
+  'grid grid-cols-[3.5rem_repeat(2,minmax(0,1fr))] sm:grid-cols-[3.5rem_repeat(3,minmax(0,1fr))]';
 
-const HUE = {
-  colour: {
-    bar: 'bg-hue-orchid',
-    tint: 'bg-hue-orchid/10 dark:bg-hue-orchid/14',
-  },
-  cuts: {
-    bar: 'bg-hue-lagoon',
-    tint: 'bg-hue-lagoon/10 dark:bg-hue-lagoon/14',
-  },
-  brows: { bar: 'bg-hue-clay', tint: 'bg-hue-clay/10 dark:bg-hue-clay/14' },
-} as const;
+const HUES = { colour: HUE.orchid, cuts: HUE.lagoon, brows: HUE.clay };
 
 const VISITS: {
   stylist: (typeof STYLISTS)[number];
@@ -39,7 +35,7 @@ const VISITS: {
   service: string;
   start: number;
   end: number;
-  hue: keyof typeof HUE;
+  hue: keyof typeof HUES;
   arrived?: boolean;
   booked?: boolean;
 }[] = [
@@ -170,72 +166,32 @@ export function DayPreview() {
                 />
               ))}
               {VISITS.filter(visit => visit.stylist === name).map(visit => {
-                const hue = HUE[visit.hue];
                 const height = (visit.end - visit.start) * SCALE - 2;
                 return (
-                  <span
+                  <div
                     key={visit.client}
                     data-example-visit={visit.booked ? 'booked' : undefined}
                     className={cn(
-                      'bg-surface text-ink-strong absolute inset-x-0.5 flex flex-col overflow-hidden rounded-md text-xs leading-tight',
+                      VISIT_BOX,
+                      'inset-x-0.5',
                       visit.booked && 'shadow-[0_0_0_1px_var(--ui-gold)]'
                     )}
                     style={{ top: top(visit.start) + 1, height }}
                   >
-                    <span
-                      className={cn(
-                        'absolute inset-0',
-                        visit.arrived ? 'bg-tint-success' : hue.tint
-                      )}
+                    <VisitFace
+                      name={visit.client}
+                      services={visit.service}
+                      time={range(visit.start, visit.end)}
+                      hue={HUES[visit.hue]}
+                      state={visit.arrived ? 'arrived' : 'booked'}
+                      height={height}
                     />
-                    <span
-                      className={cn(
-                        'absolute inset-y-0 left-0 w-[3px]',
-                        hue.bar
-                      )}
-                    />
-                    <span
-                      className={cn(
-                        'relative flex min-w-0 flex-col pr-1.5 pl-2.5',
-                        height < 40 ? 'py-0.5' : 'gap-0.5 py-1'
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate font-semibold">
-                          {visit.client}
-                        </span>
-                        {visit.arrived && (
-                          <span className="text-ink-success ml-auto flex shrink-0 items-center gap-1 text-[0.6875rem] font-medium">
-                            <span className="bg-ink-success size-1.5 rounded-full" />
-                            Arrived
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-ink-soft truncate">
-                        {visit.service}
-                      </span>
-                      {height > 56 && (
-                        <span className="text-ink-muted truncate tabular-nums">
-                          {range(visit.start, visit.end)}
-                        </span>
-                      )}
-                    </span>
-                  </span>
+                  </div>
                 );
               })}
             </div>
           ))}
-          {/* The gold now-line, across the stylists' columns. */}
-          <span
-            className="pointer-events-none absolute inset-x-0"
-            style={{ top: top(NOW) }}
-          >
-            <span className="bg-gold absolute right-0 left-13 h-0.5 -translate-y-1/2 shadow-[0_0_12px_color-mix(in_oklch,var(--ui-gold)_55%,transparent)] forced-colors:bg-[CanvasText]" />
-            <span className="bg-gold absolute left-12 size-2 -translate-y-1/2 rounded-full" />
-            <span className="text-ink-gold bg-surface absolute left-0 w-11 -translate-y-1/2 text-right text-[0.6875rem] font-semibold tabular-nums">
-              {label(NOW).replace(' PM', '')}
-            </span>
-          </span>
+          <NowLine top={top(NOW)} label={label(NOW)} />
         </div>
       </div>
     </figure>

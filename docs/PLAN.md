@@ -108,7 +108,6 @@ visit's parts, `lib/services/visit-parts.ts`, never from its own times.
 
 | Work                            | Issue                                                   | Size |
 | ------------------------------- | ------------------------------------------------------- | ---- |
-| Touch targets and faint lines   | [#252](https://github.com/effuselabs/lumina/issues/252) | S    |
 | Older screens in Lumina's voice | [#250](https://github.com/effuselabs/lumina/issues/250) | S    |
 | **The whole day, proven**       | [#280](https://github.com/effuselabs/lumina/issues/280) | M    |
 

@@ -13,7 +13,7 @@ const Switch = React.forwardRef<
     className={cn(
       'peer focus-visible:outline-focus inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
       // Fixed background colors with proper contrast
-      'data-[state=checked]:bg-ink-strong data-[state=unchecked]:bg-line-strong',
+      'data-[state=checked]:bg-ink-strong data-[state=unchecked]:bg-line-control',
       className
     )}
     {...props}

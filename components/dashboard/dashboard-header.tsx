@@ -55,7 +55,7 @@ export function DashboardHeader({
         <Link
           href={overviewHref}
           className={clsx(
-            'flex min-w-0 items-center gap-2.5 rounded-md',
+            'flex min-w-0 items-center gap-2.5 rounded-md pointer-coarse:min-h-11',
             shellFocus
           )}
         >

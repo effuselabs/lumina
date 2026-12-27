@@ -118,7 +118,7 @@ export function SalesDayView({
               onChange={event =>
                 event.target.value && router.push(hrefFor(event.target.value))
               }
-              className="border-line-strong bg-surface text-ink-strong focus-visible:outline-focus h-10 rounded-md border px-3 text-sm focus-visible:outline-2"
+              className="border-line-control bg-surface text-ink-strong focus-visible:outline-focus h-10 rounded-md border px-3 text-sm focus-visible:outline-2"
             />
           </nav>
         </header>
