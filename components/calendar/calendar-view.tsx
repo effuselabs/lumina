@@ -7,6 +7,7 @@ import { toast, toastUndo } from '@/components/ui/toast';
 import { bookingDays, dayLabels } from '@/lib/booking/booking-days';
 import { canBookAnyTime } from '@/lib/booking/booking-rules';
 import { clockLabel } from '@/lib/calendar/day-layout';
+import { movedVisit } from '@/lib/calendar/moved-visit';
 import { clockTime, withinWindows } from '@/lib/calendar/working-hours';
 import { fromWallClock } from '@/lib/calendar/zoned';
 import { useBookedRevision } from '@/lib/desk/booked';
@@ -212,9 +213,7 @@ export function CalendarView({
     setOpenId(null);
     const saved = await optimistic(
       visit,
-      sameDay
-        ? { staffId: to.staffId, start: to.start, end: to.start + length }
-        : null,
+      sameDay ? movedVisit(visit, to) : null,
       {
         action: 'move',
         staffId: to.staffId,

@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { AppointmentStatus, Prisma } from '@prisma/client';
-import { SlotTakenError, claimSlot, holdsSlot } from './staff-schedule-lock';
+import { SlotTakenError, claimSlot } from './staff-schedule-lock';
+import { VISIT_PARTS, holdsSlot } from './visit-parts';
 
 /**
  * Result of a status update operation
@@ -98,9 +99,7 @@ export class AppointmentStatusManager {
         select: {
           id: true,
           status: true,
-          staffId: true,
-          startTime: true,
-          endTime: true,
+          parts: VISIT_PARTS,
           confirmedAt: true,
           startedAt: true,
           completedAt: true,
@@ -145,9 +144,7 @@ export class AppointmentStatusManager {
         if (!holdsSlot(currentStatus) && holdsSlot(newStatus)) {
           const free = await claimSlot(tx, {
             businessId,
-            staffId: currentAppointment.staffId,
-            startTime: currentAppointment.startTime,
-            endTime: currentAppointment.endTime,
+            parts: currentAppointment.parts,
             excludeId: appointmentId,
           });
           if (!free) throw new SlotTakenError();

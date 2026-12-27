@@ -25,6 +25,10 @@ jest.mock('@/lib/prisma', () => ({
     staffAvailabilityOverride: {
       findUnique: jest.fn(),
     },
+    appointmentPart: {
+      count: jest.fn(),
+      findMany: jest.fn(),
+    },
     timeOffRequest: {
       findMany: jest.fn(),
     },
@@ -593,17 +597,8 @@ describe('ConflictDetectionEngine', () => {
       ] as any);
 
       // Mock back-to-back appointment
-      asMock(mockPrisma.appointment.findMany)
-        .mockResolvedValueOnce([]) // For overlap check
-        .mockResolvedValueOnce([
-          {
-            // For adjacent appointment check
-            id: 'adjacent-appointment',
-            startTime: new Date('2024-01-15T11:00:00Z'), // Starts when this one ends
-            endTime: new Date('2024-01-15T12:00:00Z'),
-            client: { firstName: 'Adjacent', lastName: 'Client' },
-          },
-        ] as any);
+      asMock(mockPrisma.appointment.findMany).mockResolvedValue([]);
+      asMock(mockPrisma.appointmentPart.count).mockResolvedValue(1);
 
       asMock(mockPrisma.timeOffRequest.findMany).mockResolvedValue([]);
       asMock(mockPrisma.service.findMany).mockResolvedValue([
@@ -642,6 +637,12 @@ describe('ConflictDetectionEngine', () => {
           id: 'close-appointment',
           startTime: new Date('2024-01-15T11:05:00Z'), // 5 minutes after requested end
           endTime: new Date('2024-01-15T12:00:00Z'),
+          parts: [
+            {
+              startTime: new Date('2024-01-15T11:05:00Z'),
+              endTime: new Date('2024-01-15T12:00:00Z'),
+            },
+          ],
           client: {
             firstName: 'Close',
             lastName: 'Appointment',
@@ -671,6 +672,12 @@ describe('ConflictDetectionEngine', () => {
           id: 'overlapping-appointment',
           startTime: new Date('2024-01-15T10:30:00Z'),
           endTime: new Date('2024-01-15T11:30:00Z'),
+          parts: [
+            {
+              startTime: new Date('2024-01-15T10:30:00Z'),
+              endTime: new Date('2024-01-15T11:30:00Z'),
+            },
+          ],
           client: {
             firstName: 'Overlapping',
             lastName: 'Client',

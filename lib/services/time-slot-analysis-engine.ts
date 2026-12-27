@@ -11,6 +11,7 @@ import {
   ServiceDurationValidator,
   TimeSlot,
 } from './service-duration-validator';
+import { busyTimes } from './visit-parts';
 
 export interface AvailabilityGap {
   startTime: Date;
@@ -390,7 +391,11 @@ export class TimeSlotAnalysisEngine {
       }
 
       // Get existing appointments and time-off
-      const conflicts = await this.getConflictsForDay(staffId, date);
+      const conflicts = await this.getConflictsForDay(
+        businessId,
+        staffId,
+        date
+      );
 
       const continuousSlots: ContinuousTimeSlot[] = [];
 
@@ -501,37 +506,11 @@ export class TimeSlotAnalysisEngine {
 
     try {
       // Get appointments that overlap with the time slot
-      const appointments = await prisma.appointment.findMany({
-        where: {
-          staffId,
-          status: {
-            in: ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'],
-          },
-          OR: [
-            {
-              AND: [
-                { startTime: { lte: startTime } },
-                { endTime: { gt: startTime } },
-              ],
-            },
-            {
-              AND: [
-                { startTime: { lt: endTime } },
-                { endTime: { gte: endTime } },
-              ],
-            },
-            {
-              AND: [
-                { startTime: { gte: startTime } },
-                { endTime: { lte: endTime } },
-              ],
-            },
-          ],
-        },
-        select: {
-          startTime: true,
-          endTime: true,
-        },
+      const appointments = await busyTimes(prisma, {
+        businessId,
+        staffIds: [staffId],
+        from: startTime,
+        until: endTime,
       });
 
       for (const appointment of appointments) {
@@ -684,6 +663,7 @@ export class TimeSlotAnalysisEngine {
    * Private helper method
    */
   private static async getConflictsForDay(
+    businessId: string,
     staffId: string,
     date: Date
   ): Promise<Array<{ startTime: Date; endTime: Date }>> {
@@ -696,21 +676,11 @@ export class TimeSlotAnalysisEngine {
     const conflicts: Array<{ startTime: Date; endTime: Date }> = [];
 
     // Get appointments
-    const appointments = await prisma.appointment.findMany({
-      where: {
-        staffId,
-        startTime: {
-          gte: startOfDay,
-          lte: endOfDay,
-        },
-        status: {
-          in: ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'],
-        },
-      },
-      select: {
-        startTime: true,
-        endTime: true,
-      },
+    const appointments = await busyTimes(prisma, {
+      businessId,
+      staffIds: [staffId],
+      from: startOfDay,
+      until: endOfDay,
     });
 
     conflicts.push(...appointments);

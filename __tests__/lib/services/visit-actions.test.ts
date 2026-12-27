@@ -20,6 +20,7 @@ import {
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     appointment: { findFirst: jest.fn(), update: jest.fn() },
+    appointmentPart: { deleteMany: jest.fn(), createMany: jest.fn() },
     appointmentService: { updateMany: jest.fn() },
     business: { findUniqueOrThrow: jest.fn() },
     businessHours: { findUnique: jest.fn() },
@@ -54,6 +55,13 @@ const visit = {
   status: 'SCHEDULED',
   checkedInAt: null,
   services: [{ serviceId: CUT }],
+  parts: [
+    {
+      staffId: MIKE,
+      startTime: new Date('2026-12-08T16:00:00Z'),
+      endTime: new Date('2026-12-08T16:45:00Z'),
+    },
+  ],
 };
 
 function move(overrides: Partial<MoveRequest> = {}): MoveRequest {
@@ -125,10 +133,35 @@ describe('moving a visit', () => {
     await moveVisit(move());
     expect(claimSlot).toHaveBeenCalledWith(prisma, {
       businessId: SALON,
-      staffId: EMMA,
-      startTime: new Date('2026-12-08T19:00:00Z'),
-      endTime: new Date('2026-12-08T19:45:00Z'),
+      parts: [
+        {
+          staffId: EMMA,
+          startTime: new Date('2026-12-08T19:00:00Z'),
+          endTime: new Date('2026-12-08T19:45:00Z'),
+        },
+      ],
       excludeId: VISIT,
+    });
+  });
+
+  it('moves every part with it, and leaves a second stylist’s with them (#277)', async () => {
+    const at = (time: string) => new Date(`2026-12-08T${time}:00Z`);
+    // Mike colours, it develops, Sam rinses.
+    asMock(prisma.appointment.findFirst).mockResolvedValue({
+      ...visit,
+      parts: [
+        { staffId: MIKE, startTime: at('16:00'), endTime: at('16:15') },
+        { staffId: 'sam', startTime: at('16:35'), endTime: at('16:45') },
+      ],
+    });
+    await moveVisit(move());
+    const parts = [
+      { staffId: EMMA, startTime: at('19:00'), endTime: at('19:15') },
+      { staffId: 'sam', startTime: at('19:35'), endTime: at('19:45') },
+    ];
+    expect(asMock(claimSlot).mock.calls[0][1].parts).toEqual(parts);
+    expect(prisma.appointmentPart.createMany).toHaveBeenCalledWith({
+      data: parts.map(part => ({ appointmentId: VISIT, ...part })),
     });
   });
 

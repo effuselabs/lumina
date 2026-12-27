@@ -30,6 +30,11 @@ jest.mock('@/lib/prisma', () => ({
       run(jest.requireMock('@/lib/prisma').prisma)
     ),
     $executeRaw: jest.fn(),
+    appointmentPart: {
+      findFirst: jest.fn(),
+      deleteMany: jest.fn(),
+      createMany: jest.fn(),
+    },
     appointment: {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
@@ -102,13 +107,12 @@ describe('/api/booking/[id] change emails', () => {
   });
 
   it('tells the client where the appointment moved from and to, in salon time', async () => {
-    asMock(prisma.appointment.findFirst)
-      .mockResolvedValueOnce({
-        ...WAS,
-        staffId: 'staff-1',
-        status: 'SCHEDULED',
-      })
-      .mockResolvedValueOnce(null);
+    asMock(prisma.appointmentPart.findFirst).mockResolvedValue(null);
+    asMock(prisma.appointment.findFirst).mockResolvedValueOnce({
+      ...WAS,
+      parts: [{ staffId: 'staff-1', ...WAS }],
+      status: 'SCHEDULED',
+    });
     asMock(prisma.appointment.update).mockResolvedValue(row(NOW, 'SCHEDULED'));
 
     const response = await put({
@@ -138,7 +142,7 @@ describe('/api/booking/[id] change emails', () => {
   it('sends a cancellation, not a confirmation, when PUT cancels', async () => {
     asMock(prisma.appointment.findFirst).mockResolvedValueOnce({
       ...WAS,
-      staffId: 'staff-1',
+      parts: [{ staffId: 'staff-1', ...WAS }],
       status: 'SCHEDULED',
     });
     asMock(prisma.appointment.update).mockResolvedValue(row(WAS, 'CANCELLED'));
@@ -154,7 +158,7 @@ describe('/api/booking/[id] change emails', () => {
   it('sends nothing for a notes-only change', async () => {
     asMock(prisma.appointment.findFirst).mockResolvedValueOnce({
       ...WAS,
-      staffId: 'staff-1',
+      parts: [{ staffId: 'staff-1', ...WAS }],
       status: 'SCHEDULED',
     });
     asMock(prisma.appointment.update).mockResolvedValue(row(WAS, 'SCHEDULED'));

@@ -12,7 +12,11 @@ import {
   offsetFor,
 } from '@/lib/calendar/day-layout';
 import { withinWindows } from '@/lib/calendar/working-hours';
-import type { CalendarDay, CalendarVisit } from '@/lib/services/calendar-day';
+import type {
+  CalendarDay,
+  CalendarPart,
+  CalendarVisit,
+} from '@/lib/services/calendar-day';
 import { cn } from '@/lib/utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -46,9 +50,15 @@ export interface Drop {
   unable: boolean;
 }
 
+/** A part of a visit, drawn in its stylist's column. */
+interface Block extends CalendarPart {
+  id: string;
+  visit: CalendarVisit;
+}
+
 interface Drag {
   visit: CalendarVisit;
-  /** Minutes below the block's top where it was picked up. */
+  /** Minutes after the visit's start where it was picked up. */
   grip: number;
   columns: { id: string; left: number; right: number }[];
   top: number;
@@ -106,9 +116,15 @@ export function DayGrid({
   }, [span.start, span.end]);
 
   const byStylist = useMemo(() => {
-    const columns = new Map<string, CalendarVisit[]>();
+    const columns = new Map<string, Block[]>();
     for (const stylist of day.stylists) columns.set(stylist.id, []);
-    for (const visit of day.visits) columns.get(visit.staffId)?.push(visit);
+    for (const visit of day.visits) {
+      visit.parts.forEach((part, index) =>
+        columns
+          .get(part.staffId)
+          ?.push({ ...part, id: `${visit.id}-${index}`, visit })
+      );
+    }
     return columns;
   }, [day]);
 
@@ -175,7 +191,7 @@ export function DayGrid({
   };
 
   const pickUp = (
-    visit: CalendarVisit,
+    { visit, start }: Block,
     event: React.PointerEvent<HTMLButtonElement>
   ) => {
     if (!isMovable(visit) || event.button !== 0) return;
@@ -193,7 +209,8 @@ export function DayGrid({
       if (!column) return;
       lifted = true;
       const grip =
-        (origin.y - block.getBoundingClientRect().top) / PX_PER_MINUTE;
+        (origin.y - block.getBoundingClientRect().top) / PX_PER_MINUTE +
+        (start - visit.start);
       const base = { visit, grip, columns, top: column.top };
       try {
         block.setPointerCapture(pointerId);
@@ -306,8 +323,8 @@ export function DayGrid({
         </div>
 
         {day.stylists.map(stylist => {
-          const visits = byStylist.get(stylist.id) ?? [];
-          const placed = lanes(visits);
+          const blocks = byStylist.get(stylist.id) ?? [];
+          const placed = lanes(blocks);
           return (
             <div
               key={stylist.id}
@@ -343,19 +360,19 @@ export function DayGrid({
                 name={stylist.displayName}
                 onPick={start => onEmpty(stylist.id, start)}
               />
-              {visits.map(visit => (
+              {blocks.map(block => (
                 <VisitBlock
-                  key={visit.id}
+                  key={block.id}
                   day={day}
-                  visit={visit}
-                  lane={placed.get(visit.id) ?? { lane: 0, of: 1 }}
+                  block={block}
+                  lane={placed.get(block.id) ?? { lane: 0, of: 1 }}
                   stylist={stylist.displayName}
                   now={now}
-                  sweep={arrived.has(visit.id)}
-                  lifted={drag?.visit.id === visit.id}
-                  onPointerDown={event => pickUp(visit, event)}
+                  sweep={arrived.has(block.visit.id)}
+                  lifted={drag?.visit.id === block.visit.id}
+                  onPointerDown={event => pickUp(block, event)}
                   onClick={() => {
-                    if (!justDropped.current) onOpen(visit);
+                    if (!justDropped.current) onOpen(block.visit);
                   }}
                 />
               ))}
@@ -418,7 +435,7 @@ function EmptySlots({
 
 function VisitBlock({
   day,
-  visit,
+  block: { visit, start, end },
   lane,
   stylist,
   now,
@@ -428,7 +445,7 @@ function VisitBlock({
   onClick,
 }: {
   day: CalendarDay;
-  visit: CalendarVisit;
+  block: Block;
   lane: { lane: number; of: number };
   stylist: string;
   now: number | null;
@@ -438,13 +455,12 @@ function VisitBlock({
   onClick: () => void;
 }) {
   const hue = hueFor(day, visit);
-  const height = (visit.end - visit.start) * PX_PER_MINUTE - 2;
+  const height = (end - start) * PX_PER_MINUTE - 2;
   const finished = visit.status === 'COMPLETED' || visit.status === 'NO_SHOW';
   const arrived = Boolean(visit.checkedInAt);
-  const inProgress =
-    now !== null && now >= visit.start && now < visit.end && !finished;
+  const inProgress = now !== null && now >= start && now < end && !finished;
   const services = visit.services.map(service => service.name).join(', ');
-  const time = `${clockLabel(visit.start)}–${clockLabel(visit.end)}`;
+  const time = `${clockLabel(start)}–${clockLabel(end)}`;
   const state = arrived
     ? 'arrived'
     : visit.status === 'NO_SHOW'
@@ -468,7 +484,7 @@ function VisitBlock({
         inProgress && 'shadow-[0_0_0_1px_var(--ui-gold)]'
       )}
       style={{
-        top: offsetFor(visit.start, day.span) + 1,
+        top: offsetFor(start, day.span) + 1,
         height,
         left: `calc(${(lane.lane / lane.of) * 100}% + 2px)`,
         width: `calc(${100 / lane.of}% - 4px)`,

@@ -270,6 +270,7 @@ model Staff {
   user                        User?                       @relation(fields: [userId], references: [id], onDelete: SetNull)
   services                    StaffService[]
   appointments                Appointment[]
+  appointmentParts            AppointmentPart[]
   assignedAppointmentServices AppointmentService[]        @relation("AssignedStaff")
   transactions                Transaction[]
   paymentCalculations         PaymentCalculation[]
@@ -451,6 +452,7 @@ model Appointment {
   staff                 Staff                      @relation(fields: [staffId], references: [id], onDelete: Cascade)
   user                  User?                      @relation("AppointmentClient", fields: [userId], references: [id], onDelete: SetNull)
   services              AppointmentService[]
+  parts                 AppointmentPart[]
   transactions          Transaction[]
   sales                 Sale[]
   productSales          ProductSale[]
@@ -468,6 +470,27 @@ model Appointment {
   @@index([businessId, status])
   @@index([clientId, startTime])
   @@map("appointments")
+}
+
+/// The stretches of a visit that hold a stylist's time (#277). Most visits
+/// have one. Colour that develops while its stylist sees someone else has two
+/// with a gap between, and a visit two stylists share has one each. Whether a
+/// stylist is free is read from here, never from the visit's own times, which
+/// are the client's: from the first part's start to the last one's end. A
+/// trigger refuses a visit whose parts don't reach both.
+model AppointmentPart {
+  id            String   @id @default(cuid())
+  appointmentId String
+  staffId       String
+  startTime     DateTime
+  endTime       DateTime
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  staff       Staff       @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, startTime])
+  @@index([appointmentId])
+  @@map("appointment_parts")
 }
 
 // Enhanced AppointmentService for better multi-service support

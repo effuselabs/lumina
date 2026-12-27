@@ -7,7 +7,7 @@ import {
   sun,
   sunPath,
 } from '@/lib/brand/first-light';
-import { cn } from '@/lib/utils';
+import { clsx } from 'clsx';
 import { useId } from 'react';
 
 interface FirstLightProps {
@@ -46,7 +46,7 @@ export function FirstLight({
       width={size}
       height={size}
       viewBox={`0 0 ${GRID} ${GRID}`}
-      className={cn('text-ink-strong shrink-0', className)}
+      className={clsx('text-ink-strong shrink-0', className)}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

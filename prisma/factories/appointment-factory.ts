@@ -161,7 +161,16 @@ export class AppointmentFactory extends BaseFactory<Appointment> {
     try {
       // Create appointment
       const appointment = await this.prisma.appointment.create({
-        data: appointmentData,
+        data: {
+          ...appointmentData,
+          parts: {
+            create: {
+              staffId: appointmentData.staffId,
+              startTime: appointmentData.startTime,
+              endTime: appointmentData.endTime,
+            },
+          },
+        },
       });
 
       // Create appointment services

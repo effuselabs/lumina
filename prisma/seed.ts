@@ -642,6 +642,13 @@ async function main() {
       data: {
         ...appointmentInfo,
         businessId: demoBusiness.id,
+        parts: {
+          create: {
+            staffId: appointmentInfo.staffId,
+            startTime: appointmentInfo.startTime,
+            endTime: appointmentInfo.endTime,
+          },
+        },
       },
     });
 

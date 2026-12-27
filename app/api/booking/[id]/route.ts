@@ -2,11 +2,13 @@ import { authorizeBusinessAccess } from '@/lib/auth/business-access';
 import { appointmentWhen } from '@/lib/email/appointment-time';
 import { emailService } from '@/lib/email/email-service';
 import { prisma } from '@/lib/prisma';
+import { SlotTakenError, claimSlot } from '@/lib/services/staff-schedule-lock';
 import {
-  SlotTakenError,
-  claimSlot,
+  VISIT_PARTS,
   holdsSlot,
-} from '@/lib/services/staff-schedule-lock';
+  moveParts,
+  replaceParts,
+} from '@/lib/services/visit-parts';
 import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -30,6 +32,7 @@ const updateBookingSchema = z
   );
 
 class AppointmentGoneError extends Error {}
+class TooShortError extends Error {}
 
 /** What a client email about this appointment needs to say. */
 const CLIENT_EMAIL_INCLUDE = {
@@ -231,29 +234,39 @@ export async function PUT(
         const current = await tx.appointment.findFirst({
           where: { id: bookingId, businessId: access.businessId },
           select: {
-            staffId: true,
             startTime: true,
             endTime: true,
             status: true,
+            parts: VISIT_PARTS,
           },
         });
         // Authorized above; gone only if deleted in between.
         if (!current) throw new AppointmentGoneError();
 
-        const moving = Boolean(startTime);
+        const parts =
+          startTime && endTime
+            ? moveParts(current.parts, {
+                startTime: new Date(startTime),
+                endTime: new Date(endTime),
+              })
+            : current.parts;
+        // Shorter than the gaps inside it.
+        if (parts.some(part => part.endTime <= part.startTime)) {
+          throw new TooShortError();
+        }
+        const moving = parts !== current.parts;
         const nextStatus = status ?? current.status;
         const reinstating = !holdsSlot(current.status) && holdsSlot(nextStatus);
         const holdsAfter = holdsSlot(nextStatus);
         if (holdsAfter && (moving || reinstating)) {
           const free = await claimSlot(tx, {
             businessId: access.businessId,
-            staffId: current.staffId,
-            startTime: startTime ? new Date(startTime) : current.startTime,
-            endTime: endTime ? new Date(endTime) : current.endTime,
+            parts,
             excludeId: bookingId,
           });
           if (!free) throw new SlotTakenError();
         }
+        if (moving) await replaceParts(tx, bookingId, parts);
 
         return {
           previous: current,
@@ -323,6 +336,12 @@ export async function PUT(
       );
     }
     if (error instanceof AppointmentGoneError) return NOT_FOUND();
+    if (error instanceof TooShortError) {
+      return NextResponse.json(
+        { error: 'Invalid update data' },
+        { status: 400 }
+      );
+    }
     console.error('Error updating appointment:', error);
     return NextResponse.json(
       { error: 'Failed to update appointment' },

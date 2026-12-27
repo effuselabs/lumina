@@ -29,6 +29,7 @@ import {
   CONFIG_TTL_MS,
   remember,
 } from './schedule-cache';
+import { busyTimes } from './visit-parts';
 
 // Types for availability calculation
 export interface AvailabilitySlot {
@@ -339,22 +340,11 @@ export class AvailabilityCalculator {
         `appointments:${businessId}:${staffId}:${dateKey}`,
         BOOKING_STATE_TTL_MS,
         () =>
-          prisma.appointment.findMany({
-            where: {
-              staffId,
-              businessId,
-              startTime: {
-                gte: startOfDay,
-                lte: endOfDay,
-              },
-              status: {
-                in: ['CONFIRMED'],
-              },
-            },
-            select: {
-              startTime: true,
-              endTime: true,
-            },
+          busyTimes(prisma, {
+            businessId,
+            staffIds: [staffId],
+            from: startOfDay,
+            until: endOfDay,
           })
       );
 

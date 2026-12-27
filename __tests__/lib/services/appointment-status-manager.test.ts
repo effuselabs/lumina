@@ -15,6 +15,7 @@ jest.mock('@/lib/prisma', () => ({
     ),
     $executeRaw: jest.fn(),
     appointment: { findFirst: jest.fn(), update: jest.fn() },
+    appointmentPart: { findFirst: jest.fn() },
     appointmentStatusHistory: { create: jest.fn() },
   },
 }));
@@ -22,9 +23,13 @@ jest.mock('@/lib/prisma', () => ({
 const cancelled = {
   id: 'appointment-1',
   status: 'CANCELLED',
-  staffId: 'staff-1',
-  startTime: new Date('2026-11-02T10:00:00Z'),
-  endTime: new Date('2026-11-02T11:00:00Z'),
+  parts: [
+    {
+      staffId: 'staff-1',
+      startTime: new Date('2026-11-02T10:00:00Z'),
+      endTime: new Date('2026-11-02T11:00:00Z'),
+    },
+  ],
   confirmedAt: null,
   startedAt: null,
   completedAt: null,
@@ -43,9 +48,10 @@ describe('AppointmentStatusManager reinstating', () => {
   });
 
   it('refuses to reinstate into a slot that has been booked since', async () => {
-    asMock(prisma.appointment.findFirst)
-      .mockResolvedValueOnce(cancelled)
-      .mockResolvedValueOnce({ id: 'booked-since' });
+    asMock(prisma.appointment.findFirst).mockResolvedValueOnce(cancelled);
+    asMock(prisma.appointmentPart.findFirst).mockResolvedValue({
+      id: 'booked-since',
+    });
 
     const result = await manager.updateStatus(
       'appointment-1',
@@ -59,9 +65,10 @@ describe('AppointmentStatusManager reinstating', () => {
   });
 
   it('cannot skip the check with skipValidation', async () => {
-    asMock(prisma.appointment.findFirst)
-      .mockResolvedValueOnce(cancelled)
-      .mockResolvedValueOnce({ id: 'booked-since' });
+    asMock(prisma.appointment.findFirst).mockResolvedValueOnce(cancelled);
+    asMock(prisma.appointmentPart.findFirst).mockResolvedValue({
+      id: 'booked-since',
+    });
 
     const result = await manager.updateStatus(
       'appointment-1',
@@ -75,9 +82,8 @@ describe('AppointmentStatusManager reinstating', () => {
   });
 
   it('reinstates into a free slot, under the staff lock', async () => {
-    asMock(prisma.appointment.findFirst)
-      .mockResolvedValueOnce(cancelled)
-      .mockResolvedValueOnce(null);
+    asMock(prisma.appointment.findFirst).mockResolvedValueOnce(cancelled);
+    asMock(prisma.appointmentPart.findFirst).mockResolvedValue(null);
 
     const result = await manager.updateStatus(
       'appointment-1',

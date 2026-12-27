@@ -22,9 +22,11 @@ import {
  */
 
 const prisma = new PrismaClient();
+/** Only this worker's bookings: another may still be looking at its own. */
+const made: string[] = [];
 test.afterAll(async () => {
   await prisma.appointment.deleteMany({
-    where: { clientName: { startsWith: 'Notice ' } },
+    where: { id: { in: made } },
   });
   await prisma.$disconnect();
 });
@@ -93,11 +95,7 @@ test('a booking with a stylist rings their bell, and opens its day', async ({
     }
   );
   expect(booked.status(), await booked.text()).toBe(201);
-  // Named by the desk's new client: the cleanup above finds it by this.
-  await prisma.appointment.updateMany({
-    where: { id: (await booked.json()).appointment.id },
-    data: { clientName: `Notice ${lastName}` },
-  });
+  made.push((await booked.json()).appointment.id);
 
   const context = await newContext(browser);
   const mine = await context.newPage();

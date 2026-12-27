@@ -708,6 +708,13 @@ test.describe('booking loop', () => {
             totalDuration: 60,
             totalPrice: 50,
             clientName: 'Concurrent Reschedule',
+            parts: {
+              create: {
+                staffId: staff!.id,
+                startTime: at(hour),
+                endTime: at(hour + 1),
+              },
+            },
             services: {
               create: {
                 serviceId: service!.id,
