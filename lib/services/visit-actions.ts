@@ -1,18 +1,9 @@
 import { salonToday } from '@/lib/booking/booking-days';
 import { earliestStart } from '@/lib/booking/booking-rules';
-import {
-  clockMinutes,
-  withinWindows,
-  workingWindows,
-} from '@/lib/calendar/working-hours';
+import { clockMinutes, withinWindows } from '@/lib/calendar/working-hours';
 import { prisma } from '@/lib/prisma';
 import type { AppointmentStatus, Prisma } from '@prisma/client';
-import { AvailabilityCacheInvalidation } from './availability-cache-invalidation';
-import {
-  businessDayBounds,
-  businessTimeToInstant,
-  dayOfWeekFor,
-} from './business-time';
+import { businessDayBounds, businessTimeToInstant } from './business-time';
 import { claimSlot } from './staff-schedule-lock';
 import {
   VISIT_PARTS,
@@ -21,6 +12,7 @@ import {
   moveParts,
   replaceParts,
 } from './visit-parts';
+import { workingDay } from './working-day';
 
 /**
  * What staff do to a booked visit from the calendar (#160): check the client
@@ -139,52 +131,6 @@ export interface MoveRequest {
   now?: Date;
 }
 
-async function stylistWindows(
-  businessId: string,
-  staffId: string,
-  date: string,
-  timezone: string
-) {
-  const weekday = dayOfWeekFor(date);
-  const { startOfDay, endOfDay } = businessDayBounds(date, timezone);
-  const [hours, holidays, stylist] = await Promise.all([
-    prisma.businessHours.findUnique({
-      where: { businessId_dayOfWeek: { businessId, dayOfWeek: weekday } },
-      select: { openTime: true, closeTime: true, isClosed: true },
-    }),
-    prisma.businessHoliday.count({
-      where: { businessId, date: { gte: startOfDay, lte: endOfDay } },
-    }),
-    prisma.staff.findFirst({
-      where: { id: staffId, businessId },
-      select: {
-        staffAvailability: {
-          where: { dayOfWeek: weekday },
-          select: { startTime: true, endTime: true },
-        },
-        staffAvailabilityOverrides: {
-          where: { date: new Date(`${date}T00:00:00.000Z`) },
-          select: { isAvailable: true, startTime: true, endTime: true },
-        },
-        timeOffRequests: {
-          where: {
-            status: 'APPROVED',
-            startDate: { lte: endOfDay },
-            endDate: { gte: startOfDay },
-          },
-          select: { id: true },
-        },
-      },
-    }),
-  ]);
-  if (!stylist) return [];
-  return workingWindows(hours, {
-    weekly: stylist.staffAvailability,
-    override: stylist.staffAvailabilityOverrides[0] ?? null,
-    away: holidays > 0 || stylist.timeOffRequests.length > 0,
-  });
-}
-
 /**
  * Move a visit to another time, another stylist, or both. Its length stays
  * what it was. Returns where it was, so the caller can offer Undo — which is
@@ -228,7 +174,8 @@ export async function moveVisit(request: MoveRequest) {
     throw new VisitError('IN_THE_PAST', 'That time has already passed.');
   }
   if (!request.anyTime) {
-    const windows = await stylistWindows(businessId, staffId, date, timezone);
+    const { stylists } = await workingDay(businessId, date, [staffId]);
+    const windows = stylists.get(staffId) ?? [];
     const start = clockMinutes(time);
     if (!withinWindows(windows, start, start + length / 60000)) {
       throw new VisitError(
@@ -267,28 +214,6 @@ export async function moveVisit(request: MoveRequest) {
       'SLOT_TAKEN',
       `${stylist.displayName} already has someone then.`
     );
-  }
-
-  // Both stylists' days change when a visit crosses columns.
-  for (const affected of new Set([visit.staffId, staffId])) {
-    try {
-      await AvailabilityCacheInvalidation.handleAppointmentEvent({
-        type: 'appointment_updated',
-        businessId,
-        staffId: affected,
-        clientId: visit.clientId ?? undefined,
-        appointmentId: visit.id,
-        affectedDate: startTime,
-        metadata: {
-          previousStartTime: visit.startTime,
-          previousEndTime: visit.endTime,
-          newStartTime: startTime,
-          newEndTime: endTime,
-        },
-      });
-    } catch (error) {
-      console.error('Cache invalidation failed after a move:', error);
-    }
   }
 
   return {

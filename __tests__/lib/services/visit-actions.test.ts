@@ -14,6 +14,7 @@ import {
   reinstateVisit,
   reopenVisit,
 } from '@/lib/services/visit-actions';
+import { workingDay } from '@/lib/services/working-day';
 
 /**
  * Moving a visit puts it into a slot, so it is held to what booking is: the
@@ -32,16 +33,12 @@ jest.mock('@/lib/prisma', () => ({
     appointmentPart: { deleteMany: jest.fn(), createMany: jest.fn() },
     appointmentService: { updateMany: jest.fn() },
     business: { findUniqueOrThrow: jest.fn() },
-    businessHours: { findUnique: jest.fn() },
-    businessHoliday: { count: jest.fn() },
     sale: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     $transaction: jest.fn(),
   },
 }));
-jest.mock('@/lib/services/availability-cache-invalidation', () => ({
-  AvailabilityCacheInvalidation: { handleAppointmentEvent: jest.fn() },
-}));
+jest.mock('@/lib/services/working-day', () => ({ workingDay: jest.fn() }));
 jest.mock('@/lib/services/staff-schedule-lock', () => ({
   ...jest.requireActual('@/lib/services/staff-schedule-lock'),
   claimSlot: jest.fn(),
@@ -87,14 +84,11 @@ function move(overrides: Partial<MoveRequest> = {}): MoveRequest {
   };
 }
 
-/** Emma: does cuts, works 9 to 17, on a salon open 9 to 18. */
+/** Emma, who does cuts. */
 function stylist(services = [{ serviceId: CUT }]) {
   return {
     displayName: 'Emma',
     services,
-    staffAvailability: [{ startTime: '09:00', endTime: '17:00' }],
-    staffAvailabilityOverrides: [],
-    timeOffRequests: [],
   };
 }
 
@@ -114,12 +108,11 @@ beforeEach(() => {
   asMock(prisma.business.findUniqueOrThrow).mockResolvedValue({
     timezone: 'America/Regina',
   });
-  asMock(prisma.businessHours.findUnique).mockResolvedValue({
-    openTime: '09:00',
-    closeTime: '18:00',
-    isClosed: false,
+  // Emma works 9 to 17.
+  asMock(workingDay).mockResolvedValue({
+    salon: { start: 540, end: 1080 },
+    stylists: new Map([[EMMA, [{ start: 540, end: 1020 }]]]),
   });
-  asMock(prisma.businessHoliday.count).mockResolvedValue(0);
   asMock(prisma.staff.findFirst).mockResolvedValue(stylist());
   asMock(claimSlot).mockResolvedValue(true);
   asMock(prisma.appointment.updateMany).mockResolvedValue({ count: 1 });

@@ -7,9 +7,8 @@ import {
   publicBookingSecurityHeaders,
   withPublicBookingRateLimit,
 } from '../../../../../../lib/security/public-booking-rate-limiter';
-import { AlternativeSlotsService } from '../../../../../../lib/services/alternative-slots-service';
-import { businessTimeToInstant } from '../../../../../../lib/services/business-time';
-import { RealTimeAvailabilityService } from '../../../../../../lib/services/real-time-availability-service';
+import { dateKeyIn } from '@/lib/services/business-time';
+import { nextTimes, openTimes } from '@/lib/services/open-times';
 
 // Using dedicated public booking rate limiters
 
@@ -20,10 +19,6 @@ const availabilityQuerySchema = z.object({
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'),
-  duration: z
-    .string()
-    .transform(val => parseInt(val, 10))
-    .pipe(z.number().min(1).max(480)), // Max 8 hours
 });
 
 // Error types
@@ -53,22 +48,6 @@ class AvailabilityError extends Error {
     this.suggestions = suggestions;
     this.name = 'AvailabilityError';
   }
-}
-
-interface _TimeSlot {
-  startTime: Date;
-  endTime: Date;
-  staffId: string;
-  staffName: string;
-  isAvailable: boolean;
-  totalDuration: number;
-  totalPrice: number;
-  services: {
-    id: string;
-    name: string;
-    duration: number;
-    price: number;
-  }[];
 }
 
 // Business context validation (simplified for availability)
@@ -118,9 +97,6 @@ async function validateBusinessForAvailability(businessId: string) {
   }
 }
 
-// Real-time availability is now handled by RealTimeAvailabilityService
-// which integrates with Calendar Infrastructure
-
 // GET /api/public/booking/[businessId]/availability
 export async function GET(
   request: NextRequest,
@@ -166,62 +142,39 @@ export async function GET(
       serviceIds: searchParams.get('serviceIds') || '',
       staffId: searchParams.get('staffId') || undefined,
       date: searchParams.get('date') || '',
-      duration: searchParams.get('duration') || '0',
     };
 
     const validatedQuery = availabilityQuerySchema.parse(queryParams);
 
-    // Get available slots using Real-time Availability Service
-    const availabilityResult =
-      await RealTimeAvailabilityService.getAvailableSlots({
-        businessId: params.businessId,
-        serviceIds: validatedQuery.serviceIds,
-        date: new Date(validatedQuery.date),
-        staffId: validatedQuery.staffId,
-        duration: validatedQuery.duration,
-      });
-
-    // An empty day comes with other times to offer. This ran in the browser
-    // once, where it imports Prisma and could never work.
-    const alternatives =
-      availabilityResult.slots.length === 0
-        ? (
-            await AlternativeSlotsService.findAlternativeSlots({
-              businessId: params.businessId,
-              serviceIds: validatedQuery.serviceIds,
-              // The salon's midnight on the requested day. `new Date(date)`
-              // is UTC midnight, which west of Greenwich is the evening
-              // before — and the search started a day early.
-              originalStartTime: businessTimeToInstant(
-                validatedQuery.date,
-                '00:00',
-                business.timezone
-              ),
-              staffId: validatedQuery.staffId,
-              maxAlternatives: 6,
-            })
-          ).alternatives
-        : [];
+    const wanted = {
+      businessId: params.businessId,
+      serviceIds: validatedQuery.serviceIds,
+      staffId: validatedQuery.staffId,
+      date: validatedQuery.date,
+    };
+    const times = await openTimes(wanted);
+    // An empty day comes with other times to offer.
+    const alternatives = times.length === 0 ? await nextTimes(wanted) : [];
 
     const response = {
-      availableSlots: availabilityResult.slots,
+      availableSlots: times,
       alternatives,
-      nextAvailableDate: availabilityResult.nextAvailableDate,
+      nextAvailableDate:
+        alternatives[0] &&
+        dateKeyIn(alternatives[0].startTime, business.timezone),
       requestedDate: validatedQuery.date,
       // Slot instants are absolute; rendering them without this shows the
       // viewer's own zone, which is how a 9-to-6 salon offered 4 AM slots.
       timezone: business.timezone,
-      totalSlotsFound: availabilityResult.slots.length,
+      totalSlotsFound: times.length,
     };
 
     return NextResponse.json(PublicAvailabilityResponse.parse(response), {
       headers: {
         ...publicBookingSecurityHeaders,
         ...rateLimitResult.headers,
-        // Shorter cache time for real-time availability with proper invalidation
-        'Cache-Control': 'public, max-age=30, s-maxage=30', // Cache for 30 seconds
-        'X-Availability-Source': 'calendar-infrastructure',
-        'X-Real-Time-Validation': 'enabled',
+        // Long enough to go back a step without asking again.
+        'Cache-Control': 'private, max-age=30',
       },
     });
   } catch (error) {

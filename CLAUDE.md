@@ -67,7 +67,7 @@ npm run db:migrate && npm run db:seed
 
 - `app/` — routes. `app/api/**/route.ts` are the HTTP handlers.
 - `components/` — `ui/` holds primitives; feature folders hold the rest.
-- `lib/services/` — domain logic (availability, conflicts, booking) and the
+- `lib/services/` — domain logic (`working-day`, `open-times`, booking) and the
   data access that goes with it. A route handler checks who is asking, reads
   the request and calls one of these.
 - `prisma/schema.prisma` — 53 models, and many have no active code path. There
@@ -136,7 +136,7 @@ npm run db:migrate && npm run db:seed
 The old suite was deleted: 101 of 114 suites failed and coverage was 0%.
 Rebuild deliberately.
 
-- Unit-test real logic (`availability-calculator`, `conflict-detection-engine`,
+- Unit-test real logic (`open-times`, `working-hours`,
   `booking-engine`). Don't chase coverage on presentational components.
 - The definition of done for the first release: owner signs up → creates
   services, staff, hours → client books at `/book/[businessId]` → both parties

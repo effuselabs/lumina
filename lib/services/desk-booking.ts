@@ -6,7 +6,7 @@ import { canBookAnyTime } from '@/lib/booking/booking-rules';
 import { businessTimeToInstant } from './business-time';
 import { clientSearchWhere } from './client-search';
 import type { BookableService } from './public-booking-catalogue';
-import { RealTimeAvailabilityService } from './real-time-availability-service';
+import { openTimes } from './open-times';
 import { busyTimes } from './visit-parts';
 
 /**
@@ -138,15 +138,15 @@ export async function deskSlots(request: {
   anyTime?: boolean;
   now?: Date;
 }): Promise<DeskSlot[]> {
-  const listing = await RealTimeAvailabilityService.getAvailableSlots({
+  const times = await openTimes({
     businessId: request.businessId,
     serviceIds: request.serviceIds,
-    date: new Date(request.date),
+    date: request.date,
     staffId: request.staffId,
     rules: 'desk',
-    includeNextAvailableDate: false,
+    now: request.now,
   });
-  const inHours: DeskSlot[] = listing.slots.map(slot => ({
+  const inHours: DeskSlot[] = times.map(slot => ({
     startTime: slot.startTime.toISOString(),
     endTime: slot.endTime.toISOString(),
     staffId: slot.staffId,

@@ -7,11 +7,12 @@ import {
 } from '@/lib/booking/booking-rules';
 import type { SalonPolicies } from '@/lib/booking/salon-policies';
 import type { TimeSlot } from '@/types/booking';
-import { AvailabilityCacheInvalidation } from './availability-cache-invalidation';
-import { AvailabilityCalculator } from './availability-calculator';
-import { dateKeyIn } from './business-time';
+import { startTimes } from '@/lib/calendar/working-hours';
+import { dateKeyIn, minutesIntoBusinessDay } from './business-time';
 import { ClientService } from './client-service';
+import { timesNear } from './open-times';
 import { claimSlot, hasOverlappingAppointment } from './staff-schedule-lock';
+import { workingDay } from './working-day';
 
 /**
  * The one way an appointment is booked (#159).
@@ -249,52 +250,43 @@ async function priceVisit(
 }
 
 /**
- * Whether the stylist works at `start` for `duration` minutes: the same
- * question, answered by the same calculator, as the listing the time was
- * picked from. Without it a request could book any minute of the night.
- * Returns whether a slot exists and whether it is free; a taken slot is left
- * to the caller, which offers alternatives.
+ * Whether `start` is one of the times this stylist's day has for a visit of
+ * `duration` minutes, taken or not. Without it a request could book any
+ * minute of the night.
  */
-async function slotInHours(
+async function inHours(
   businessId: string,
   staffId: string,
-  serviceId: string,
   start: Date,
   duration: number,
   timezone: string
-): Promise<{ inHours: boolean; free: boolean }> {
-  const result = await AvailabilityCalculator.calculateAvailability({
+): Promise<boolean> {
+  const { stylists } = await workingDay(
     businessId,
-    staffId,
-    serviceId,
-    // A day label at UTC midnight, as the availability routes pass it.
-    date: new Date(dateKeyIn(start, timezone)),
-    duration,
-  });
-  const slot = result.slots.find(
-    candidate => candidate.startTime.getTime() === start.getTime()
+    dateKeyIn(start, timezone),
+    [staffId]
   );
-  return { inHours: Boolean(slot), free: Boolean(slot?.isAvailable) };
+  return startTimes(stylists.get(staffId) ?? [], duration).includes(
+    minutesIntoBusinessDay(start, timezone)
+  );
 }
 
-async function slotTakenError(
-  businessId: string,
-  staffId: string,
-  startTime: Date,
-  serviceIds: string[]
-): Promise<BookingError> {
+async function slotTakenError({
+  businessId,
+  staffId,
+  startTime,
+  serviceIds,
+  rules,
+}: VisitRequest): Promise<BookingError> {
   let alternativeSlots: TimeSlot[] = [];
   try {
-    const { AlternativeSlotsService } =
-      await import('./alternative-slots-service');
-    alternativeSlots = (await AlternativeSlotsService.findNearbyAlternatives({
+    alternativeSlots = await timesNear({
       businessId,
       serviceIds,
-      originalStartTime: startTime,
       staffId,
-      maxAlternatives: 6,
-      timeWindowHours: 4,
-    })) as unknown as TimeSlot[];
+      rules: isOnline(rules) ? 'online' : 'desk',
+      startTime,
+    });
   } catch (error) {
     console.error('Failed to fetch alternative slots:', error);
   }
@@ -418,26 +410,22 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
     onlineNoticeHours(business.publicBookingConfig)
   );
 
-  if (rules !== 'desk-any-time') {
-    const { inHours, free } = await slotInHours(
+  if (
+    rules !== 'desk-any-time' &&
+    !(await inHours(
       businessId,
       staffId,
-      serviceIds[0],
       startTime,
       visit.duration,
       business.timezone
+    ))
+  ) {
+    throw new BookingError(
+      BookingErrorType.SLOT_UNAVAILABLE,
+      'Outside the stylist’s hours',
+      `${visit.staff.displayName} isn’t working then.`,
+      ['Please choose one of the times shown']
     );
-    if (!inHours) {
-      throw new BookingError(
-        BookingErrorType.SLOT_UNAVAILABLE,
-        'Outside the stylist’s hours',
-        `${visit.staff.displayName} isn’t working then.`,
-        ['Please choose one of the times shown']
-      );
-    }
-    if (!free) {
-      throw await slotTakenError(businessId, staffId, startTime, serviceIds);
-    }
   }
 
   const parts = [{ staffId, startTime, endTime }];
@@ -445,7 +433,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
   // The fast path: a slot that is plainly taken fails before a client record
   // is written. It cannot be the guarantee — that is the lock below.
   if (await hasOverlappingAppointment(prisma, { businessId, parts })) {
-    throw await slotTakenError(businessId, staffId, startTime, serviceIds);
+    throw await slotTakenError(request);
   }
 
   const client = await resolveClient(businessId, request.client);
@@ -505,26 +493,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
 
   // Alternatives are searched after the transaction, not holding the lock.
   if (!created) {
-    throw await slotTakenError(businessId, staffId, startTime, serviceIds);
-  }
-
-  try {
-    await AvailabilityCacheInvalidation.handleAppointmentEvent({
-      type: 'appointment_created',
-      businessId,
-      staffId,
-      clientId: client.id,
-      appointmentId: created.id,
-      affectedDate: startTime,
-      metadata: {
-        newStartTime: startTime,
-        newEndTime: endTime,
-        serviceIds,
-      },
-    });
-  } catch (error) {
-    // The booking stands; a stale listing is corrected by the lock.
-    console.error('Cache invalidation failed after booking:', error);
+    throw await slotTakenError(request);
   }
 
   return {

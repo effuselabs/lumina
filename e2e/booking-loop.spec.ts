@@ -231,7 +231,7 @@ test.describe('booking loop', () => {
     // ("Number must be greater than or equal to 1"), not an empty slot list.
     const response = await request.get(
       `/api/public/booking/${business.id}/availability` +
-        `?date=${dateString}&serviceIds=${service.id}&duration=${service.duration}`,
+        `?date=${dateString}&serviceIds=${service.id}`,
       { timeout: 30_000 }
     );
 
@@ -295,7 +295,7 @@ test.describe('booking loop', () => {
 
     const response = await request.get(
       `/api/public/booking/${business.id}/availability` +
-        `?date=${dateString}&serviceIds=${service.id}&duration=${service.duration}`,
+        `?date=${dateString}&serviceIds=${service.id}`,
       { timeout: 30_000 }
     );
     expect(response.ok(), `availability returned ${response.status()}`).toBe(
@@ -569,7 +569,7 @@ test.describe('booking loop', () => {
       );
       const availability = await request.get(
         `/api/public/booking/${business.id}/availability` +
-          `?date=${date}&serviceIds=${candidate.id}&duration=${candidate.duration}`,
+          `?date=${date}&serviceIds=${candidate.id}`,
         { timeout: 30_000 }
       );
       expect(availability.ok(), `availability on ${date}`).toBe(true);

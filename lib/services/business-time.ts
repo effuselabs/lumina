@@ -10,19 +10,10 @@
  *
  * These are the only conversions between a salon's wall clock and an instant.
  * Every service that reasons about business hours or staff availability uses
- * them, so the availability calculator and the conflict engine that re-checks
- * its output cannot drift apart again — which they did, one computing correct
- * slots and the other rejecting every one of them.
+ * them.
  */
 
 import { DateTime } from 'luxon';
-
-import { prisma } from '@/lib/prisma';
-import { CONFIG_TTL_MS, remember } from './schedule-cache';
-import { TimeZoneHandler } from './timezone-handler';
-
-/** Used when a business has no timezone recorded. Never the server's zone. */
-const FALLBACK_TIMEZONE = 'UTC';
 
 /**
  * The calendar date a query is asking about, as `yyyy-MM-dd`.
@@ -54,7 +45,13 @@ export function businessTimeToInstant(
   time: string,
   timezone: string
 ): Date {
-  return TimeZoneHandler.localToUTC(time, dateKey, timezone).toJSDate();
+  const at = DateTime.fromFormat(`${dateKey} ${time}`, 'yyyy-MM-dd HH:mm', {
+    zone: timezone,
+  });
+  if (!at.isValid) {
+    throw new Error(`Invalid date or time: ${dateKey} ${time} in ${timezone}`);
+  }
+  return at.toJSDate();
 }
 
 /** The instants at which the salon's calendar day opens and closes out. */
@@ -75,15 +72,10 @@ export function dayOfWeekFor(dateKey: string): number {
   return DateTime.fromISO(dateKey, { zone: 'utc' }).weekday % 7;
 }
 
-/** JavaScript's day numbering (0 = Sunday) for an instant, in the salon's zone. */
-export function dayOfWeekIn(instant: Date, timezone: string): number {
-  return DateTime.fromJSDate(instant).setZone(timezone).weekday % 7;
-}
-
 /**
  * Minutes past midnight on the salon's clock, for comparing an instant against
- * an `"HH:MM"` opening or closing time. Reading `getUTCHours()` instead —
- * which is what the conflict engine did — declares an 11:00 appointment at a
+ * an `"HH:MM"` opening or closing time. Reading `getUTCHours()` instead
+ * declares an 11:00 appointment at a
  * Los Angeles salon to be at 18:00 and rejects it for closing time.
  */
 export function minutesIntoBusinessDay(
@@ -93,42 +85,4 @@ export function minutesIntoBusinessDay(
   const local = DateTime.fromJSDate(instant).setZone(timezone);
 
   return local.hour * 60 + local.minute;
-}
-
-/** Minutes past midnight for an `"HH:MM"` string. */
-export function minutesFromClockTime(time: string): number {
-  const [hour, minute] = time.split(':').map(Number);
-
-  return hour * 60 + minute;
-}
-
-/**
- * The salon's timezone, from the business row.
- *
- * Callers used to be trusted to pass this and routinely did not — the public
- * availability route fetched it and dropped the row, and the real-time service
- * never passed one at all. Fetching it where it is needed is the only
- * arrangement in which it cannot go missing again.
- *
- * Memoised because of where it is needed: the conflict engine re-validates
- * every proposed slot, so an unmemoised read here is one `business.findUnique`
- * per slot per staff member — several hundred round trips for one availability
- * request. It shares `schedule-cache`, so one call clears every memo on this
- * path rather than each having its own escape hatch to forget.
- */
-export async function resolveBusinessTimezone(
-  businessId: string
-): Promise<string> {
-  return remember(`timezone:${businessId}`, CONFIG_TTL_MS, async () => {
-    const business = await prisma.business.findUnique({
-      where: { id: businessId },
-      select: { timezone: true },
-    });
-
-    const stored = business?.timezone || FALLBACK_TIMEZONE;
-
-    return TimeZoneHandler.validateTimeZone(stored)
-      ? stored
-      : FALLBACK_TIMEZONE;
-  });
 }
