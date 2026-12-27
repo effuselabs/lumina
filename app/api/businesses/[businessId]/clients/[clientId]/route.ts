@@ -1,6 +1,7 @@
 import { authorizeBusinessAccess } from '@/lib/auth/business-access';
 import { routeDevice } from '@/lib/device/device-cookies';
 import { clientCardFor, seesHealthOf } from '@/lib/services/client-book';
+import { forgetClient } from '@/lib/services/client-records';
 import {
   clientDetailsSchema,
   updateClient,
@@ -87,4 +88,37 @@ export async function PATCH(request: NextRequest, props: Params) {
     );
   }
   return NextResponse.json({ id: result.id });
+}
+
+/**
+ * DELETE — delete a client and everything about them (#71), when they ask.
+ * The owner's alone, and not from a shared device.
+ */
+export async function DELETE(request: NextRequest, props: Params) {
+  const { businessId, clientId } = await props.params;
+  const access = await authorizeBusinessAccess(businessId, {
+    allowedRoles: ['OWNER'],
+  });
+  if (!access.ok) return access.response;
+  if (routeDevice(request).shared) {
+    return NextResponse.json(
+      { error: 'Delete a client on your own device.' },
+      { status: 403 }
+    );
+  }
+
+  const result = await forgetClient(access.businessId, clientId, access.userId);
+  if (!result) return notHere();
+  if (!result.ok) {
+    return NextResponse.json(
+      {
+        error:
+          result.toCome === 1
+            ? 'They have a visit to come. Cancel it first.'
+            : `They have ${result.toCome} visits to come. Cancel those first.`,
+      },
+      { status: 409 }
+    );
+  }
+  return NextResponse.json({ ok: true });
 }

@@ -148,12 +148,14 @@ list in from a CSV file ([#248](https://github.com/effuselabs/lumina/issues/248)
 seeing who is added and skipped first; nobody already in the book is changed. The
 owner takes everything out as a zip of CSV files
 ([#287](https://github.com/effuselabs/lumina/issues/287)), whose clients come back
-in as they were. Left:
+in as they were. A client's own card gives them a copy of what the salon has on
+them, or deletes it all when they ask: the visits and sales stay, with nobody's
+name on them ([#71](https://github.com/effuselabs/lumina/issues/71)). Left:
 
 | Work                                                           | Issue                                                                                                            | Size |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
 | Email delivered, on a verified domain, both sides of a booking | [#120](https://github.com/effuselabs/lumina/issues/120), [#165](https://github.com/effuselabs/lumina/issues/165) | S    |
-| Privacy policy and terms; export and delete one client         | [#71](https://github.com/effuselabs/lumina/issues/71)                                                            | M    |
+| Privacy policy and terms                                       | [#71](https://github.com/effuselabs/lumina/issues/71)                                                            | M    |
 | Production, backups and a rehearsed restore                    | [#288](https://github.com/effuselabs/lumina/issues/288)                                                          | M    |
 
 ### Stage 4: pilot

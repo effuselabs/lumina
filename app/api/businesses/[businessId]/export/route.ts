@@ -1,7 +1,8 @@
 import { authorizeBusinessAccess } from '@/lib/auth/business-access';
 import { routeDevice } from '@/lib/device/device-cookies';
-import { businessContextSecurity } from '@/lib/security/business-context-security';
+import { zipFile } from '@/lib/http/zip-file';
 import { salonExport } from '@/lib/services/salon-export';
+import { recordAction } from '@/lib/services/audit';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -27,18 +28,12 @@ export async function POST(
   }
 
   const file = await salonExport(access.businessId);
-  await businessContextSecurity.createAuditLog({
+  await recordAction({
     userId: access.userId,
     businessId: access.businessId,
     action: 'SALON_EXPORTED',
     resourceType: 'business',
     resourceId: access.businessId,
   });
-  return new NextResponse(new Uint8Array(file), {
-    headers: {
-      'Content-Type': 'application/zip',
-      'Content-Disposition': 'attachment; filename="lumina-export.zip"',
-      'Cache-Control': 'no-store',
-    },
-  });
+  return zipFile(file);
 }

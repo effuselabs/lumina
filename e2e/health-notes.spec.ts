@@ -32,12 +32,16 @@ import { expect, test } from './support/test';
 const prisma = new PrismaClient();
 const made: string[] = [];
 test.afterAll(async () => {
+  await prisma.appointment.deleteMany({ where: { clientId: { in: made } } });
   await prisma.client.deleteMany({ where: { id: { in: made } } });
   await prisma.$disconnect();
 });
 test.describe.configure({ timeout: 120_000 });
 
 async function signIn(page: Page, email: string) {
+  // Off the page first: an answer still on its way renews the session, and
+  // would sign the last person back in.
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await page.goto('/auth/signin');
   await page.locator('#email').fill(email);

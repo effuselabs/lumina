@@ -1,3 +1,4 @@
+import { forgetOldOrigins } from './booking-origins';
 import { sendDueNotices } from './client-notices';
 import { sendDueReminders } from './reminders';
 
@@ -25,6 +26,7 @@ async function pass() {
     if (sent || failed) {
       console.log(`Reminders: ${sent} sent, ${failed} failed`);
     }
+    await forgetOldOrigins();
   } catch (error) {
     console.error('Reminders didn’t run:', error);
   } finally {

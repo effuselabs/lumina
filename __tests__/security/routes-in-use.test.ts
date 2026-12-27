@@ -30,6 +30,8 @@ const CALLED_BY: Record<string, string> = {
     'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/appointments/[appointmentId]/sale':
     'lib/desk/sale-client.ts',
+  '/api/businesses/[businessId]/clients/[clientId]/export':
+    'lib/clients/clients-client.ts',
   '/api/businesses/[businessId]/clients/import':
     'lib/clients/clients-client.ts',
   '/api/businesses/[businessId]/export': 'lib/settings/settings-client.ts',
@@ -89,15 +91,6 @@ const CALLED_FROM_OUTSIDE: Record<string, string> = {
   '/api/health': 'Railway, before it switches to a new release',
 };
 
-/**
- * No screen yet, and kept because the issue beside each finishes it. This list
- * only shrinks: don't add a route here, add it with the screen that needs it.
- */
-const WAITING_FOR_A_SCREEN: Record<string, string> = {
-  '/api/gdpr/delete': 'the only way to delete one client’s records (#71)',
-  '/api/gdpr/export': 'the only way to hand one client their records (#71)',
-};
-
 const ROOT = process.cwd();
 const toPosix = (file: string) => relative(ROOT, file).split(sep).join('/');
 
@@ -155,9 +148,7 @@ describe('API routes', () => {
 
   it('each have a caller, or a reason to be there without one', () => {
     expect(
-      [CALLED_BY, CALLED_FROM_OUTSIDE, WAITING_FOR_A_SCREEN]
-        .flatMap(list => Object.keys(list))
-        .sort()
+      [CALLED_BY, CALLED_FROM_OUTSIDE].flatMap(list => Object.keys(list)).sort()
     ).toEqual([...routes].sort());
   });
 

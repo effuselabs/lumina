@@ -317,6 +317,7 @@ export function ClientBookView({
           businessId={businessId}
           timezone={timezone}
           currency={currency}
+          role={role}
           opening={opening}
           onOpen={setOpening}
           onClose={() => setOpening(null)}

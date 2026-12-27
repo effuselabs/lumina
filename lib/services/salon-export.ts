@@ -49,77 +49,65 @@ function clock(timezone: string) {
   return { day: (at: Date) => read(at).day, time: (at: Date) => read(at).time };
 }
 
-async function salonFiles(
-  businessId: string
-): Promise<{ name: string; text: string }[]> {
-  const salon = await prisma.business.findUniqueOrThrow({
-    where: { id: businessId },
-    select: { name: true, timezone: true, currency: true },
-  });
-  const [clients, visits, sales, services, products, staff] = await Promise.all(
-    [
-      prisma.client.findMany({
-        where: { businessId },
-        orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
-      }),
-      prisma.appointment.findMany({
-        where: { businessId },
-        orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
-        include: {
-          client: { select: { firstName: true, lastName: true } },
-          staff: { select: { displayName: true } },
-          services: {
-            orderBy: { serviceOrder: 'asc' },
-            select: { serviceName: true },
-          },
+interface File {
+  name: string;
+  about: string;
+  rows: Row[];
+}
+
+/**
+ * Clients, their visits and what they bought: everyone's, or with a
+ * `clientId`, that one's.
+ */
+async function peopleFiles(
+  businessId: string,
+  timezone: string,
+  clientId?: string
+): Promise<File[]> {
+  const [clients, visits, sales] = await Promise.all([
+    prisma.client.findMany({
+      where: { businessId, id: clientId },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
+    }),
+    prisma.appointment.findMany({
+      where: { businessId, clientId },
+      orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
+      include: {
+        client: { select: { firstName: true, lastName: true } },
+        staff: { select: { displayName: true } },
+        services: {
+          orderBy: { serviceOrder: 'asc' },
+          select: { serviceName: true },
         },
-      }),
-      prisma.sale.findMany({
-        where: { businessId },
-        orderBy: { number: 'asc' },
-        include: {
-          client: { select: { firstName: true, lastName: true } },
-          lines: {
-            orderBy: { position: 'asc' },
-            include: { staff: { select: { displayName: true } } },
-          },
-          transactions: {
-            orderBy: { createdAt: 'asc' },
-            include: { staff: { select: { displayName: true } } },
-          },
+      },
+    }),
+    prisma.sale.findMany({
+      where: { businessId, clientId },
+      orderBy: { number: 'asc' },
+      include: {
+        client: { select: { firstName: true, lastName: true } },
+        lines: {
+          orderBy: { position: 'asc' },
+          include: { staff: { select: { displayName: true } } },
         },
-      }),
-      prisma.service.findMany({
-        where: { businessId },
-        orderBy: [{ category: 'asc' }, { name: 'asc' }],
-        include: {
-          staff: {
-            select: { staff: { select: { displayName: true } } },
-          },
+        transactions: {
+          orderBy: { createdAt: 'asc' },
+          include: { staff: { select: { displayName: true } } },
         },
-      }),
-      prisma.product.findMany({
-        where: { businessId },
-        orderBy: { name: 'asc' },
-      }),
-      prisma.staff.findMany({
-        where: { businessId },
-        orderBy: { displayName: 'asc' },
-        include: { user: { select: { email: true } } },
-      }),
-    ]
-  );
-  const { day, time } = clock(salon.timezone);
+      },
+    }),
+  ]);
+  const { day, time } = clock(timezone);
   const nameOf = (client: { firstName: string; lastName: string } | null) =>
     client && `${client.firstName} ${client.lastName}`.trim();
   const saleNumber = new Map(
     sales.map(sale => [sale.appointmentId, sale.number])
   );
 
-  const files: { name: string; about: string; rows: Row[] }[] = [
+  return [
     {
       name: 'clients.csv',
-      about: 'Everyone in the client book, with what they agreed to',
+      about: 'Name, contact details, notes, and what was agreed to',
       rows: [
         [
           IMPORT_FIELDS.firstName,
@@ -279,6 +267,36 @@ async function salonFiles(
         ),
       ],
     },
+  ];
+}
+
+/** What the salon offers, and who works there. */
+async function salonFiles(
+  businessId: string,
+  timezone: string
+): Promise<File[]> {
+  const [services, products, staff] = await Promise.all([
+    prisma.service.findMany({
+      where: { businessId },
+      orderBy: [{ category: 'asc' }, { name: 'asc' }],
+      include: {
+        staff: {
+          select: { staff: { select: { displayName: true } } },
+        },
+      },
+    }),
+    prisma.product.findMany({
+      where: { businessId },
+      orderBy: { name: 'asc' },
+    }),
+    prisma.staff.findMany({
+      where: { businessId },
+      orderBy: { displayName: 'asc' },
+      include: { user: { select: { email: true } } },
+    }),
+  ]);
+  const { day } = clock(timezone);
+  return [
     {
       name: 'services.csv',
       about: 'The menu, and who does what',
@@ -356,9 +374,23 @@ async function salonFiles(
       ],
     },
   ];
+}
 
+const salonOf = (businessId: string) =>
+  prisma.business.findUniqueOrThrow({
+    where: { id: businessId },
+    select: { name: true, timezone: true, currency: true },
+  });
+type Salon = Awaited<ReturnType<typeof salonOf>>;
+
+function packed(
+  salon: Salon,
+  title: string,
+  files: File[],
+  notes: string[]
+): Buffer {
   const readme = [
-    `${salon.name}, everything in Lumina as of ${day(new Date())}`,
+    title,
     '',
     ...files.map(
       ({ name, about, rows }) =>
@@ -366,17 +398,56 @@ async function salonFiles(
     ),
     '',
     `Each file opens in a spreadsheet. Times are the salon’s own (${salon.timezone}); prices are in ${salon.currency}.`,
-    'To bring the clients into another copy of Lumina, choose clients.csv under Clients, Bring in a list.',
-    'These files have clients’ phone numbers, notes and health details in them. Keep them somewhere safe, and delete them once you no longer need them.',
+    ...notes,
     '',
   ].join('\r\n');
-
-  return [
+  return zip([
     { name: 'read me.txt', text: `\uFEFF${readme}` },
     ...files.map(({ name, rows }) => ({ name, text: writeCsv(rows) })),
-  ];
+  ]);
 }
 
+const today = (salon: Salon) => clock(salon.timezone).day(new Date());
+
 export async function salonExport(businessId: string): Promise<Buffer> {
-  return zip(await salonFiles(businessId));
+  const salon = await salonOf(businessId);
+  const files = await Promise.all([
+    peopleFiles(businessId, salon.timezone),
+    salonFiles(businessId, salon.timezone),
+  ]);
+  return packed(
+    salon,
+    `${salon.name}, everything in Lumina as of ${today(salon)}`,
+    files.flat(),
+    [
+      'To bring the clients into another copy of Lumina, choose clients.csv under Clients, Bring in a list.',
+      'These files have clients’ phone numbers, notes and health details in them. Keep them somewhere safe, and delete them once you no longer need them.',
+    ]
+  );
+}
+
+/**
+ * What the salon has on one client, for them to have (#71): staff's notes
+ * about them too, which they may ask to see. Null when they aren't this
+ * salon's.
+ */
+export async function clientExport(
+  businessId: string,
+  clientId: string
+): Promise<Buffer | null> {
+  const [salon, client] = await Promise.all([
+    salonOf(businessId),
+    prisma.client.findFirst({
+      where: { id: clientId, businessId },
+      select: { firstName: true, lastName: true },
+    }),
+  ]);
+  if (!client) return null;
+  const name = `${client.firstName} ${client.lastName}`.trim();
+  return packed(
+    salon,
+    `What ${salon.name} has on ${name} in Lumina, as of ${today(salon)}`,
+    await peopleFiles(businessId, salon.timezone, clientId),
+    []
+  );
 }

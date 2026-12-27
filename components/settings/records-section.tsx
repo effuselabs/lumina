@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { fileDay, saveFile } from '@/lib/download';
 import { downloadSalon } from '@/lib/settings/settings-client';
 import { Download } from 'lucide-react';
 import Link from 'next/link';
@@ -21,13 +22,8 @@ export function RecordsSection({
 
   const download = () =>
     run(async () => {
-      const url = URL.createObjectURL(await downloadSalon(businessId));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${businessSlug}-${new Date().toLocaleDateString('en-CA')}.zip`;
-      link.click();
-      // Safari reads it after the click has returned.
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const file = await downloadSalon(businessId);
+      saveFile(file, `${businessSlug}-${fileDay()}.zip`);
     });
 
   return (

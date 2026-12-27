@@ -39,6 +39,10 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
   '/api/businesses/[businessId]/clients/[clientId]': {
     GET: 'member',
     PATCH: 'member',
+    DELETE: 'owner',
+  },
+  '/api/businesses/[businessId]/clients/[clientId]/export': {
+    POST: 'manager',
   },
   '/api/businesses/[businessId]/clients/import': { POST: 'manager' },
   '/api/businesses/[businessId]/closed-dates': {
@@ -102,8 +106,6 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
   },
   '/api/businesses/[businessId]/till': { POST: 'manager' },
   '/api/cron/reminders': { POST: 'public' },
-  '/api/gdpr/delete': { GET: 'owner', POST: 'owner' },
-  '/api/gdpr/export': { POST: 'manager' },
   '/api/health': { GET: 'public' },
   '/api/public/booking/[businessId]/availability': { GET: 'public' },
   '/api/public/booking/[businessId]/book': { POST: 'public' },
@@ -212,9 +214,6 @@ const BODY = {
   clientId: RECORD,
   appointmentId: RECORD,
   reason: 'The client asked for it',
-  confirmationCode: 'ABC123',
-  acknowledgeIrreversible: true,
-  format: 'json',
 };
 
 function request(pathname: string, method: Method): NextRequest {

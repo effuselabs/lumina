@@ -1,10 +1,10 @@
 import { authorizeBusinessAccess } from '@/lib/auth/business-access';
 import { routeDevice } from '@/lib/device/device-cookies';
-import { businessContextSecurity } from '@/lib/security/business-context-security';
 import {
   clientImportSchema,
   importClients,
 } from '@/lib/services/client-import';
+import { recordAction } from '@/lib/services/audit';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -43,8 +43,7 @@ export async function POST(
     return NextResponse.json({ error: result.message }, { status: 400 });
   }
   if (result.added !== null) {
-    // How many, never who: the log outlives a client asking to be deleted.
-    await businessContextSecurity.createAuditLog({
+    await recordAction({
       userId: access.userId,
       businessId: access.businessId,
       action: 'CLIENTS_IMPORTED',
