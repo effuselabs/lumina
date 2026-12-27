@@ -4,6 +4,7 @@
  */
 
 import { NextRequest } from 'next/server';
+import { clientAddress } from './client-address';
 import { isSuspiciousEmailAddress } from './public-booking-sanitizer';
 
 // Rate limiting configuration for public booking
@@ -110,8 +111,7 @@ export class PublicBookingRateLimiter {
 
   private getClientIdentifier(req: NextRequest): string {
     // For public endpoints, primarily use IP address
-    const forwarded = req.headers.get('x-forwarded-for');
-    const ip = forwarded ? forwarded.split(',')[0] : 'unknown';
+    const ip = clientAddress(req.headers) ?? 'unknown';
 
     // Add user agent hash for additional uniqueness without storing PII
     const userAgent = req.headers.get('user-agent') || '';
@@ -150,7 +150,10 @@ export const publicBookingRateLimiters = {
   // Booking creation (most restrictive)
   bookingCreation: new PublicBookingRateLimiter({
     windowMs: 5 * 60 * 1000, // 5 minutes
-    maxRequests: 5, // 5 bookings per 5 minutes per IP
+    maxRequests: 10,
+    // By address alone. The browser's name is the sender's to choose, so with
+    // it in the key a script got a fresh allowance by changing it.
+    keyGenerator: req => `booking:${clientAddress(req.headers) ?? 'unknown'}`,
     message: 'Too many booking attempts. Please wait before trying again.',
   }),
 
@@ -359,8 +362,7 @@ class PublicBookingAbuseDetector {
   }
 
   private getClientIdentifier(req: NextRequest): string {
-    const forwarded = req.headers.get('x-forwarded-for');
-    const ip = forwarded ? forwarded.split(',')[0] : 'unknown';
+    const ip = clientAddress(req.headers) ?? 'unknown';
 
     const userAgent = req.headers.get('user-agent') || '';
     const userAgentHash = this.simpleHash(userAgent);

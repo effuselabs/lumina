@@ -17,6 +17,15 @@ export class ServiceUnavailable extends CredentialsSignin {
   override code = 'service_unavailable';
 }
 
+/** Too many tries at this account, or from this address, for now. */
+export class TooManyAttempts extends CredentialsSignin {
+  override code = 'too_many_attempts';
+}
+
+/** Compared against when there is no such account; matches no password. */
+const NO_ACCOUNT_HASH =
+  '$2b$12$w0wD2bcQIzQ9HhXyDyep4.jOrlPmxqQ07mK35DyauYjrfEbxeZS7e';
+
 interface StoredUser {
   id: string;
   email: string;
@@ -29,6 +38,10 @@ interface StoredUser {
 export interface CredentialDeps {
   findUserByEmail: (email: string) => Promise<StoredUser | null>;
   verifyPassword: (plain: string, hash: string) => Promise<boolean>;
+  /** Count this try before the password is looked at; false when over a limit. */
+  takeAttempt: (email: string) => Promise<boolean>;
+  /** The password was right: forget the tries. */
+  clearAttempts: (email: string) => Promise<void>;
   logError: (message: string, error: unknown) => void;
 }
 
@@ -47,6 +60,9 @@ export interface AuthorizedUser {
  * unknown email, a wrong password. Anything else is an outage, and used to be
  * returned as null too: a stopped database produced "Invalid email or
  * password", and the catch block that should have logged it was empty.
+ *
+ * An unknown email costs the same password check as a known one, so how long
+ * the answer takes doesn't say whether the account exists.
  */
 export async function authorizeCredentials(
   credentials: unknown,
@@ -57,11 +73,15 @@ export async function authorizeCredentials(
   const { email, password } = parsed.data;
 
   try {
-    const user = await deps.findUserByEmail(email);
-    if (!user || !user.password) return null;
+    if (!(await deps.takeAttempt(email))) throw new TooManyAttempts();
 
-    const isPasswordValid = await deps.verifyPassword(password, user.password);
-    if (!isPasswordValid) return null;
+    const user = await deps.findUserByEmail(email);
+    const isPasswordValid = await deps.verifyPassword(
+      password,
+      user?.password ?? NO_ACCOUNT_HASH
+    );
+    if (!user?.password || !isPasswordValid) return null;
+    await deps.clearAttempts(email);
 
     return {
       id: user.id,
@@ -71,6 +91,7 @@ export async function authorizeCredentials(
       businessId: user.businesses[0]?.businessId,
     };
   } catch (error) {
+    if (error instanceof TooManyAttempts) throw error;
     deps.logError('Credentials sign-in could not be checked', error);
     throw new ServiceUnavailable();
   }

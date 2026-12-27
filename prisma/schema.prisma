@@ -1555,6 +1555,17 @@ enum SecurityViolationType {
 // SECURITY & AUDIT LOGGING
 // ============================================================================
 
+/// How many times something was tried in its current window
+/// (lib/security/attempts.ts). `key` is a hash: no address or email is kept.
+model AttemptCount {
+  key      String   @id
+  count    Int
+  resetsAt DateTime
+
+  @@index([resetsAt])
+  @@map("attempt_counts")
+}
+
 model SecurityLog {
   id              String                @id @default(cuid())
   type            SecurityViolationType

@@ -62,3 +62,9 @@ export const joinSalon = (join: {
   name?: string;
   password: string;
 }) => call<{ ok: true }>('/api/staff/invite/accept', 'POST', join);
+
+export const removeStylist = (businessId: string, staffId: string) =>
+  call<{ ok: true }>(
+    `/api/businesses/${businessId}/staff/${staffId}`,
+    'DELETE'
+  );

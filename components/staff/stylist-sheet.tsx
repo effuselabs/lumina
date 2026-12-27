@@ -8,7 +8,23 @@ import {
   BottomSheetDescription,
   BottomSheetTitle,
 } from '@/components/ui/bottom-sheet';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/toast';
+import {
+  InvitationRequestError,
+  removeStylist,
+} from '@/lib/staff/invitations-client';
 import { saveStylistHours } from '@/lib/settings/settings-client';
 import type { EditableDay } from '@/lib/staff/week-summary';
 import { useRouter } from 'next/navigation';
@@ -52,6 +68,7 @@ export default function StylistSheet({
             businessId={businessId}
             stylist={stylist}
             onEditDetails={onEditDetails}
+            onRemoved={onClose}
           />
         </BottomSheetContent>
       )}
@@ -63,10 +80,12 @@ function SheetBody({
   businessId,
   stylist,
   onEditDetails,
+  onRemoved,
 }: {
   businessId: string;
   stylist: StaffRow;
   onEditDetails: (stylist: StaffRow) => void;
+  onRemoved: () => void;
 }) {
   return (
     <div className="flex flex-col gap-8 pb-2">
@@ -124,7 +143,90 @@ function SheetBody({
           </Button>
         </div>
       )}
+
+      {stylist.leaving && (
+        <LeaveTeam
+          businessId={businessId}
+          stylist={stylist}
+          upcoming={stylist.leaving.upcoming}
+          onRemoved={onRemoved}
+        />
+      )}
     </div>
+  );
+}
+
+/** Taking someone off the team: what it does, then the question. */
+function LeaveTeam({
+  businessId,
+  stylist,
+  upcoming,
+  onRemoved,
+}: {
+  businessId: string;
+  stylist: StaffRow;
+  upcoming: number;
+  onRemoved: () => void;
+}) {
+  const router = useRouter();
+  const [removing, setRemoving] = useState(false);
+
+  const remove = async () => {
+    setRemoving(true);
+    try {
+      await removeStylist(businessId, stylist.id);
+      toast.success(`${stylist.name} is off the team`);
+      onRemoved();
+      router.refresh();
+    } catch (error) {
+      toast.error(
+        error instanceof InvitationRequestError
+          ? error.message
+          : 'That didn’t work. Try again in a minute.'
+      );
+      setRemoving(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="stylist-leaving">
+      <h3 id="stylist-leaving" className={`${HEADING} mb-1`}>
+        Leaving the salon
+      </h3>
+      <p className="text-ink-soft mb-3 text-sm">
+        Ends their access at once. Their past visits stay.
+      </p>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button variant="outline" disabled={removing}>
+            Remove from the team
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Remove {stylist.name} from the team?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              They can’t open the salon any more, and clients can’t book them.
+              {upcoming > 0 &&
+                ` ${
+                  upcoming === 1
+                    ? 'One visit is still booked with them. It stays'
+                    : `${upcoming} visits are still booked with them. They stay`
+                } on the calendar for you to move.`}{' '}
+              You can invite them back later.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep them</AlertDialogCancel>
+            <AlertDialogAction onClick={remove}>
+              Remove from the team
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
   );
 }
 

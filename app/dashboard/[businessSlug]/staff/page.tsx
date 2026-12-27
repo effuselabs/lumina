@@ -67,6 +67,14 @@ export default async function StaffPage(props: {
         pay: private_ ? stylist.pay : null,
         // A manager changes stylists' details, not an owner's or a manager's
         // (`saveStaffDetails` holds the rule).
+        // Null for whoever can't be removed, or isn't the owner's to.
+        leaving:
+          role === 'OWNER' &&
+          private_ &&
+          stylist.member &&
+          stylist.role !== 'OWNER'
+            ? { upcoming: stylist.upcoming }
+            : null,
         details:
           private_ && (role === 'OWNER' || stylist.role === 'STAFF')
             ? { id: stylist.id, ...stylist.details }

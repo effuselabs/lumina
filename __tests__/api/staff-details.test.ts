@@ -3,7 +3,10 @@
  *
  * @jest-environment node
  */
-import { PUT } from '@/app/api/businesses/[businessId]/staff/[staffId]/route';
+import {
+  DELETE,
+  PUT,
+} from '@/app/api/businesses/[businessId]/staff/[staffId]/route';
 import { prisma } from '@/lib/prisma';
 import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
 import { NextRequest } from 'next/server';
@@ -16,7 +19,11 @@ jest.mock('@/auth', () => ({
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     $transaction: jest.fn((work: Promise<unknown>[]) => Promise.all(work)),
-    businessUser: { findUnique: jest.fn(), update: jest.fn() },
+    businessUser: {
+      findUnique: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn(),
+    },
     staff: { findFirst: jest.fn(), update: jest.fn() },
   },
 }));
@@ -113,4 +120,32 @@ it('answers 404 for a stylist of another salon', async () => {
   expect(prisma.staff.findFirst).toHaveBeenCalledWith(
     expect.objectContaining({ where: { id: STYLIST, businessId: SALON } })
   );
+});
+
+describe('taking someone off the team', () => {
+  const remove = () =>
+    DELETE(new NextRequest('http://localhost/x', { method: 'DELETE' }), {
+      params: Promise.resolve({ businessId: SALON, staffId: STYLIST }),
+    });
+
+  it.each([
+    ['OWNER', 'STAFF', 200],
+    ['OWNER', 'MANAGER', 200],
+    ['OWNER', 'OWNER', 403],
+    ['MANAGER', 'STAFF', 403],
+    ['STAFF', 'STAFF', 403],
+  ] as const)('%s removing a %s answers %i', async (caller, target, status) => {
+    between(caller, target);
+    expect((await remove()).status).toBe(status);
+    const times = status === 200 ? 1 : 0;
+    expect(prisma.businessUser.deleteMany).toHaveBeenCalledTimes(times);
+    expect(prisma.staff.update).toHaveBeenCalledTimes(times);
+  });
+
+  it('answers 404 for another salon’s stylist', async () => {
+    between('OWNER', 'STAFF');
+    asMock(prisma.staff.findFirst).mockResolvedValue(null);
+    expect((await remove()).status).toBe(404);
+    expect(prisma.businessUser.deleteMany).not.toHaveBeenCalled();
+  });
 });

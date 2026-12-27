@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
+import { hash } from 'bcryptjs';
 import { expectNoViolations } from './support/axe';
 import { waitForEmail } from './support/outbox';
 import { seededBusiness } from './support/seeded-business';
@@ -184,6 +185,104 @@ test('an invitation can be cancelled, and its link stops working', async ({
       'used or cancelled'
     );
   } finally {
+    await prisma.staffInvitation.deleteMany({ where: { email } });
+  }
+});
+
+test('someone taken off the team is out at once, and can be invited back', async ({
+  page,
+  browser,
+}) => {
+  const business = await seededBusiness();
+  const email = address();
+  const password = `leave-${Date.now()}-password`;
+  const name = `Noor ${test.info().project.name}`;
+  const { id: userId } = await prisma.user.create({
+    data: {
+      email,
+      name,
+      password: await hash(password, 4),
+      businesses: { create: { businessId: business.id, role: 'STAFF' } },
+      staffProfile: {
+        create: {
+          businessId: business.id,
+          firstName: 'Noor',
+          lastName: 'Haddad',
+          displayName: name,
+        },
+      },
+    },
+    select: { id: true },
+  });
+
+  const theirs = await newContext(browser);
+  try {
+    const stylist = await theirs.newPage();
+    await stylist.goto('/auth/signin');
+    await stylist.locator('#email').fill(email);
+    await stylist.locator('#password').fill(password);
+    await stylist.getByRole('button', { name: /^sign in$/i }).click();
+    await stylist.waitForURL(new RegExp(`/dashboard/${business.slug}`), {
+      timeout: 60_000,
+    });
+    const day = `/api/businesses/${business.id}/desk`;
+    expect((await stylist.request.get(day)).status()).toBe(200);
+
+    await signInAsOwner(page);
+    await page.goto(`/dashboard/${business.slug}/staff`);
+    const sheet = page.locator('[data-stylist-sheet]');
+    await expect(async () => {
+      if (!(await sheet.isVisible())) {
+        await page.locator(`[data-stylist="${name}"] button`).click();
+      }
+      await expect(sheet).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await sheet.getByRole('button', { name: 'Remove from the team' }).click();
+    const question = page.getByRole('alertdialog');
+    await expect(question).toContainText('clients can’t book them');
+    await expectNoViolations(page, '[role="alertdialog"]');
+    await question
+      .getByRole('button', { name: 'Remove from the team' })
+      .click();
+    await expect(page.getByText(`${name} is off the team`)).toBeVisible();
+    await expect(page.locator(`[data-stylist="${name}"]`)).toContainText(
+      'No longer active'
+    );
+
+    // Still signed in, with nothing left to open.
+    expect((await stylist.request.get(day)).status()).toBe(403);
+
+    // Back, on the same staff row, so their history is still theirs.
+    const invited = await page.request.post(
+      `/api/businesses/${business.id}/invitations`,
+      {
+        data: {
+          email,
+          displayName: name,
+          employmentType: 'COMMISSION',
+          commissionRate: 50,
+        },
+      }
+    );
+    expect(invited.status()).toBe(201);
+    const { token } = await prisma.staffInvitation.findFirstOrThrow({
+      where: { email },
+      select: { token: true },
+    });
+    const joined = await stylist.request.post('/api/staff/invite/accept', {
+      data: { token, password },
+    });
+    expect(joined.status()).toBe(201);
+    expect((await stylist.request.get(day)).status()).toBe(200);
+    expect(
+      await prisma.staff.findUnique({
+        where: { userId },
+        select: { isActive: true, endDate: true },
+      })
+    ).toEqual({ isActive: true, endDate: null });
+  } finally {
+    await theirs.close();
+    await prisma.user.deleteMany({ where: { email } });
     await prisma.staffInvitation.deleteMany({ where: { email } });
   }
 });

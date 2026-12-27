@@ -2,6 +2,7 @@ import {
   invalidInvitation,
   invitationFailure,
 } from '@/lib/services/invitation-response';
+import { joinLimits, takeAttempt } from '@/lib/security/attempts';
 import { acceptInvitation } from '@/lib/services/staff-invitations';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -22,6 +23,18 @@ export async function POST(request: NextRequest) {
   }
   const { token, ...person } = parsed.data;
   try {
+    // Joining with an account that exists takes its password, so holding the
+    // invitation mustn't be a way to guess it.
+    if (!(await takeAttempt(joinLimits(token)))) {
+      return NextResponse.json(
+        {
+          error: {
+            userMessage: 'Too many tries. Wait 15 minutes, then try again.',
+          },
+        },
+        { status: 429 }
+      );
+    }
     await acceptInvitation(token, person);
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {

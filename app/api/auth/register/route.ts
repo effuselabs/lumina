@@ -1,5 +1,10 @@
 import { decideSignup, isOpenSignupEnabled } from '@/lib/auth/signup-policy';
 import { prisma } from '@/lib/prisma';
+import {
+  clientAddress,
+  signUpLimits,
+  takeAttempt,
+} from '@/lib/security/attempts';
 import { hash } from 'bcryptjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -37,6 +42,16 @@ export async function POST(request: NextRequest) {
             'Registration is closed on this instance. Ask an owner for an invitation.',
         },
         { status: 403 }
+      );
+    }
+
+    if (!(await takeAttempt(signUpLimits(clientAddress(request.headers))))) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Too many sign-ups from here. Wait an hour, then try again.',
+        },
+        { status: 429 }
       );
     }
 

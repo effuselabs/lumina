@@ -18,6 +18,10 @@ interface RosterStylist {
   email: string;
   role: string;
   active: boolean;
+  /** Still a member, so still able to sign in. */
+  member: boolean;
+  /** Visits booked with them from now on. */
+  upcoming: number;
   week: WeeklyHours;
   services: { id: string; name: string }[];
   pay: string;
@@ -52,7 +56,7 @@ export async function staffRoster(
   { currency, timezone }: { currency: string; timezone: string },
   now: Date = new Date()
 ): Promise<StaffRoster> {
-  const [staff, members, invitations] = await Promise.all([
+  const [staff, members, invitations, booked] = await Promise.all([
     prisma.staff.findMany({
       where: { businessId },
       orderBy: [{ isActive: 'desc' }, { displayName: 'asc' }],
@@ -86,9 +90,19 @@ export async function staffRoster(
       // Never the token: whoever holds it can join the salon (#247).
       select: { id: true, email: true, emailedAt: true, expiresAt: true },
     }),
+    prisma.appointment.groupBy({
+      by: ['staffId'],
+      where: {
+        businessId,
+        startTime: { gte: now },
+        status: { notIn: ['CANCELLED', 'COMPLETED', 'NO_SHOW'] },
+      },
+      _count: true,
+    }),
   ]);
 
   const roleOf = new Map(members.map(member => [member.userId, member.role]));
+  const upcoming = new Map(booked.map(row => [row.staffId, row._count]));
   const weeks = await Promise.all(
     staff.map(person => staffWeek(businessId, person.id))
   );
@@ -111,6 +125,8 @@ export async function staffRoster(
         email: person.user.email,
         role,
         active: person.isActive,
+        member: roleOf.has(person.userId),
+        upcoming: upcoming.get(person.id) ?? 0,
         week: weeks[index],
         services: person.services.map(link => link.service),
         pay: payTerms(terms, currency),
