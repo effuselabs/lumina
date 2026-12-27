@@ -15,6 +15,7 @@ import {
 } from './schedule-cache';
 import { TimeSlot } from './service-duration-validator';
 import { TimeSlotAnalysisEngine } from './time-slot-analysis-engine';
+import { BLOCKING_STATUSES, busyTimes, partsWithin } from './visit-parts';
 
 export interface AppointmentRequest {
   businessId: string;
@@ -241,43 +242,23 @@ export class ConflictDetectionEngine {
     try {
       const conflicts: Conflict[] = [];
 
-      // Query for overlapping appointments
+      const during = partsWithin(
+        request.staffId,
+        request.startTime,
+        request.endTime
+      );
       const overlappingAppointments = await prisma.appointment.findMany({
         where: {
-          staffId: request.staffId,
-          status: {
-            in: ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'],
-          },
+          businessId: request.businessId,
+          status: { in: BLOCKING_STATUSES },
           // Exclude the appointment being rescheduled
           ...(request.excludeAppointmentId && {
             id: { not: request.excludeAppointmentId },
           }),
-          // Check for time overlap using precise comparison
-          OR: [
-            // Appointment starts during requested time
-            {
-              AND: [
-                { startTime: { gte: request.startTime } },
-                { startTime: { lt: request.endTime } },
-              ],
-            },
-            // Appointment ends during requested time
-            {
-              AND: [
-                { endTime: { gt: request.startTime } },
-                { endTime: { lte: request.endTime } },
-              ],
-            },
-            // Appointment completely encompasses requested time
-            {
-              AND: [
-                { startTime: { lte: request.startTime } },
-                { endTime: { gte: request.endTime } },
-              ],
-            },
-          ],
+          parts: { some: during },
         },
         include: {
+          parts: { where: during, orderBy: { startTime: 'asc' } },
           client: {
             select: {
               firstName: true,
@@ -934,11 +915,6 @@ export class ConflictDetectionEngine {
           },
         },
         include: {
-          user: {
-            select: {
-              name: true,
-            },
-          },
           services: {
             where: {
               serviceId: { in: request.serviceIds },
@@ -977,7 +953,7 @@ export class ConflictDetectionEngine {
         if (availableSlots.length > 0) {
           alternatives.push({
             staffId: staff.id,
-            staffName: staff.user.name || staff.displayName,
+            staffName: staff.displayName,
             availableSlots: availableSlots.slice(0, 3), // Limit to 3 slots per staff
           });
         }
@@ -1237,42 +1213,22 @@ export class ConflictDetectionEngine {
         request.endTime.getTime() + bufferMinutes * 60000
       );
 
-      // Query for overlapping appointments with buffer consideration
+      const during = partsWithin(
+        request.staffId,
+        bufferedStartTime,
+        bufferedEndTime
+      );
       const overlappingAppointments = await prisma.appointment.findMany({
         where: {
-          staffId: request.staffId,
-          status: {
-            in: ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'],
-          },
+          businessId: request.businessId,
+          status: { in: BLOCKING_STATUSES },
           ...(request.excludeAppointmentId && {
             id: { not: request.excludeAppointmentId },
           }),
-          // Precise overlap detection with buffer
-          OR: [
-            // Appointment starts within buffered time
-            {
-              AND: [
-                { startTime: { gte: bufferedStartTime } },
-                { startTime: { lt: bufferedEndTime } },
-              ],
-            },
-            // Appointment ends within buffered time
-            {
-              AND: [
-                { endTime: { gt: bufferedStartTime } },
-                { endTime: { lte: bufferedEndTime } },
-              ],
-            },
-            // Appointment completely encompasses buffered time
-            {
-              AND: [
-                { startTime: { lte: bufferedStartTime } },
-                { endTime: { gte: bufferedEndTime } },
-              ],
-            },
-          ],
+          parts: { some: during },
         },
         include: {
+          parts: { where: during, orderBy: { startTime: 'asc' } },
           client: {
             select: {
               firstName: true,
@@ -1303,11 +1259,12 @@ export class ConflictDetectionEngine {
         const serviceNames = appointment.services.map(s => s.service.name);
 
         // Calculate overlap details
+        const [busy = appointment] = appointment.parts;
         const overlapStart = new Date(
-          Math.max(request.startTime.getTime(), appointment.startTime.getTime())
+          Math.max(request.startTime.getTime(), busy.startTime.getTime())
         );
         const overlapEnd = new Date(
-          Math.min(request.endTime.getTime(), appointment.endTime.getTime())
+          Math.min(request.endTime.getTime(), busy.endTime.getTime())
         );
         const overlapMinutes = Math.floor(
           (overlapEnd.getTime() - overlapStart.getTime()) / (1000 * 60)
@@ -1610,33 +1567,26 @@ export class ConflictDetectionEngine {
 
     try {
       // Check for back-to-back appointments (potential rush)
-      const adjacentAppointments = await prisma.appointment.findMany({
+      const adjacentAppointments = await prisma.appointmentPart.count({
         where: {
           staffId: request.staffId,
-          status: {
-            in: ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'],
+          appointment: {
+            businessId: request.businessId,
+            status: { in: BLOCKING_STATUSES },
+            ...(request.excludeAppointmentId && {
+              id: { not: request.excludeAppointmentId },
+            }),
           },
-          ...(request.excludeAppointmentId && {
-            id: { not: request.excludeAppointmentId },
-          }),
           OR: [
-            // Appointment ending right when this one starts
+            // Ending right when this one starts
             { endTime: request.startTime },
-            // Appointment starting right when this one ends
+            // Starting right when this one ends
             { startTime: request.endTime },
           ],
         },
-        include: {
-          client: {
-            select: {
-              firstName: true,
-              lastName: true,
-            },
-          },
-        },
       });
 
-      if (adjacentAppointments.length > 0) {
+      if (adjacentAppointments > 0) {
         warnings.push({
           type: ConflictType.STAFF_UNAVAILABLE,
           severity: ConflictSeverity.WARNING,
@@ -1737,16 +1687,11 @@ export class ConflictDetectionEngine {
       const endOfDay = new Date(date);
       endOfDay.setHours(23, 59, 59, 999);
 
-      const conflicts = await prisma.appointment.findMany({
-        where: {
-          staffId,
-          startTime: { gte: startOfDay, lte: endOfDay },
-          status: { in: ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'] },
-        },
-        select: {
-          startTime: true,
-          endTime: true,
-        },
+      const conflicts = await busyTimes(prisma, {
+        businessId,
+        staffIds: [staffId],
+        from: startOfDay,
+        until: endOfDay,
       });
 
       const continuousSlots: Array<{

@@ -25,6 +25,7 @@ jest.mock('@/lib/prisma', () => ({
       deleteMany: jest.fn(),
     },
     staff: { findFirst: jest.fn(), update: jest.fn() },
+    staffInvitation: { deleteMany: jest.fn() },
   },
 }));
 
@@ -44,7 +45,9 @@ function between(caller: string | null, target: string) {
     async ({ where }: { where: { businessId_userId: { userId: string } } }) => {
       const role =
         where.businessId_userId.userId === 'caller' ? caller : target;
-      return role ? { role } : null;
+      return role
+        ? { id: `${where.businessId_userId.userId}-here`, role }
+        : null;
     }
   );
 }
@@ -96,7 +99,7 @@ it('saves the details as sent, and the role on the membership', async () => {
     data: details,
   });
   expect(prisma.businessUser.update).toHaveBeenCalledWith({
-    where: { businessId_userId: { businessId: SALON, userId: 'target' } },
+    where: { id: 'target-here' },
     data: { role: 'MANAGER' },
   });
 });
@@ -140,6 +143,23 @@ describe('taking someone off the team', () => {
     const times = status === 200 ? 1 : 0;
     expect(prisma.businessUser.deleteMany).toHaveBeenCalledTimes(times);
     expect(prisma.staff.update).toHaveBeenCalledTimes(times);
+  });
+
+  it('takes off someone who never signed in, and their waiting invitation', async () => {
+    between('OWNER', 'STAFF');
+    asMock(prisma.staff.findFirst).mockResolvedValue({
+      userId: null,
+      isActive: true,
+    });
+    expect((await remove()).status).toBe(200);
+    expect(prisma.businessUser.deleteMany).not.toHaveBeenCalled();
+    expect(asMock(prisma.staff.update).mock.calls[0][0]).toMatchObject({
+      where: { id: STYLIST },
+      data: { isActive: false },
+    });
+    expect(prisma.staffInvitation.deleteMany).toHaveBeenCalledWith({
+      where: { businessId: SALON, staffId: STYLIST, status: 'PENDING' },
+    });
   });
 
   it('answers 404 for another salon’s stylist', async () => {

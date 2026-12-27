@@ -52,18 +52,18 @@ export function gaps(day: CalendarDay, now: number): Gap[] {
   const found: Gap[] = [];
   for (const stylist of day.stylists) {
     const held = day.visits
-      .filter(
-        visit => visit.staffId === stylist.id && HOLDING.has(visit.status)
-      )
+      .filter(visit => HOLDING.has(visit.status))
+      .flatMap(visit => visit.parts)
+      .filter(part => part.staffId === stylist.id)
       .sort((a, b) => a.start - b.start);
     for (const window of stylist.windows) {
       let cursor = Math.max(window.start, from);
-      for (const visit of held) {
-        if (visit.end <= cursor || visit.start >= window.end) continue;
-        if (visit.start - cursor >= SHORTEST_GAP) {
-          found.push({ staffId: stylist.id, start: cursor, end: visit.start });
+      for (const part of held) {
+        if (part.end <= cursor || part.start >= window.end) continue;
+        if (part.start - cursor >= SHORTEST_GAP) {
+          found.push({ staffId: stylist.id, start: cursor, end: part.start });
         }
-        cursor = Math.max(cursor, visit.end);
+        cursor = Math.max(cursor, part.end);
       }
       if (window.end - cursor >= SHORTEST_GAP) {
         found.push({ staffId: stylist.id, start: cursor, end: window.end });
@@ -112,7 +112,9 @@ export function stylistsDay(day: CalendarDay, staffId: string): CalendarDay {
   return {
     ...day,
     stylists: day.stylists.filter(stylist => stylist.id === staffId),
-    visits: day.visits.filter(visit => visit.staffId === staffId),
+    visits: day.visits.filter(visit =>
+      visit.parts.some(part => part.staffId === staffId)
+    ),
   };
 }
 

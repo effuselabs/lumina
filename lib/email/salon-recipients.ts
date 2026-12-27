@@ -7,8 +7,8 @@ export interface SalonRecipient {
 }
 
 /**
- * Who at the salon is emailed when a client books: the stylist booked, and
- * every owner of the business, each once.
+ * Who at the salon is emailed when a client books: the stylist booked, if
+ * they have an account (#276), and every owner of the business, each once.
  *
  * Both lookups are scoped by `businessId`, so a staff id from another salon —
  * the public booking route takes it from the request body — finds nobody
@@ -34,7 +34,9 @@ export async function salonRecipientsForBooking(
   ]);
 
   const candidates: SalonRecipient[] = [
-    ...(staff ? [{ email: staff.user.email, name: staff.displayName }] : []),
+    ...(staff?.user
+      ? [{ email: staff.user.email, name: staff.displayName }]
+      : []),
     ...owners.map(({ user }) => ({
       email: user.email,
       name: user.name || 'there',

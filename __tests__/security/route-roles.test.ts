@@ -64,6 +64,7 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
     POST: 'manager',
     DELETE: 'manager',
   },
+  '/api/businesses/[businessId]/staff': { POST: 'manager' },
   '/api/businesses/[businessId]/staff/[staffId]': {
     PUT: 'manager',
     DELETE: 'owner',

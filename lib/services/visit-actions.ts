@@ -13,7 +13,8 @@ import {
   businessTimeToInstant,
   dayOfWeekFor,
 } from './business-time';
-import { claimSlot, holdsSlot } from './staff-schedule-lock';
+import { claimSlot } from './staff-schedule-lock';
+import { VISIT_PARTS, holdsSlot, moveParts, replaceParts } from './visit-parts';
 
 /**
  * What staff do to a booked visit from the calendar (#160): check the client
@@ -70,6 +71,7 @@ async function findVisit(businessId: string, appointmentId: string) {
       status: true,
       checkedInAt: true,
       services: { select: { serviceId: true } },
+      parts: VISIT_PARTS,
     },
   });
   if (!visit) {
@@ -226,24 +228,26 @@ export async function moveVisit(request: MoveRequest) {
     }
   }
 
+  const parts = moveParts(visit.parts, {
+    startTime,
+    from: visit.staffId,
+    to: staffId,
+  });
   const moved = await prisma.$transaction(async tx => {
-    if (
-      !(await claimSlot(tx, {
-        businessId,
-        staffId,
-        startTime,
-        endTime,
-        excludeId: visit.id,
-      }))
-    ) {
+    if (!(await claimSlot(tx, { businessId, parts, excludeId: visit.id }))) {
       return false;
     }
+    await replaceParts(tx, visit.id, parts);
     await tx.appointment.update({
       where: { id: visit.id },
       data: { staffId, startTime, endTime },
     });
     await tx.appointmentService.updateMany({
-      where: { appointmentId: visit.id },
+      // A service a second stylist does stays theirs.
+      where: {
+        appointmentId: visit.id,
+        OR: [{ assignedStaffId: visit.staffId }, { assignedStaffId: null }],
+      },
       data: { assignedStaffId: staffId },
     });
     return true;

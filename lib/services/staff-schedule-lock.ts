@@ -1,7 +1,5 @@
 import type { Prisma } from '@prisma/client';
-
-/** Statuses that hold a staff member's time. */
-const BLOCKING_STATUSES = ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'] as const;
+import { BLOCKING_STATUSES, type VisitPart, partsWithin } from './visit-parts';
 
 /**
  * Serialise appointment writes for one staff member until the transaction
@@ -22,30 +20,29 @@ async function lockStaffSchedule(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${staffId}, 0))`;
 }
 
-/**
- * Whether the staff member already has an appointment overlapping
- * [startTime, endTime). Touching ends — one finishing at 10:00, the next
- * starting at 10:00 — do not overlap. A reschedule passes its own id as
- * `excludeId`, so an appointment never clashes with where it is now.
- */
+interface Slot {
+  businessId: string;
+  /** The stretches the visit holds, and whose time each one is. */
+  parts: VisitPart[];
+  /** The visit itself when it moves, so it never clashes with where it is. */
+  excludeId?: string;
+}
+
+/** Whether any part overlaps something its stylist already has. */
 export async function hasOverlappingAppointment(
   tx: Prisma.TransactionClient,
-  slot: {
-    businessId: string;
-    staffId: string;
-    startTime: Date;
-    endTime: Date;
-    excludeId?: string;
-  }
+  { businessId, parts, excludeId }: Slot
 ): Promise<boolean> {
-  const clash = await tx.appointment.findFirst({
+  const clash = await tx.appointmentPart.findFirst({
     where: {
-      businessId: slot.businessId,
-      staffId: slot.staffId,
-      status: { in: [...BLOCKING_STATUSES] },
-      startTime: { lt: slot.endTime },
-      endTime: { gt: slot.startTime },
-      ...(slot.excludeId && { id: { not: slot.excludeId } }),
+      OR: parts.map(part =>
+        partsWithin(part.staffId, part.startTime, part.endTime)
+      ),
+      appointment: {
+        businessId,
+        status: { in: BLOCKING_STATUSES },
+        ...(excludeId && { id: { not: excludeId } }),
+      },
     },
     select: { id: true },
   });
@@ -61,28 +58,20 @@ export class SlotTakenError extends Error {
 }
 
 /**
- * Take the staff member's lock, then check the slot is free. Call it inside
- * the transaction that writes the appointment, before the write: the lock is
- * what makes the answer still true when the write lands.
+ * Take the lock of every stylist the visit needs, then check the slot is
+ * free. Call it inside the transaction that writes the appointment, before
+ * the write: the lock is what makes the answer still true when the write
+ * lands.
  *
  * Every path that puts an appointment into a slot — booking, rescheduling,
  * reinstating a cancelled one — goes through here.
  */
 export async function claimSlot(
   tx: Prisma.TransactionClient,
-  slot: {
-    businessId: string;
-    staffId: string;
-    startTime: Date;
-    endTime: Date;
-    excludeId?: string;
-  }
+  slot: Slot
 ): Promise<boolean> {
-  await lockStaffSchedule(tx, slot.staffId);
+  // Always in the same order, so two shared visits can't wait on each other.
+  const stylists = [...new Set(slot.parts.map(part => part.staffId))].sort();
+  for (const staffId of stylists) await lockStaffSchedule(tx, staffId);
   return !(await hasOverlappingAppointment(tx, slot));
-}
-
-/** Whether an appointment in this status occupies its slot. */
-export function holdsSlot(status: string): boolean {
-  return (BLOCKING_STATUSES as readonly string[]).includes(status);
 }

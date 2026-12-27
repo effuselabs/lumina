@@ -106,6 +106,8 @@ test('an invited stylist gets the email, joins from it and signs in', async ({
     await expect(page.locator('[data-stylist="Mia"]')).toBeVisible();
     await expect(row).toHaveCount(0);
   } finally {
+    // The stylist outlives their account, so first.
+    await prisma.staff.deleteMany({ where: { user: { email } } });
     await prisma.user.deleteMany({ where: { email } });
     await prisma.staffInvitation.deleteMany({ where: { email } });
   }
@@ -203,7 +205,7 @@ test('someone taken off the team is out at once, and can be invited back', async
       name,
       password: await hash(password, 4),
       businesses: { create: { businessId: business.id, role: 'STAFF' } },
-      staffProfile: {
+      stylistAt: {
         create: {
           businessId: business.id,
           firstName: 'Noor',
@@ -276,12 +278,14 @@ test('someone taken off the team is out at once, and can be invited back', async
     expect((await stylist.request.get(day)).status()).toBe(200);
     expect(
       await prisma.staff.findUnique({
-        where: { userId },
+        where: { businessId_userId: { businessId: business.id, userId } },
         select: { isActive: true, endDate: true },
       })
     ).toEqual({ isActive: true, endDate: null });
   } finally {
     await theirs.close();
+    // The stylist outlives their account, so first.
+    await prisma.staff.deleteMany({ where: { user: { email } } });
     await prisma.user.deleteMany({ where: { email } });
     await prisma.staffInvitation.deleteMany({ where: { email } });
   }

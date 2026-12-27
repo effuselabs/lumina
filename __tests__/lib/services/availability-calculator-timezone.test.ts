@@ -34,6 +34,7 @@ jest.mock('@/lib/prisma', () => ({
     staffAvailability: { findMany: jest.fn() },
     staffAvailabilityOverride: { findUnique: jest.fn() },
     appointment: { findMany: jest.fn() },
+    appointmentPart: { findMany: jest.fn() },
     timeOffRequest: { findMany: jest.fn() },
     businessHoliday: { findMany: jest.fn() },
   },
@@ -86,6 +87,7 @@ describe('AvailabilityCalculator — business timezone', () => {
       { startTime: '09:00', endTime: '17:00' },
     ]);
     asMock(mockPrisma.appointment.findMany).mockResolvedValue([]);
+    asMock(mockPrisma.appointmentPart.findMany).mockResolvedValue([]);
     asMock(mockPrisma.timeOffRequest.findMany).mockResolvedValue([]);
     asMock(mockPrisma.businessHoliday.findMany).mockResolvedValue([]);
     asMock(AvailabilityCache.get).mockResolvedValue(null);

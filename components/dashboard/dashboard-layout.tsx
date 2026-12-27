@@ -2,7 +2,6 @@
 
 import { useDevicePreferences } from '@/components/device/device-context';
 import { useOptionalDesk } from '@/components/desk/desk-context';
-import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 import { DashboardHeader } from './dashboard-header';
 import { navigationFor } from './navigation';
@@ -14,7 +13,6 @@ interface DashboardLayoutProps {
   userRole: string;
   userName: string;
   businessName: string;
-  className?: string;
 }
 
 /**
@@ -29,7 +27,6 @@ export function DashboardLayout({
   userRole,
   userName,
   businessName,
-  className,
 }: DashboardLayoutProps) {
   const pathname = usePathname();
   const desk = useOptionalDesk();
@@ -38,7 +35,7 @@ export function DashboardLayout({
   const overviewHref = `/dashboard/${businessSlug}`;
 
   return (
-    <div className={cn('dashboard-main bg-canvas', className)}>
+    <div className="dashboard-main bg-canvas">
       <DashboardHeader
         businessName={businessName}
         userName={userName}

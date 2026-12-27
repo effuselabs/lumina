@@ -3,15 +3,23 @@
 import { FirstLight } from '@/components/brand/first-light';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import { useThemeSwitcher } from '@/hooks/use-theme-switcher';
-import { cn } from '@/lib/utils';
+// Not `cn`: tailwind-merge is 8 KB, on every dashboard page (#152).
+import { clsx } from 'clsx';
 import { LogOut, Moon, Search, Sun } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 import Link from 'next/link';
+import { useContext } from 'react';
 import { type NavigationItem, isCurrent } from './navigation';
+import { SeveralSalonsContext } from './salons-context';
+
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-focus focus-visible:ring-4 focus-visible:ring-focus-halo';
 
 /** The ring and halo every control in the shell shows on keyboard focus. */
-export const shellFocus =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:ring-4 focus-visible:ring-focus-halo';
+export const shellFocus = `${focusRing} focus-visible:outline-offset-2`;
+
+/** The same, drawn inside a control that fills its bar's height. */
+export const shellFocusInset = `${focusRing} focus-visible:outline-offset-[-2px]`;
 
 interface DashboardHeaderProps {
   businessName: string;
@@ -37,6 +45,7 @@ export function DashboardHeader({
   pathname,
   onSearch,
 }: DashboardHeaderProps) {
+  const severalSalons = useContext(SeveralSalonsContext);
   return (
     <header
       data-glass="desktop"
@@ -45,7 +54,7 @@ export function DashboardHeader({
       <div className="flex h-14 items-center gap-4 px-4 sm:px-6">
         <Link
           href={overviewHref}
-          className={cn(
+          className={clsx(
             'flex min-w-0 items-center gap-2.5 rounded-md',
             shellFocus
           )}
@@ -55,6 +64,14 @@ export function DashboardHeader({
             {businessName}
           </span>
         </Link>
+        {severalSalons && (
+          <Link
+            href="/dashboard"
+            className={clsx(iconButton, '-ml-2 px-2 text-sm font-medium')}
+          >
+            Switch<span className="sr-only"> salon</span>
+          </Link>
+        )}
 
         <nav aria-label="Main" className="ml-2 hidden h-full lg:block">
           <ul className="flex h-full items-stretch">
@@ -65,10 +82,9 @@ export function DashboardHeader({
                   <Link
                     href={item.href}
                     aria-current={current ? 'page' : undefined}
-                    className={cn(
+                    className={clsx(
                       'text-ink hover:text-ink-strong aria-[current=page]:text-ink-strong relative flex items-center px-2.5 text-sm font-medium transition-colors duration-(--duration-fast)',
-                      shellFocus,
-                      'focus-visible:outline-offset-[-2px]'
+                      shellFocusInset
                     )}
                   >
                     {item.label}
@@ -92,7 +108,7 @@ export function DashboardHeader({
           {onSearch && (
             <button
               type="button"
-              className={cn(iconButton, 'px-2.5 text-sm font-medium')}
+              className={clsx(iconButton, 'px-2.5 text-sm font-medium')}
               onClick={onSearch}
               aria-keyshortcuts="Meta+K Control+K"
             >
@@ -109,7 +125,7 @@ export function DashboardHeader({
   );
 }
 
-const iconButton = cn(
+const iconButton = clsx(
   'text-ink hover:bg-surface-raised hover:text-ink-strong inline-flex h-10 items-center justify-center gap-2 rounded-lg transition-colors duration-(--duration-fast)',
   shellFocus
 );
@@ -121,7 +137,7 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      className={cn(iconButton, 'w-10')}
+      className={clsx(iconButton, 'w-10')}
       onClick={toggleTheme}
       disabled={isTransitioning}
       aria-label={label}
@@ -141,7 +157,7 @@ function SignOutButton() {
   return (
     <button
       type="button"
-      className={cn(iconButton, 'px-2.5 text-sm font-medium')}
+      className={clsx(iconButton, 'px-2.5 text-sm font-medium')}
       onClick={() => signOut({ callbackUrl: '/auth/signin' })}
     >
       <LogOut className="h-5 w-5" aria-hidden="true" />

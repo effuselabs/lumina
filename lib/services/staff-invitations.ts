@@ -43,6 +43,12 @@ export const invitationSchema = staffDataSchema.extend({
   message: z.string().trim().max(1000).optional(),
 });
 
+/** Inviting someone already on the calendar, whose terms are on their row. */
+export const stylistInvitationSchema = z.strictObject({
+  staffId: z.string().cuid(),
+  email: z.string().trim().toLowerCase().email(),
+});
+
 /** An invitation that can't be made or taken up, and what to say about it. */
 export class InvitationError extends Error {
   constructor(
@@ -126,7 +132,74 @@ export async function inviteStylist(
   input: z.output<typeof invitationSchema>
 ): Promise<InvitationSent> {
   const { email, role, message, ...staffData } = input;
+  return invite(businessId, invitedBy, { email, role, message, staffData });
+}
 
+/**
+ * Give a stylist who was added by name their own sign-in (#276). They join
+ * as the stylist they already are, with their hours, services and visits.
+ */
+export async function inviteExistingStylist(
+  businessId: string,
+  invitedBy: string,
+  { staffId, email }: z.output<typeof stylistInvitationSchema>
+): Promise<InvitationSent> {
+  const stylist = await prisma.staff.findFirst({
+    where: { id: staffId, businessId, isActive: true },
+    select: {
+      userId: true,
+      displayName: true,
+      title: true,
+      employmentType: true,
+      commissionRate: true,
+      chairRentalAmount: true,
+      chairRentalPeriod: true,
+      baseSalary: true,
+    },
+  });
+  if (!stylist) {
+    throw new InvitationError(404, 'They’re no longer on the team.');
+  }
+  if (stylist.userId) {
+    throw new InvitationError(409, 'They already sign in to Lumina.');
+  }
+  // One invitation each: a second address replaces the first.
+  await prisma.staffInvitation.deleteMany({
+    where: { businessId, staffId, status: 'PENDING' },
+  });
+  return invite(businessId, invitedBy, {
+    email,
+    role: 'STAFF',
+    staffId,
+    staffData: staffDataSchema.parse({
+      displayName: stylist.displayName,
+      title: stylist.title ?? undefined,
+      employmentType: stylist.employmentType,
+      commissionRate: stylist.commissionRate?.toNumber(),
+      chairRentalAmount: stylist.chairRentalAmount?.toNumber(),
+      chairRentalPeriod: stylist.chairRentalPeriod ?? undefined,
+      baseSalary: stylist.baseSalary?.toNumber(),
+    }),
+  });
+}
+
+async function invite(
+  businessId: string,
+  invitedBy: string,
+  {
+    email,
+    role,
+    message,
+    staffId = null,
+    staffData,
+  }: {
+    email: string;
+    role: 'STAFF' | 'MANAGER';
+    message?: string;
+    staffId?: string | null;
+    staffData: z.output<typeof staffDataSchema>;
+  }
+): Promise<InvitationSent> {
   const member = await prisma.businessUser.findFirst({
     where: {
       businessId,
@@ -152,6 +225,7 @@ export async function inviteStylist(
     role,
     message: message || null,
     staffData,
+    staffId,
     invitedBy,
     token: randomBytes(32).toString('hex'),
     expiresAt: new Date(Date.now() + VALID_FOR_MS),
@@ -342,6 +416,19 @@ export async function acceptInvitation(
           role: invitation.role,
         },
       });
+      // Already on the calendar without an account: this gives them one, and
+      // leaves their row as the salon has it.
+      if (invitation.staffId) {
+        const { count: linked } = await tx.staff.updateMany({
+          where: {
+            id: invitation.staffId,
+            businessId: invitation.businessId,
+            userId: null,
+          },
+          data: { userId, isActive: true, endDate: null },
+        });
+        if (linked === 1) return;
+      }
       const details = {
         ...splitName(name),
         displayName: terms.displayName,
@@ -365,11 +452,11 @@ export async function acceptInvitation(
       }
     });
   } catch (error) {
-    // A person is a stylist at one salon (Staff.userId is unique).
+    // One membership and one stylist's row each, in any one salon.
     if (isTaken(error)) {
       throw new InvitationError(
         409,
-        'This account already belongs to a stylist. Ask the salon to invite you at another email address.'
+        'This account is on the team already. Sign in to open the salon.'
       );
     }
     throw error;

@@ -51,7 +51,7 @@ async function linkDemoStylists(
 ) {
   for (const user of users) {
     const linked = await prisma.staff.findUnique({
-      where: { userId: user.id },
+      where: { businessId_userId: { businessId, userId: user.id } },
       select: { id: true },
     });
     if (linked) continue;
@@ -642,6 +642,13 @@ async function main() {
       data: {
         ...appointmentInfo,
         businessId: demoBusiness.id,
+        parts: {
+          create: {
+            staffId: appointmentInfo.staffId,
+            startTime: appointmentInfo.startTime,
+            endTime: appointmentInfo.endTime,
+          },
+        },
       },
     });
 

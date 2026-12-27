@@ -101,15 +101,14 @@ the scripts Lumina sent it
 
 ### Stage 2: run a whole day
 
-Three of these change how data is stored, and go first because that is cheap
-only while there is no real data: sales, stylists apart from sign-ins, and a
-visit in parts.
+Three of these changed how data is stored, and went first because that is
+cheap only while there is no real data: sales, stylists apart from sign-ins
+(#276), and a visit in parts (#277). Whether a stylist is free is read from a
+visit's parts, `lib/services/visit-parts.ts`, never from its own times.
 
 | Work                                              | Issue                                                   | Size |
 | ------------------------------------------------- | ------------------------------------------------------- | ---- |
 | **Sales, tax and tips:** record how a client paid | [#267](https://github.com/effuselabs/lumina/issues/267) | L    |
-| **Stylists** without a sign-in, or in two salons  | [#276](https://github.com/effuselabs/lumina/issues/276) | M    |
-| **A visit in parts**                              | [#277](https://github.com/effuselabs/lumina/issues/277) | M    |
 | Finish a visit, or mark a no-show                 | [#266](https://github.com/effuselabs/lumina/issues/266) | M    |
 | Tax by service and product                        | [#268](https://github.com/effuselabs/lumina/issues/268) | M    |
 | The day's total, and closing the till             | [#269](https://github.com/effuselabs/lumina/issues/269) | M    |

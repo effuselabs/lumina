@@ -15,11 +15,14 @@ interface RosterStylist {
   name: string;
   firstName: string;
   title: string | null;
-  email: string;
+  /** Null for someone with no account (#276). */
+  email: string | null;
   role: string;
   active: boolean;
-  /** Still a member, so still able to sign in. */
-  member: boolean;
+  /** Still here: a member, or active if they never had an account. */
+  onTeam: boolean;
+  /** The address an account-less stylist has been invited at, if any. */
+  invitedAt: string | null;
   /** Visits booked with them from now on. */
   upcoming: number;
   week: WeeklyHours;
@@ -88,7 +91,13 @@ export async function staffRoster(
       where: { businessId, status: 'PENDING', expiresAt: { gt: now } },
       orderBy: { createdAt: 'desc' },
       // Never the token: whoever holds it can join the salon (#247).
-      select: { id: true, email: true, emailedAt: true, expiresAt: true },
+      select: {
+        id: true,
+        email: true,
+        emailedAt: true,
+        expiresAt: true,
+        staffId: true,
+      },
     }),
     prisma.appointment.groupBy({
       by: ['staffId'],
@@ -116,16 +125,20 @@ export async function staffRoster(
         chairRentalPeriod: person.chairRentalPeriod,
         baseSalary: amount(person.baseSalary),
       };
-      const role = roleOf.get(person.userId) ?? 'STAFF';
+      const membership = person.userId ? roleOf.get(person.userId) : undefined;
+      const role = membership ?? 'STAFF';
       return {
         id: person.id,
         name: person.displayName,
         firstName: person.firstName,
         title: person.title,
-        email: person.user.email,
+        email: person.user?.email ?? null,
         role,
         active: person.isActive,
-        member: roleOf.has(person.userId),
+        onTeam: person.userId ? membership !== undefined : person.isActive,
+        invitedAt:
+          invitations.find(({ staffId }) => staffId === person.id)?.email ??
+          null,
         upcoming: upcoming.get(person.id) ?? 0,
         week: weeks[index],
         services: person.services.map(link => link.service),

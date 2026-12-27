@@ -30,6 +30,7 @@ function visit(
     staffId,
     start,
     end,
+    parts: [{ staffId, start, end }],
     startTime: '',
     endTime: '',
     status: 'SCHEDULED',
@@ -120,6 +121,20 @@ describe("today's figures", () => {
 });
 
 describe('gaps', () => {
+  it('counts the time colour develops as free, and a second stylist’s part as held (#277)', () => {
+    const shared = visit('mike', h(12), h(14), {
+      parts: [
+        { staffId: 'mike', start: h(12), end: h(12, 30) },
+        { staffId: 'emma', start: h(13, 30), end: h(14) },
+      ],
+    });
+    expect(gaps(dayOf([shared]), h(12))).toEqual([
+      { staffId: 'mike', start: h(12, 30), end: h(17) },
+      { staffId: 'emma', start: h(13), end: h(13, 30) },
+      { staffId: 'emma', start: h(14), end: h(17) },
+    ]);
+  });
+
   it('starts at the next quarter hour, and skips what is held', () => {
     expect(gaps(DAY, NOW)).toEqual([
       { staffId: 'mike', start: h(12), end: h(17) },

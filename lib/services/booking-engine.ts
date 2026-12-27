@@ -440,16 +440,11 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
     }
   }
 
+  const parts = [{ staffId, startTime, endTime }];
+
   // The fast path: a slot that is plainly taken fails before a client record
   // is written. It cannot be the guarantee — that is the lock below.
-  if (
-    await hasOverlappingAppointment(prisma, {
-      businessId,
-      staffId,
-      startTime,
-      endTime,
-    })
-  ) {
+  if (await hasOverlappingAppointment(prisma, { businessId, parts })) {
     throw await slotTakenError(businessId, staffId, startTime, serviceIds);
   }
 
@@ -463,7 +458,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
   // member's lock, so of several concurrent requests for one slot exactly
   // one is booked and the rest see the slot taken.
   const created = await prisma.$transaction(async tx => {
-    if (!(await claimSlot(tx, { businessId, staffId, startTime, endTime }))) {
+    if (!(await claimSlot(tx, { businessId, parts }))) {
       return null;
     }
     const appointment = await tx.appointment.create({
@@ -484,6 +479,7 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
         clientEmail: client.email,
         clientPhone: client.phone,
         internalNotes: `Confirmation: ${number}`,
+        parts: { create: parts },
       },
       select: { id: true, startTime: true, endTime: true },
     });

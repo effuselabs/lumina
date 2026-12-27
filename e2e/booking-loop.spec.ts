@@ -149,7 +149,7 @@ test.describe('booking loop', () => {
         where: {
           OR: [
             { businesses: { some: { businessId: business.id } } },
-            { staffProfile: { businessId: business.id } },
+            { stylistAt: { some: { businessId: business.id } } },
           ],
         },
         select: { email: true },
@@ -708,6 +708,13 @@ test.describe('booking loop', () => {
             totalDuration: 60,
             totalPrice: 50,
             clientName: 'Concurrent Reschedule',
+            parts: {
+              create: {
+                staffId: staff!.id,
+                startTime: at(hour),
+                endTime: at(hour + 1),
+              },
+            },
             services: {
               create: {
                 serviceId: service!.id,
@@ -892,7 +899,7 @@ test.describe('booking loop', () => {
       where: { id: appointment!.staffId },
       select: { user: { select: { email: true } } },
     });
-    for (const to of new Set([stylist.user.email, DEMO_OWNER_EMAIL])) {
+    for (const to of new Set([stylist.user!.email, DEMO_OWNER_EMAIL])) {
       const alert = await waitForEmail({
         to,
         templateType: 'staff_booking_alert',

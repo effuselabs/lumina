@@ -37,7 +37,12 @@ jest.mock('@/lib/prisma', () => {
       create: jest.fn(),
     },
     user: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn() },
-    staff: { findMany: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
+    staff: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      updateMany: jest.fn(),
+    },
     appointment: { groupBy: jest.fn(async () => []) },
     $queryRaw: jest.fn(),
     attemptCount: { deleteMany: jest.fn() },
@@ -275,6 +280,69 @@ describe('what the owner is told, and who gets the link', () => {
 
   it('can’t be used to make another owner', async () => {
     expect((await inviteMia({ role: 'OWNER' })).status).toBe(400);
+  });
+});
+
+describe('a stylist already on the calendar, with no account (#276)', () => {
+  const STYLIST = 'clstylistaaaaaaaaaaaaaaaa';
+  const inviteStylist = () =>
+    invite(post('/invitations', { staffId: STYLIST, email: MIA }), {
+      params: Promise.resolve({ businessId: SALON }),
+    });
+  const row = (over: object = {}) => ({
+    userId: null,
+    displayName: 'Mia',
+    title: null,
+    employmentType: 'COMMISSION',
+    commissionRate: null,
+    chairRentalAmount: null,
+    chairRentalPeriod: null,
+    baseSalary: null,
+    ...over,
+  });
+
+  beforeEach(() => signedInAs('MANAGER'));
+
+  it('needs only their email, and keeps whose invitation it is', async () => {
+    asMock(prisma.staff.findFirst).mockResolvedValue(row());
+    expect((await inviteStylist()).status).toBe(201);
+    expect(asMock(prisma.staff.findFirst).mock.calls[0][0].where).toEqual({
+      id: STYLIST,
+      businessId: SALON,
+      isActive: true,
+    });
+    expect(
+      asMock(prisma.staffInvitation.upsert).mock.calls[0][0].create
+    ).toMatchObject({ email: MIA, role: 'STAFF', staffId: STYLIST });
+  });
+
+  it.each([
+    ['another salon’s stylist', null, 404],
+    ['someone with an account', row({ userId: 'mia' }), 409],
+  ])('refuses %s', async (_who, found, status) => {
+    asMock(prisma.staff.findFirst).mockResolvedValue(found);
+    expect((await inviteStylist()).status).toBe(status);
+    expect(prisma.staffInvitation.upsert).not.toHaveBeenCalled();
+  });
+
+  it('gives that stylist the account, rather than making a second one', async () => {
+    asMock(prisma.staffInvitation.findUnique).mockResolvedValue(
+      waiting({ staffId: STYLIST })
+    );
+    asMock(prisma.staff.updateMany).mockResolvedValue({ count: 1 });
+    const joined = await accept(
+      post('/accept', { token: 'the-secret-token', password: 'long enough' })
+    );
+    expect(joined.status).toBe(201);
+    expect(asMock(prisma.staff.updateMany).mock.calls).toEqual([
+      [
+        {
+          where: { id: STYLIST, businessId: SALON, userId: null },
+          data: { userId: 'mia', isActive: true, endDate: null },
+        },
+      ],
+    ]);
+    expect(prisma.staff.create).not.toHaveBeenCalled();
   });
 });
 

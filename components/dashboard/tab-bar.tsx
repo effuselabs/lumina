@@ -1,11 +1,11 @@
 'use client';
 
-import { cn } from '@/lib/utils';
+import { clsx } from 'clsx';
 import { Ellipsis, type LucideIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { shellFocus } from './dashboard-header';
+import { shellFocusInset } from './dashboard-header';
 import { type NavigationItem, isCurrent } from './navigation';
 
 const loadMoreSheet = () => import('./more-sheet');
@@ -19,10 +19,9 @@ interface TabBarProps {
   pathname: string;
 }
 
-const tabClass = cn(
+const tabClass = clsx(
   'text-ink aria-[current=page]:text-ink-strong flex h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium',
-  shellFocus,
-  'focus-visible:outline-offset-[-2px]'
+  shellFocusInset
 );
 
 /** The icon, on a pill when its tab is the current one. */
@@ -35,7 +34,7 @@ function TabIcon({
 }) {
   return (
     <span
-      className={cn(
+      className={clsx(
         'flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-(--duration-fast)',
         current && 'bg-ink-strong/10'
       )}

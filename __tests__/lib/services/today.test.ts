@@ -32,6 +32,7 @@ const visit = (id: string, staffId: string) => ({
   staffId,
   start: 14 * 60,
   end: 15 * 60,
+  parts: [{ staffId, start: 14 * 60, end: 15 * 60 }],
   startTime: '',
   endTime: '',
   status: 'SCHEDULED',

@@ -160,7 +160,6 @@ export async function analyticsReport(
       select: {
         id: true,
         displayName: true,
-        user: { select: { name: true } },
       },
     }),
   ]);
@@ -237,7 +236,7 @@ export async function analyticsReport(
   const staffFigures = staff
     .map(member => ({
       staffId: member.id,
-      name: member.displayName || member.user.name || 'Unnamed',
+      name: member.displayName,
       revenue: fromCents(staffRevenue.get(member.id) ?? 0),
       completed: staffCompleted.get(member.id) ?? 0,
     }))

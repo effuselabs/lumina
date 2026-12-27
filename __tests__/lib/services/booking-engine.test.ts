@@ -27,7 +27,8 @@ jest.mock('@/lib/prisma', () => ({
     business: { findUnique: jest.fn() },
     service: { findMany: jest.fn() },
     client: { findFirst: jest.fn() },
-    appointment: { create: jest.fn(), findFirst: jest.fn() },
+    appointment: { create: jest.fn() },
+    appointmentPart: { findFirst: jest.fn() },
     appointmentService: { create: jest.fn() },
     $transaction: jest.fn(),
   },
@@ -213,9 +214,13 @@ describe('hours', () => {
     expect(AvailabilityCalculator.calculateAvailability).not.toHaveBeenCalled();
     expect(claimSlot).toHaveBeenCalledWith(prisma, {
       businessId: SALON,
-      staffId: STYLIST,
-      startTime: START,
-      endTime: new Date('2026-12-09T15:45:00Z'),
+      parts: [
+        {
+          staffId: STYLIST,
+          startTime: START,
+          endTime: new Date('2026-12-09T15:45:00Z'),
+        },
+      ],
     });
   });
 

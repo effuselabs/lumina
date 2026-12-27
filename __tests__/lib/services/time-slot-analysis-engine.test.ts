@@ -27,7 +27,7 @@ jest.mock('@/lib/prisma', () => ({
     staffAvailabilityOverride: {
       findUnique: jest.fn(),
     },
-    appointment: {
+    appointmentPart: {
       findMany: jest.fn(),
     },
     timeOffRequest: {
@@ -83,7 +83,7 @@ describe('TimeSlotAnalysisEngine', () => {
       );
 
       // Mock no appointments
-      asMock(mockPrisma.appointment.findMany).mockResolvedValue([]);
+      asMock(mockPrisma.appointmentPart.findMany).mockResolvedValue([]);
 
       // Mock no time off
       asMock(mockPrisma.timeOffRequest.findMany).mockResolvedValue([]);
@@ -165,7 +165,7 @@ describe('TimeSlotAnalysisEngine', () => {
       );
 
       // Mock existing appointment
-      asMock(mockPrisma.appointment.findMany).mockResolvedValue([
+      asMock(mockPrisma.appointmentPart.findMany).mockResolvedValue([
         {
           staffId: 'staff-1',
           startTime: new Date('2024-01-15T10:00:00Z'),
@@ -298,7 +298,7 @@ describe('TimeSlotAnalysisEngine', () => {
   describe('validateContinuousTimeSlot', () => {
     it('should validate continuous slot without gaps', async () => {
       // Mock no appointments
-      asMock(mockPrisma.appointment.findMany).mockResolvedValue([]);
+      asMock(mockPrisma.appointmentPart.findMany).mockResolvedValue([]);
 
       // Mock no time off
       asMock(mockPrisma.timeOffRequest.findMany).mockResolvedValue([]);
@@ -323,7 +323,7 @@ describe('TimeSlotAnalysisEngine', () => {
 
     it('should detect gaps from appointments', async () => {
       // Mock appointment that creates a gap
-      asMock(mockPrisma.appointment.findMany).mockResolvedValue([
+      asMock(mockPrisma.appointmentPart.findMany).mockResolvedValue([
         {
           staffId: 'staff-1',
           startTime: new Date('2024-01-15T10:15:00Z'),
@@ -356,7 +356,7 @@ describe('TimeSlotAnalysisEngine', () => {
 
     it('should detect gaps from time off', async () => {
       // Mock no appointments
-      asMock(mockPrisma.appointment.findMany).mockResolvedValue([]);
+      asMock(mockPrisma.appointmentPart.findMany).mockResolvedValue([]);
 
       // Mock time off that creates a gap
       asMock(mockPrisma.timeOffRequest.findMany).mockResolvedValue([

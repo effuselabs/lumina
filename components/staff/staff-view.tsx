@@ -18,6 +18,7 @@ import { PendingInvitations } from './pending-invitations';
 
 /** Loaded when first wanted: the sheet, and the older forms it still uses. */
 const StylistSheet = lazy(() => import('./stylist-sheet'));
+const AddStylistSheet = lazy(() => import('./add-stylist-sheet'));
 const InviteDialog = lazy(() =>
   import('./staff-invite-dialog').then(module => ({
     default: module.StaffInviteDialog,
@@ -42,6 +43,10 @@ export interface StaffRow {
   week: EditableDay[] | null;
   email: string | null;
   pay: string | null;
+  /** Has an account, so has a role and can sign in. */
+  account: boolean;
+  /** For someone with no account: where they've been invited, if they have. */
+  signIn: { invitedAt: string | null } | null;
   /** For the owner, about someone they can remove from the team. */
   leaving: { upcoming: number } | null;
   details:
@@ -104,6 +109,7 @@ export function StaffView({
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
   const [sheetWanted, setSheetWanted] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [unsent, setUnsent] = useState<InvitationSent | null>(null);
   const [editing, setEditing] = useState<StaffRow | null>(null);
@@ -144,10 +150,15 @@ export function StaffView({
             </h1>
           </div>
           {managing && (
-            <Button onClick={() => setInviting(true)}>
-              <UserPlus className="size-4" aria-hidden="true" />
-              Invite a stylist
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setAdding(true)}>
+                <UserPlus className="size-4" aria-hidden="true" />
+                Add a stylist
+              </Button>
+              <Button variant="outline" onClick={() => setInviting(true)}>
+                Invite a stylist
+              </Button>
+            </div>
           )}
         </header>
 
@@ -159,8 +170,8 @@ export function StaffView({
             </p>
             <p className="text-ink-soft mt-1 max-w-sm text-sm">
               {managing
-                ? 'Invite your first stylist. They set up their own account from the invitation, then you can set their hours.'
-                : 'Stylists appear here once the owner invites them.'}
+                ? 'Add a stylist by name and they’re on the calendar at once. Invite them instead if they’ll sign in themselves.'
+                : 'Stylists appear here once the owner adds them.'}
             </p>
           </div>
         ) : (
@@ -268,9 +279,26 @@ export function StaffView({
             businessId={businessId}
             stylist={open}
             onClose={() => setOpenId(null)}
+            onInvited={sent => {
+              setOpenId(null);
+              invited(sent);
+            }}
             onEditDetails={stylist => {
               setOpenId(null);
               setEditing(stylist);
+            }}
+          />
+        </Suspense>
+      )}
+      {adding && (
+        <Suspense fallback={null}>
+          <AddStylistSheet
+            businessId={businessId}
+            onClose={() => setAdding(false)}
+            onAdded={({ name }) => {
+              setAdding(false);
+              toast.success(`${name} is on the calendar`);
+              router.refresh();
             }}
           />
         </Suspense>
@@ -296,7 +324,8 @@ export function StaffView({
         <Suspense fallback={null}>
           <EditDialog
             businessId={businessId}
-            canChangeRole={role === 'OWNER'}
+            // A role is what someone may do when they sign in.
+            canChangeRole={role === 'OWNER' && editing.account}
             staff={editing.details}
             open
             onOpenChange={value => !value && setEditing(null)}

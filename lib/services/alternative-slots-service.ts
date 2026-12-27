@@ -7,6 +7,7 @@ import {
   dateKeyIn,
   dayOfWeekFor,
 } from './business-time';
+import { busyTimes } from './visit-parts';
 
 /** The salon's day, `dayOffset` days on. */
 function addDaysTo(dateKey: string, dayOffset: number): string {
@@ -419,21 +420,11 @@ export class AlternativeSlotsService {
     );
 
     // Get existing appointments for all qualified staff
-    const existingAppointments = await prisma.appointment.findMany({
-      where: {
-        businessId,
-        staffId: { in: qualifiedStaffIds },
-        startTime: {
-          gte: dayStart,
-          lt: dayEnd,
-        },
-        status: { in: ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'] },
-      },
-      select: {
-        staffId: true,
-        startTime: true,
-        endTime: true,
-      },
+    const existingAppointments = await busyTimes(prisma, {
+      businessId,
+      staffIds: qualifiedStaffIds,
+      from: dayStart,
+      until: dayEnd,
     });
 
     // Generate slots for each staff member

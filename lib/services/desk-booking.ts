@@ -7,7 +7,7 @@ import { businessTimeToInstant } from './business-time';
 import { clientSearchWhere } from './client-search';
 import type { BookableService } from './public-booking-catalogue';
 import { RealTimeAvailabilityService } from './real-time-availability-service';
-import { holdsSlot } from './staff-schedule-lock';
+import { busyTimes } from './visit-parts';
 
 /**
  * What the front desk's booking sheet reads (#159). Everything is scoped by
@@ -176,17 +176,12 @@ export async function deskSlots(request: {
 
   const from = businessTimeToInstant(request.date, ANY_TIME_FROM, timezone);
   const until = businessTimeToInstant(request.date, ANY_TIME_UNTIL, timezone);
-  const booked = (
-    await prisma.appointment.findMany({
-      where: {
-        businessId: request.businessId,
-        staffId,
-        startTime: { lt: until },
-        endTime: { gt: from },
-      },
-      select: { startTime: true, endTime: true, status: true },
-    })
-  ).filter(appointment => holdsSlot(appointment.status));
+  const booked = await busyTimes(prisma, {
+    businessId: request.businessId,
+    staffIds: [staffId],
+    from,
+    until,
+  });
 
   const now = (request.now ?? new Date()).getTime();
   const earliest = Math.floor(now / QUARTER_HOUR) * QUARTER_HOUR;

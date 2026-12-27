@@ -20,9 +20,12 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
+import type { InvitationSent } from '@/lib/services/staff-invitations';
 import {
   InvitationRequestError,
+  inviteToSignIn,
   removeStylist,
 } from '@/lib/staff/invitations-client';
 import { saveStylistHours } from '@/lib/settings/settings-client';
@@ -42,11 +45,13 @@ export default function StylistSheet({
   businessId,
   stylist,
   onClose,
+  onInvited,
   onEditDetails,
 }: {
   businessId: string;
   stylist: StaffRow | null;
   onClose: () => void;
+  onInvited: (sent: InvitationSent) => void;
   onEditDetails: (stylist: StaffRow) => void;
 }) {
   return (
@@ -67,6 +72,7 @@ export default function StylistSheet({
             key={stylist.id}
             businessId={businessId}
             stylist={stylist}
+            onInvited={onInvited}
             onEditDetails={onEditDetails}
             onRemoved={onClose}
           />
@@ -79,11 +85,13 @@ export default function StylistSheet({
 function SheetBody({
   businessId,
   stylist,
+  onInvited,
   onEditDetails,
   onRemoved,
 }: {
   businessId: string;
   stylist: StaffRow;
+  onInvited: (sent: InvitationSent) => void;
   onEditDetails: (stylist: StaffRow) => void;
   onRemoved: () => void;
 }) {
@@ -144,6 +152,15 @@ function SheetBody({
         </div>
       )}
 
+      {stylist.signIn && (
+        <SignInInvitation
+          businessId={businessId}
+          staffId={stylist.id}
+          invitedAt={stylist.signIn.invitedAt}
+          onInvited={onInvited}
+        />
+      )}
+
       {stylist.leaving && (
         <LeaveTeam
           businessId={businessId}
@@ -153,6 +170,91 @@ function SheetBody({
         />
       )}
     </div>
+  );
+}
+
+/** An account for someone who was added by name, if they want one (#276). */
+function SignInInvitation({
+  businessId,
+  staffId,
+  invitedAt,
+  onInvited,
+}: {
+  businessId: string;
+  staffId: string;
+  invitedAt: string | null;
+  onInvited: (sent: InvitationSent) => void;
+}) {
+  const [email, setEmail] = useState('');
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const send = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSending(true);
+    setProblem(null);
+    try {
+      onInvited(await inviteToSignIn(businessId, staffId, email));
+    } catch (error) {
+      setProblem(
+        error instanceof InvitationRequestError
+          ? error.message
+          : 'That didn’t work. Try again in a minute.'
+      );
+      setSending(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="stylist-sign-in">
+      <h3 id="stylist-sign-in" className={`${HEADING} mb-1`}>
+        Signing in
+      </h3>
+      {invitedAt ? (
+        <p className="text-ink-soft text-sm">
+          Invited at <span className="break-all">{invitedAt}</span>. The
+          invitation is under Invited, to send again or cancel.
+        </p>
+      ) : (
+        <>
+          <p className="text-ink-soft mb-3 text-sm">
+            They don’t have an account. Invite them if they’d like to see their
+            own day.
+          </p>
+          <form onSubmit={send} noValidate>
+            <label
+              htmlFor="stylist-email"
+              className="text-ink mb-1 block text-sm font-medium"
+            >
+              Email
+            </label>
+            <div className="flex gap-2">
+              <Input
+                id="stylist-email"
+                type="email"
+                value={email}
+                onChange={event => setEmail(event.target.value)}
+                error={problem !== null}
+                aria-describedby={problem ? 'stylist-email-problem' : undefined}
+                autoComplete="off"
+              />
+              <Button type="submit" variant="outline" disabled={sending}>
+                Invite
+              </Button>
+            </div>
+            {problem && (
+              <p
+                id="stylist-email-problem"
+                role="alert"
+                className="text-ink-error mt-1 text-sm"
+              >
+                {problem}
+              </p>
+            )}
+          </form>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -194,7 +296,9 @@ function LeaveTeam({
         Leaving the salon
       </h3>
       <p className="text-ink-soft mb-3 text-sm">
-        Ends their access at once. Their past visits stay.
+        {!stylist.account
+          ? 'Takes them off the calendar. Their past visits stay.'
+          : 'Ends their access at once. Their past visits stay.'}
       </p>
       <AlertDialog>
         <AlertDialogTrigger asChild>
@@ -208,14 +312,18 @@ function LeaveTeam({
               Remove {stylist.name} from the team?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              They can’t open the salon any more, and clients can’t book them.
+              {!stylist.account
+                ? 'Clients can’t book them any more.'
+                : 'They can’t open the salon any more, and clients can’t book them.'}
               {upcoming > 0 &&
                 ` ${
                   upcoming === 1
                     ? 'One visit is still booked with them. It stays'
                     : `${upcoming} visits are still booked with them. They stay`
                 } on the calendar for you to move.`}{' '}
-              You can invite them back later.
+              {!stylist.account
+                ? 'You can bring them back under Edit details and pay.'
+                : 'You can invite them back later.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

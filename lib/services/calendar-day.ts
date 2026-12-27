@@ -12,6 +12,7 @@ import {
   dayOfWeekFor,
   minutesIntoBusinessDay,
 } from './business-time';
+import { VISIT_PARTS } from './visit-parts';
 
 /**
  * One day of the salon's calendar (#160), laid out on the salon's own clock:
@@ -29,12 +30,19 @@ interface CalendarService {
   price: number;
 }
 
+/** One stretch of a visit that holds a stylist's time (#277). */
+export interface CalendarPart extends ClockWindow {
+  staffId: string;
+}
+
 export interface CalendarVisit {
   id: string;
+  /** Whose visit it is; `parts` says whose time it holds, and when. */
   staffId: string;
   /** Minutes past the salon's midnight. */
   start: number;
   end: number;
+  parts: CalendarPart[];
   startTime: string;
   endTime: string;
   status: AppointmentStatus;
@@ -134,7 +142,7 @@ export async function calendarDay(
           { isActive: true },
           // Someone who has left still shows on a day they had clients.
           {
-            appointments: {
+            appointmentParts: {
               some: { startTime: { gte: startOfDay, lte: endOfDay } },
             },
           },
@@ -183,6 +191,7 @@ export async function calendarDay(
         checkedInAt: true,
         totalPrice: true,
         notes: true,
+        parts: VISIT_PARTS,
         clientName: true,
         clientPhone: true,
         clientEmail: true,
@@ -216,15 +225,20 @@ export async function calendarDay(
 
   const visits: CalendarVisit[] = appointments.map(appointment => {
     const start = minutesIntoBusinessDay(appointment.startTime, timezone);
-    const length = Math.round(
-      (appointment.endTime.getTime() - appointment.startTime.getTime()) / 60000
-    );
+    const minutesIn = (at: Date) =>
+      start +
+      Math.round((at.getTime() - appointment.startTime.getTime()) / 60000);
     const client = appointment.client;
     return {
       id: appointment.id,
       staffId: appointment.staffId,
       start,
-      end: start + length,
+      end: minutesIn(appointment.endTime),
+      parts: appointment.parts.map(part => ({
+        staffId: part.staffId,
+        start: minutesIn(part.startTime),
+        end: minutesIn(part.endTime),
+      })),
       startTime: appointment.startTime.toISOString(),
       endTime: appointment.endTime.toISOString(),
       status: appointment.status,

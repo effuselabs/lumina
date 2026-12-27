@@ -77,22 +77,6 @@ export async function POST(request: NextRequest) {
     const { ownerTakesAppointments, ...validatedData } =
       businessSchema.parse(body);
 
-    // Staff.userId is unique: a person has one stylist profile. An owner who
-    // already takes bookings at another salon cannot also take them here, and
-    // finding that out halfway through the transaction would be worse.
-    if (
-      ownerTakesAppointments &&
-      (await prisma.staff.findUnique({ where: { userId: session.user.id } }))
-    ) {
-      return NextResponse.json(
-        {
-          error:
-            'You already take appointments at another salon. Turn off "I take appointments" to set this one up.',
-        },
-        { status: 409 }
-      );
-    }
-
     // Generate a unique slug from the business name
     const baseSlug = validatedData.name
       .toLowerCase()
