@@ -5,12 +5,14 @@ import { ScissorsDrawing } from '@/components/illustrations/hairline';
 import { Button } from '@/components/ui/button';
 import { formatDuration, formatMoney } from '@/lib/booking/booking-format';
 import { menuSections } from '@/lib/menu/menu-sections';
+import type { ShelfProduct } from '@/lib/services/product-list';
 import type { MenuService, ServiceMenu } from '@/lib/services/service-menu';
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 // Part of the page, not loaded later: every lazy chunk adds its name to the
 // runtime every page ships, /book's included, and /book has no room (#218).
+import { ProductSection } from './product-section';
 import ServiceSheet, { type ServiceOpening } from './service-sheet';
 
 /** What's worth knowing about a service besides its price and length. */
@@ -43,6 +45,7 @@ export function ServiceMenuView({
   currency,
   managing,
   menu,
+  products,
   openServiceId,
 }: {
   businessId: string;
@@ -53,6 +56,7 @@ export function ServiceMenuView({
   currency: string;
   managing: boolean;
   menu: ServiceMenu;
+  products: ShelfProduct[];
   /** A service to open on arrival, when the palette sent someone here. */
   openServiceId: string | null;
 }) {
@@ -188,6 +192,12 @@ export function ServiceMenuView({
             </section>
           ))
         )}
+        <ProductSection
+          businessId={businessId}
+          currency={currency}
+          managing={managing}
+          products={products}
+        />
       </div>
 
       {sheetWanted && (

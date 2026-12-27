@@ -14,6 +14,7 @@ import {
   settle,
   smallestCoin,
 } from '@/lib/sales/settle';
+import { ratesOn } from '@/lib/sales/taxes';
 import { saleTotals } from '@/lib/sales/totals';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
@@ -31,6 +32,14 @@ interface TipRow {
   amount: string;
   /** Null follows the payment: a tip on the card is the usual one. */
   method: PayMethod | null;
+}
+
+/** Something off the shelf, sold with the visit; fields stay as typed. */
+interface ProductRow {
+  id: string;
+  name: string;
+  price: string;
+  quantity: string;
 }
 
 /**
@@ -66,14 +75,30 @@ export function Checkout({
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const [basket, setBasket] = useState<ProductRow[]>([]);
+
   const priceOf = (line: VisitMoney['lines'][number]) => {
     const text = prices[line.serviceId];
     return text === undefined ? line.price : parseMoney(text);
   };
   const lines = money.lines.map(line => ({ line, price: priceOf(line) }));
+  const products = basket.map(row => ({
+    ...row,
+    unit: parseMoney(row.price),
+    count: /^[1-9]\d?$/.test(row.quantity) ? Number(row.quantity) : null,
+  }));
   const totals = saleTotals(
-    lines.map(({ price }) => ({ amount: price ?? 0, taxRateIds: [] })),
-    []
+    [
+      ...lines.map(({ line, price }) => ({
+        amount: price ?? 0,
+        taxRateIds: ratesOn(money.taxes, 'SERVICE', line.serviceId),
+      })),
+      ...products.map(row => ({
+        amount: (row.unit ?? 0) * (row.count ?? 0),
+        taxRateIds: ratesOn(money.taxes, 'PRODUCT', row.id),
+      })),
+    ],
+    money.taxes
   );
 
   // Cash comes in coins, so what was typed for it is taken to the nearest.
@@ -107,15 +132,19 @@ export function Checkout({
   })).filter(row => row.amount > 0);
   const collected = collect.reduce((sum, row) => sum + row.amount, 0);
 
-  const wrong = lines.some(({ price }) => price === null)
+  const wrong = [...lines.map(({ price }) => price)]
+    .concat(products.map(row => row.unit))
+    .includes(null)
     ? 'Check the prices: one isn’t an amount.'
-    : given.some(tip => tip.amount === null)
-      ? 'Check the tip: it isn’t an amount.'
-      : split.some(row => parseMoney(row.amount) === null)
-        ? 'Enter an amount for each payment.'
-        : last.amount < 0
-          ? 'The payments come to more than the total.'
-          : null;
+    : products.some(row => row.count === null)
+      ? 'Check how many: use a whole number up to 99.'
+      : given.some(tip => tip.amount === null)
+        ? 'Check the tip: it isn’t an amount.'
+        : split.some(row => parseMoney(row.amount) === null)
+          ? 'Enter an amount for each payment.'
+          : last.amount < 0
+            ? 'The payments come to more than the total.'
+            : null;
 
   const submit = async () => {
     if (wrong) {
@@ -129,6 +158,11 @@ export function Checkout({
         lines: lines.map(({ line, price }) => ({
           serviceId: line.serviceId,
           price: price ?? 0,
+        })),
+        products: products.map(row => ({
+          productId: row.id,
+          quantity: row.count ?? 0,
+          price: row.unit ?? 0,
         })),
         payments: payments.filter(payment => payment.amount > 0),
         tips: given.map(tip => ({ ...tip, amount: tip.amount ?? 0 })),
@@ -200,7 +234,98 @@ export function Checkout({
             />
           </li>
         ))}
+        {basket.map((row, index) => (
+          <li key={row.id} className="flex items-center gap-2 py-3">
+            <span className="text-ink-strong mr-auto min-w-0 text-sm font-medium">
+              {row.name}
+              <button
+                type="button"
+                className={cn(textButton, 'block font-normal')}
+                onClick={() =>
+                  setBasket(rows => rows.filter(each => each.id !== row.id))
+                }
+                aria-label={`Remove ${row.name}`}
+              >
+                Remove
+              </button>
+            </span>
+            <Input
+              aria-label={`How many: ${row.name}`}
+              inputMode="numeric"
+              autoComplete="off"
+              className="w-14 shrink-0 text-center tabular-nums"
+              value={row.quantity}
+              error={products[index].count === null}
+              onChange={event =>
+                setBasket(rows =>
+                  change(rows, index, { quantity: event.target.value })
+                )
+              }
+            />
+            <Input
+              aria-label={`Price of one: ${row.name}`}
+              inputMode="decimal"
+              autoComplete="off"
+              className={amountField}
+              value={row.price}
+              error={products[index].unit === null}
+              onChange={event =>
+                setBasket(rows =>
+                  change(rows, index, { price: event.target.value })
+                )
+              }
+            />
+          </li>
+        ))}
       </ul>
+      {basket.length < money.products.length && (
+        <select
+          aria-label="Add a product"
+          className={cn(select, 'mt-3')}
+          value=""
+          onChange={event => {
+            const product = money.products.find(
+              each => each.id === event.target.value
+            );
+            if (!product) return;
+            setBasket(rows => [
+              ...rows,
+              {
+                id: product.id,
+                name: product.name,
+                price: typed(product.price),
+                quantity: '1',
+              },
+            ]);
+          }}
+        >
+          <option value="">Add a product…</option>
+          {money.products
+            .filter(product => !basket.some(row => row.id === product.id))
+            .map(product => (
+              <option key={product.id} value={product.id}>
+                {product.name}, {show(product.price)}
+              </option>
+            ))}
+        </select>
+      )}
+      {totals.taxes.length > 0 && (
+        <dl className="text-ink mt-4 space-y-1 text-sm" data-taxes>
+          <div className="flex justify-between">
+            <dt>Before tax</dt>
+            <dd className="tabular-nums">{show(totals.subtotal)}</dd>
+          </div>
+          {totals.taxes.map(tax => (
+            <div key={tax.id} className="flex justify-between">
+              <dt>
+                {tax.name} {tax.rate}%
+                {tax.taxable !== totals.subtotal && ` on ${show(tax.taxable)}`}
+              </dt>
+              <dd className="tabular-nums">{show(tax.amount)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <p className="flex items-baseline justify-between py-4">
         <span className="text-ink-strong font-semibold">Total</span>
         <span

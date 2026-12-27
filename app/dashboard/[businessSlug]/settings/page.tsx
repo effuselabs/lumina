@@ -1,5 +1,6 @@
 import { SettingsView } from '@/components/settings/settings-view';
 import { requireBusinessAccess } from '@/lib/auth';
+import { taxRules, taxables } from '@/lib/services/taxes';
 import { brandPreview } from '@/lib/settings/brand-preview';
 import { notFound } from 'next/navigation';
 
@@ -18,7 +19,13 @@ export default async function SettingsPage(props: {
     'MANAGER',
   ]);
 
-  const preview = await brandPreview(business.id);
+  const [preview, taxes] = await Promise.all([
+    brandPreview(business.id),
+    // The owner's to set, so nobody else is sent them.
+    role === 'OWNER'
+      ? Promise.all([taxRules(business.id), taxables(business.id)])
+      : null,
+  ]);
   if (!preview) notFound();
 
   return (
@@ -27,6 +34,7 @@ export default async function SettingsPage(props: {
       businessName={business.name}
       role={role}
       userName={user.name || user.email || 'User'}
+      taxes={taxes && { rules: taxes[0], taxables: taxes[1] }}
       settings={preview.settings}
       bookingUrl={preview.bookingUrl}
       presets={preview.presets}

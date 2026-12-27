@@ -8,7 +8,8 @@ import { expect, test } from './support/test';
 /**
  * Taking payment (#267), as the desk does it: done, then paid with cash and
  * a card and a tip; found to be wrong, voided and taken again; then some of
- * it refunded. The money is read back from the database each time.
+ * it refunded. Then the salon's taxes (#268), set by the owner and charged
+ * on what each applies to. The money is read back from the database.
  */
 
 const prisma = new PrismaClient();
@@ -16,9 +17,12 @@ const made: string[] = [];
 test.afterAll(async () => {
   await prisma.sale.deleteMany({ where: { appointmentId: { in: made } } });
   await prisma.appointment.deleteMany({ where: { id: { in: made } } });
+  await prisma.taxRate.deleteMany({ where: { name: { startsWith: 'E2E' } } });
+  await prisma.product.deleteMany({ where: { name: { startsWith: 'E2E' } } });
   await prisma.$disconnect();
 });
-test.describe.configure({ timeout: 120_000 });
+// One at a time: the taxes the last test sets are the whole salon's.
+test.describe.configure({ mode: 'default', timeout: 120_000 });
 
 const salesOf = (appointmentId: string) =>
   prisma.sale.findMany({
@@ -153,6 +157,7 @@ test('two people cannot take the same payment', async ({ page }) => {
     page.request.post(`${visit}/sale`, {
       data: {
         lines: [{ serviceId: lines[0].serviceId, price: total }],
+        products: [],
         payments: [{ method: 'CARD', amount: total }],
         tips: [],
         total,
@@ -165,4 +170,115 @@ test('two people cannot take the same payment', async ({ page }) => {
   );
   expect(statuses.sort()).toEqual([201, 409, 409]);
   expect(await salesOf(id)).toHaveLength(1);
+});
+
+test('charges each tax on what the owner chose', async ({ page }) => {
+  // Five pages, each compiled on its first visit.
+  test.slow();
+  const business = await seededBusiness();
+  test.skip(
+    salonMinutes(business.timezone) >= 23 * 60,
+    'Too late in the salon’s day to book a visit that ends today.'
+  );
+  await signInAsOwner(page);
+  const run = test.info().project.name.slice(0, 3);
+  const [all, goods, shampoo] = ['GST', 'PST', 'Shampoo'].map(
+    name => `E2E ${run} ${name}`
+  );
+
+  // A product, from the Services screen.
+  await page.goto(`/dashboard/${business.slug}/services`);
+  const shelf = page.locator('[data-products]');
+  const productSheet = page.locator('[data-product-sheet]');
+  await expect(async () => {
+    await shelf.getByRole('button', { name: 'Add a product' }).click();
+    await expect(productSheet).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+  await productSheet.getByLabel('Name').fill(shampoo);
+  await productSheet.getByRole('button', { name: 'Add product' }).click();
+  await expect(productSheet.getByRole('alert')).toHaveText('Add a price');
+  await productSheet.getByLabel('Price').fill('24.99');
+  await productSheet.getByRole('button', { name: 'Add product' }).click();
+  await expect(shelf.locator(`[data-product="${shampoo}"]`)).toContainText(
+    '$24.99'
+  );
+
+  // One tax on everything, one on products alone.
+  await page.goto(`/dashboard/${business.slug}/settings`);
+  const taxSheet = page.locator('[data-tax-sheet]');
+  const addTax = async (name: string, rate: string, products: boolean) => {
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Add a tax' }).click();
+      await expect(taxSheet).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await taxSheet.getByLabel('Name').fill(name);
+    await taxSheet.getByLabel('Rate, in %').fill(rate);
+    if (products) await taxSheet.getByLabel(/^All services/).click();
+    await expectNoViolations(page, '[data-tax-sheet]');
+    await taxSheet.getByRole('button', { name: 'Add tax' }).click();
+    await expect(taxSheet).toBeHidden();
+  };
+  await addTax(all, '5', false);
+  await addTax(goods, '7', true);
+  await expect(page.locator(`[data-tax="${all}"]`)).toContainText(
+    'On all services and all products'
+  );
+  await expect(page.locator(`[data-tax="${goods}"]`)).toContainText(
+    'On all products'
+  );
+
+  const name = `Taxed ${Date.now()}`;
+  const id = await bookNow(page, prisma, business.id, 'Tara', name);
+  made.push(id);
+  await page.request.patch(
+    `/api/businesses/${business.id}/desk/appointments/${id}`,
+    { data: { action: 'finish' } }
+  );
+  await page.goto(`/dashboard/${business.slug}`);
+  const row = page.locator('[data-next-visit]').filter({ hasText: name });
+  const sheet = page.locator('[data-payment-sheet]');
+  await expect(async () => {
+    await row.getByRole('button', { name: /^Take payment/ }).click();
+    await expect(sheet.locator('[data-total]')).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+  await sheet.locator('input[id^="price-"]').fill('65');
+  await sheet
+    .getByLabel('Add a product')
+    .selectOption({ label: `${shampoo}, $24.99` });
+  await sheet.getByLabel(`How many: ${shampoo}`).fill('2');
+
+  // $65.00 + $49.98; 5% of $114.98 is $5.75, 7% of $49.98 is $3.50.
+  const taxes = sheet.locator('[data-taxes]');
+  await expect(taxes).toContainText(`${all} 5%$5.75`);
+  await expect(taxes).toContainText(`${goods} 7% on $49.98$3.50`);
+  await expect(sheet.locator('[data-total]')).toHaveText('$124.23');
+  await expectNoViolations(page, '[data-payment-sheet]');
+  await sheet.getByRole('button', { name: 'Record $124.23' }).click();
+  await expect(sheet).toBeHidden();
+
+  const sale = await prisma.sale.findFirstOrThrow({
+    where: { appointmentId: id },
+    include: { taxes: { orderBy: { name: 'asc' } }, lines: true },
+  });
+  expect([sale.subtotal, sale.taxTotal, sale.total].map(Number)).toEqual([
+    114.98, 9.25, 124.23,
+  ]);
+  expect(
+    sale.taxes.map(tax => [tax.name, Number(tax.taxable), Number(tax.amount)])
+  ).toEqual([
+    [all, 114.98, 5.75],
+    [goods, 49.98, 3.5],
+  ]);
+
+  // Gone from the settings, still on the sale.
+  await page.goto(`/dashboard/${business.slug}/settings`);
+  for (const tax of [all, goods]) {
+    await expect(async () => {
+      await page.getByRole('button', { name: `Change ${tax}` }).click();
+      await expect(taxSheet).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await taxSheet.getByRole('button', { name: 'Stop charging it' }).click();
+    await expect(page.locator(`[data-tax="${tax}"]`)).toHaveCount(0);
+  }
+  expect(await prisma.saleTax.count({ where: { saleId: sale.id } })).toBe(2);
 });

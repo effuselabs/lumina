@@ -108,7 +108,6 @@ visit's parts, `lib/services/visit-parts.ts`, never from its own times.
 
 | Work                                         | Issue                                                   | Size |
 | -------------------------------------------- | ------------------------------------------------------- | ---- |
-| Tax by service and product                   | [#268](https://github.com/effuselabs/lumina/issues/268) | M    |
 | The day's total, and closing the till        | [#269](https://github.com/effuselabs/lumina/issues/269) | M    |
 | Holidays, days off, sick days, breaks        | [#270](https://github.com/effuselabs/lumina/issues/270) | M    |
 | Change a visit's services, length and price  | [#271](https://github.com/effuselabs/lumina/issues/271) | M    |

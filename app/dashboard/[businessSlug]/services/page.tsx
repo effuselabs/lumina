@@ -1,6 +1,7 @@
 import { ServiceMenuView } from '@/components/services/service-menu-view';
 import { requireBusinessAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { shelf } from '@/lib/services/product-list';
 import { serviceMenu } from '@/lib/services/service-menu';
 import { notFound } from 'next/navigation';
 
@@ -21,12 +22,13 @@ export default async function ServicesPage(props: {
   ]);
   const { user, business, role } = await requireBusinessAccess(businessSlug);
 
-  const [place, menu] = await Promise.all([
+  const [place, menu, products] = await Promise.all([
     prisma.business.findUnique({
       where: { id: business.id },
       select: { currency: true },
     }),
     serviceMenu(business.id),
+    shelf(business.id),
   ]);
   if (!place) notFound();
 
@@ -40,6 +42,7 @@ export default async function ServicesPage(props: {
       currency={place.currency}
       managing={role === 'OWNER' || role === 'MANAGER'}
       menu={menu}
+      products={products}
       // Opened from the ⌘K palette (#105).
       openServiceId={typeof search.service === 'string' ? search.service : null}
     />

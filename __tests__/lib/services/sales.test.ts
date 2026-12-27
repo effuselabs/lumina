@@ -26,7 +26,9 @@ jest.mock('@/lib/prisma', () => ({
     appointment: { findFirst: jest.fn() },
     business: { update: jest.fn() },
     sale: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
+    product: { findMany: jest.fn() },
     saleTax: { createMany: jest.fn() },
+    taxRate: { findMany: jest.fn() },
     transaction: { create: jest.fn() },
   },
 }));
@@ -35,6 +37,7 @@ const SALON = 'clsalonaaaaaaaaaaaaaaaaaa';
 const VISIT = 'clvisitaaaaaaaaaaaaaaaaaa';
 const CUT = 'clcutaaaaaaaaaaaaaaaaaaaa';
 const COLOUR = 'clcolouraaaaaaaaaaaaaaaaa';
+const WAX = 'clwaxaaaaaaaaaaaaaaaaaaaa';
 const EMMA = 'clemmaaaaaaaaaaaaaaaaaaaa';
 const MIKE = 'clmikeaaaaaaaaaaaaaaaaaaa';
 const HOST = 'clhostaaaaaaaaaaaaaaaaaaa';
@@ -47,6 +50,7 @@ const paidByCard: TakeSale = {
     { serviceId: CUT, price: 6500 },
     { serviceId: COLOUR, price: 9000 },
   ],
+  products: [],
   payments: [{ method: 'CARD', amount: 15500 }],
   tips: [],
   total: 15500,
@@ -87,6 +91,8 @@ beforeEach(() => {
     ],
   });
   asMock(prisma.sale.findFirst).mockResolvedValue(null);
+  asMock(prisma.product.findMany).mockResolvedValue([]);
+  asMock(prisma.taxRate.findMany).mockResolvedValue([]);
   asMock(prisma.business.update).mockResolvedValue({
     currency: 'CAD',
     lastSaleNumber: 7,
@@ -151,6 +157,60 @@ describe('taking payment', () => {
     expect(recorded()).toMatchObject({ total: 155.02, cashRounding: -0.02 });
   });
 
+  it('charges each tax on what it applies to, products included', async () => {
+    asMock(prisma.product.findMany).mockResolvedValue([
+      { id: WAX, name: 'Wax' },
+    ]);
+    const tax = (id: string, rate: number, change: object) => ({
+      id,
+      name: id,
+      rate,
+      onServices: true,
+      onProducts: true,
+      choices: [],
+      ...change,
+    });
+    asMock(prisma.taxRate.findMany).mockResolvedValue([
+      tax('GST', 5, {}),
+      // On products, and the colour alone among services.
+      tax('PST', 7, {
+        onServices: false,
+        choices: [{ serviceId: COLOUR, productId: null, applies: true }],
+      }),
+    ]);
+    // 155 + 2 × 20 = 195; 5% of 195 is 9.75, 7% of 130 is 9.10.
+    await take({
+      products: [{ productId: WAX, quantity: 2, price: 2000 }],
+      payments: [{ method: 'CARD', amount: 21385 }],
+      total: 21385,
+    });
+    expect(recorded()).toMatchObject({
+      subtotal: 195,
+      taxTotal: 18.85,
+      total: 213.85,
+      lines: {
+        create: [
+          { name: 'Cut', taxRateIds: ['GST'] },
+          { name: 'Colour', taxRateIds: ['GST', 'PST'] },
+          {
+            kind: 'PRODUCT',
+            productId: WAX,
+            quantity: 2,
+            unitPrice: 20,
+            amount: 40,
+            taxRateIds: ['GST', 'PST'],
+          },
+        ],
+      },
+      taxes: {
+        create: [
+          { name: 'GST', taxable: 195, amount: 9.75 },
+          { name: 'PST', taxable: 130, amount: 9.1 },
+        ],
+      },
+    });
+  });
+
   it('records a visit that was free, with no payment', async () => {
     await take({
       lines: [
@@ -176,6 +236,11 @@ describe('taking payment', () => {
     [
       'a service that isn’t in the visit',
       { lines: [paidByCard.lines[0], { serviceId: MIKE, price: 9000 }] },
+      'TOTAL_CHANGED',
+    ],
+    [
+      'a product this salon doesn’t sell',
+      { products: [{ productId: WAX, quantity: 1, price: 0 }] },
       'TOTAL_CHANGED',
     ],
     [

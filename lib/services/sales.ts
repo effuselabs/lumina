@@ -5,15 +5,12 @@ import {
   refundedShares,
   settle,
 } from '@/lib/sales/settle';
-import {
-  type TaxRateRule,
-  fromCents,
-  saleTotals,
-  toCents,
-} from '@/lib/sales/totals';
+import { type TaxRule, ratesOn } from '@/lib/sales/taxes';
+import { fromCents, saleTotals, toCents } from '@/lib/sales/totals';
 import type { BusinessRole, PaymentMethod, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { dateKeyIn } from './business-time';
+import { taxRules } from './taxes';
 
 /**
  * Taking payment for a visit, and putting a mistake right (#267). Lumina
@@ -66,6 +63,17 @@ export const takeSaleSchema = z.strictObject({
     .array(z.strictObject({ serviceId: z.string().cuid(), price: cents }))
     .min(1)
     .max(50),
+  /** Sold with the visit. */
+  products: z
+    .array(
+      z.strictObject({
+        productId: z.string().cuid(),
+        quantity: z.number().int().min(1).max(99),
+        /** For one of them. */
+        price: cents,
+      })
+    )
+    .max(30),
   payments: z.array(z.strictObject({ method, amount: cents })).max(6),
   tips: z
     .array(
@@ -135,12 +143,53 @@ export async function takeSale(
       input.lines.map(line => [line.serviceId, line.price])
     );
     if (prices.size !== visit.services.length) throw totalChanged();
-    const lines = visit.services.map(service => {
+    const services = visit.services.map(service => {
       const price = prices.get(service.serviceId);
       if (price === undefined) throw totalChanged();
-      return { service, amount: price, taxRateIds: [] as string[] };
+      return {
+        kind: 'SERVICE' as const,
+        serviceId: service.serviceId,
+        staffId: service.assignedStaffId ?? visit.staffId,
+        name: service.serviceName,
+        quantity: 1,
+        unit: price,
+      };
     });
-    const rates: TaxRateRule[] = [];
+    const names = new Map(
+      (
+        await tx.product.findMany({
+          where: {
+            businessId,
+            isActive: true,
+            id: { in: input.products.map(product => product.productId) },
+          },
+          select: { id: true, name: true },
+        })
+      ).map(product => [product.id, product.name])
+    );
+    const sold = input.products.map(({ productId, quantity, price }) => {
+      const name = names.get(productId);
+      if (name === undefined) throw totalChanged();
+      return {
+        kind: 'PRODUCT' as const,
+        productId,
+        // Sold in someone's chair: theirs, like the visit.
+        staffId: visit.staffId,
+        name,
+        quantity,
+        unit: price,
+      };
+    });
+    const rates = await taxRules(businessId, tx);
+    const lines = [...services, ...sold].map(line => ({
+      ...line,
+      amount: line.unit * line.quantity,
+      taxRateIds: ratesOn(
+        rates,
+        line.kind,
+        line.kind === 'SERVICE' ? line.serviceId : line.productId
+      ),
+    }));
     const totals = saleTotals(lines, rates);
     if (totals.total !== input.total) throw totalChanged();
 
@@ -196,15 +245,11 @@ export async function takeSale(
         takenAt: now,
         takenById,
         lines: {
-          create: lines.map(({ service, amount, taxRateIds }, index) => ({
+          create: lines.map(({ unit, amount, ...line }, index) => ({
+            ...line,
             position: index + 1,
-            kind: 'SERVICE',
-            serviceId: service.serviceId,
-            staffId: service.assignedStaffId ?? visit.staffId,
-            name: service.serviceName,
-            unitPrice: fromCents(amount),
+            unitPrice: fromCents(unit),
             amount: fromCents(amount),
-            taxRateIds,
           })),
         },
         taxes: {
@@ -470,6 +515,9 @@ export interface VisitMoney {
   /** Whose visit it is: a tip is theirs unless told otherwise. */
   staffId: string;
   team: { id: string; name: string }[];
+  /** What else can go in the sale. */
+  products: { id: string; name: string; price: number }[];
+  taxes: TaxRule[];
   /** Newest first, voided ones included: the record of what was changed. */
   sales: SaleRecord[];
 }
@@ -480,7 +528,7 @@ export async function visitMoney(
   viewer: Viewer,
   now: Date = new Date()
 ): Promise<VisitMoney | null> {
-  const [business, visit] = await Promise.all([
+  const [business, visit, taxes] = await Promise.all([
     prisma.business.findUniqueOrThrow({
       where: { id: businessId },
       select: {
@@ -490,6 +538,11 @@ export async function visitMoney(
           where: { isActive: true },
           select: { id: true, displayName: true },
           orderBy: { displayName: 'asc' },
+        },
+        products: {
+          where: { isActive: true },
+          select: { id: true, name: true, retailPrice: true },
+          orderBy: { name: 'asc' },
         },
       },
     }),
@@ -510,6 +563,7 @@ export async function visitMoney(
         sales: { select: storedSale, orderBy: { number: 'desc' } },
       },
     }),
+    taxRules(businessId),
   ]);
   if (!visit) return null;
 
@@ -536,6 +590,12 @@ export async function visitMoney(
       stylist: service.assignedStaff?.displayName ?? visit.staff.displayName,
     })),
     team: team.map(person => ({ id: person.id, name: person.displayName })),
+    products: business.products.map(product => ({
+      id: product.id,
+      name: product.name,
+      price: toCents(product.retailPrice),
+    })),
+    taxes,
     sales: visit.sales.map(sale => ({
       id: sale.id,
       number: sale.number,
