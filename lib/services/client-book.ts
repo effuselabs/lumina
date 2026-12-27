@@ -1,3 +1,4 @@
+import { seesHealth } from '@/lib/clients/health';
 import { prisma } from '@/lib/prisma';
 import { InputSanitizer } from '@/lib/security/input-sanitizer';
 import { canSeeTakings } from '@/lib/calendar/today';
@@ -150,6 +151,8 @@ export interface ClientCardVisit extends ClientVisit {
   price: number | null;
   /** Who it was booked for, when that isn't this client's name (#273). */
   bookedFor: string | null;
+  /** Allergies and health as told for this visit (#283); see `ClientCard`. */
+  health: string | null;
 }
 
 export interface ClientCard {
@@ -159,6 +162,10 @@ export interface ClientCard {
   phone: string | null;
   email: string | null;
   notes: string | null;
+  /** Allergies and health; null too for someone who isn't shown them (#283). */
+  health: string | null;
+  /** Whether this viewer is shown them, and so may change them. */
+  seesHealth: boolean;
   emailMarketing: boolean;
   smsMarketing: boolean;
   /** When they agreed to offers by email, as ISO, and where (#281). */
@@ -182,6 +189,7 @@ const cardVisit = {
   status: true,
   totalPrice: true,
   clientName: true,
+  health: true,
   client: { select: { firstName: true, lastName: true } },
   staff: { select: { displayName: true } },
   services: {
@@ -195,6 +203,7 @@ type CardVisitRow = Prisma.AppointmentGetPayload<{ select: typeof cardVisit }>;
 
 const toCardVisit = (row: CardVisitRow): ClientCardVisit => ({
   bookedFor: nameOnFile(row) && clean(visitName(row).full),
+  health: row.health,
   id: row.id,
   at: row.startTime.toISOString(),
   stylist: clean(row.staff.displayName),
@@ -208,6 +217,18 @@ function withoutPrices(card: ClientCard): ClientCard {
   const strip = (visit: ClientCardVisit) => ({ ...visit, price: null });
   return {
     ...card,
+    upcoming: card.upcoming.map(strip),
+    history: card.history.map(strip),
+  };
+}
+
+/** The same card without a word on their health (#283). */
+function withoutHealth(card: ClientCard): ClientCard {
+  const strip = (visit: ClientCardVisit) => ({ ...visit, health: null });
+  return {
+    ...card,
+    health: null,
+    seesHealth: false,
     upcoming: card.upcoming.map(strip),
     history: card.history.map(strip),
   };
@@ -228,6 +249,7 @@ async function clientCard(
       phone: true,
       email: true,
       notes: true,
+      health: true,
       emailMarketing: true,
       smsMarketing: true,
       emailConsentAt: true,
@@ -269,6 +291,8 @@ async function clientCard(
     phone: client.phone,
     email: client.email,
     notes: client.notes,
+    health: client.health,
+    seesHealth: true,
     emailMarketing: client.emailMarketing,
     smsMarketing: client.smsMarketing,
     emailConsent:
@@ -289,24 +313,50 @@ async function clientCard(
   };
 }
 
+interface CardViewer {
+  userId: string;
+  role: BusinessRole;
+}
+
+/** Whether a client's health is this viewer's to know (#283). */
+export async function seesHealthOf(
+  businessId: string,
+  clientId: string,
+  { userId, role }: CardViewer
+): Promise<boolean> {
+  if (seesHealth(role, false)) return true;
+  const looksAfter = await prisma.appointment.count({
+    where: {
+      businessId,
+      clientId,
+      status: { not: 'CANCELLED' },
+      OR: [{ staff: { userId } }, { parts: { some: { staff: { userId } } } }],
+    },
+  });
+  return seesHealth(role, looksAfter > 0);
+}
+
 /**
  * A client's card as this viewer may see it: prices only for those who see
- * takings, and a shared front-desk device gets the private card (#163).
+ * takings, allergies only for those who look after them, and a shared
+ * front-desk device gets the private card (#163).
  */
 export async function clientCardFor(
   businessId: string,
   clientId: string,
-  viewer: { role: BusinessRole; shared: boolean }
+  viewer: CardViewer & { shared: boolean }
 ): Promise<ClientCard | null> {
-  const [card, salon] = await Promise.all([
+  const [found, salon, healthToo] = await Promise.all([
     clientCard(businessId, clientId),
     prisma.business.findUnique({
       where: { id: businessId },
       select: { showTakingsToStaff: true },
     }),
+    seesHealthOf(businessId, clientId, viewer),
   ]);
-  if (!card) return null;
-  if (viewer.shared) return privateCard(card);
+  if (!found) return null;
+  if (viewer.shared) return privateCard(found);
+  const card = healthToo ? found : withoutHealth(found);
   return canSeeTakings(viewer.role, salon?.showTakingsToStaff ?? false)
     ? card
     : withoutPrices(card);

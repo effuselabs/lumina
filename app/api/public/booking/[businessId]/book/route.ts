@@ -1,4 +1,5 @@
 import { manageVisit, visitPath } from '@/lib/booking/visit-link';
+import { HEALTH_MAX } from '@/lib/clients/health';
 import { PublicBookingCreatedResponse } from '@/lib/booking/public-responses';
 import {
   PublicBookingAuditEvent,
@@ -38,6 +39,7 @@ const clientDataSchema = z.object({
     .max(20)
     .regex(/^[\d\s()+.-]+$/, 'Enter a phone number, like 204 555 0123'),
   notes: z.string().max(500, 'Keep notes to 500 characters').optional(),
+  health: z.string().max(HEALTH_MAX, 'Keep this to 500 characters').optional(),
   marketingOptIn: z.boolean().default(false),
 });
 
@@ -126,6 +128,7 @@ export async function POST(
       price: booking.timeSlot.totalPrice,
       client: booking.client,
       notes: booking.client.notes,
+      health: booking.client.health,
     });
     const { appointment, business, client, staff, services } = visit;
 

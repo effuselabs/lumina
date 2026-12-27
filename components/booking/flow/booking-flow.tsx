@@ -58,6 +58,7 @@ const EMPTY: DetailsDraft = {
   email: '',
   phone: '',
   notes: '',
+  health: '',
   remember: false,
   marketingOptIn: false,
 };
@@ -201,6 +202,7 @@ export function BookingFlow({
         client: {
           ...details,
           notes: draft.notes.trim() || undefined,
+          health: draft.health,
           marketingOptIn: draft.marketingOptIn,
         },
       });

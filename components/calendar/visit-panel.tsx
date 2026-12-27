@@ -1,5 +1,6 @@
 'use client';
 
+import { HealthNote } from '@/components/clients/health-note';
 import { PrivateDetail } from '@/components/device/private-detail';
 import { usePrivacy } from '@/components/device/use-privacy';
 import {
@@ -354,6 +355,8 @@ function PanelBody({
           onClose={() => setForm(null)}
         />
       )}
+
+      <HealthNote said={visit.health ? [visit.health] : []} />
 
       <section aria-labelledby="visit-services">
         <h3

@@ -210,7 +210,7 @@ export function TimePicker({
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`text-xs ${chosen ? '' : closed ? '' : 'text-ink-muted'}`}
+                  className={`text-xs ${chosen || closed ? '' : 'text-ink-muted'}`}
                 >
                   {labels.weekday}
                 </span>
@@ -272,7 +272,6 @@ function TimesLoading() {
           <div key={index} className="bg-line h-11 animate-pulse rounded-lg" />
         ))}
       </div>
-      <span className="sr-only">Finding free times</span>
     </div>
   );
 }

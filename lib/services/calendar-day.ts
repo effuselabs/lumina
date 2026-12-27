@@ -1,5 +1,6 @@
 import { salonToday } from '@/lib/booking/booking-days';
 import type { ClockWindow } from '@/lib/calendar/working-hours';
+import { healthLines, seesHealth } from '@/lib/clients/health';
 import { prisma } from '@/lib/prisma';
 import { InputSanitizer } from '@/lib/security/input-sanitizer';
 import type { AppointmentStatus } from '@prisma/client';
@@ -59,6 +60,8 @@ export interface CalendarVisit {
   services: CalendarService[];
   totalPrice: number;
   notes: string | null;
+  /** Allergies and health, for a viewer who sees them (`seesHealth`). */
+  health: string | null;
 }
 
 interface CalendarStylist {
@@ -176,6 +179,7 @@ export async function calendarDay(
           checkedInAt: true,
           totalPrice: true,
           notes: true,
+          health: true,
           parts: VISIT_PARTS,
           sales: { where: { voidedAt: null }, select: { id: true } },
           clientName: true,
@@ -188,6 +192,7 @@ export async function calendarDay(
               lastName: true,
               phone: true,
               email: true,
+              health: true,
             },
           },
           services: {
@@ -207,6 +212,7 @@ export async function calendarDay(
 
   const clean = (value: string) => InputSanitizer.sanitizeString(value);
   const today = salonToday(timezone, now);
+  const own = staff.find(person => person.userId === viewer.userId)?.id ?? null;
 
   const visits: CalendarVisit[] = appointments.map(appointment => {
     const start = minutesIntoBusinessDay(appointment.startTime, timezone);
@@ -251,6 +257,14 @@ export async function calendarDay(
       })),
       totalPrice: Number(appointment.totalPrice),
       notes: appointment.notes ? clean(appointment.notes) : null,
+      health: seesHealth(
+        viewer.role,
+        own !== null &&
+          (appointment.staffId === own ||
+            appointment.parts.some(part => part.staffId === own))
+      )
+        ? healthLines(client?.health, appointment.health)
+        : null,
     };
   });
 
@@ -261,7 +275,6 @@ export async function calendarDay(
       )
     ),
   ].sort((a, b) => a.localeCompare(b));
-  const own = staff.find(person => person.userId === viewer.userId)?.id ?? null;
 
   return {
     date,

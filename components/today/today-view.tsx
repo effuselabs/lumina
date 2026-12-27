@@ -261,6 +261,12 @@ export function TodayView({
             {visit.services.map(service => service.name).join(', ')}
             {mine ? '' : ` · ${stylistName(visit.staffId)}`}
           </p>
+          {mine && visit.health && (
+            <p className="text-ink-warning text-sm">
+              <span className="sr-only">Allergies and health: </span>
+              {visit.health}
+            </p>
+          )}
           {problem?.id === visit.id && (
             <p role="alert" className="text-ink-error text-sm">
               {problem.text}

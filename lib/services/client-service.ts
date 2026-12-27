@@ -10,6 +10,7 @@ export interface BookingClientData {
   email?: string;
   phone?: string;
   notes?: string;
+  health: string | null;
   marketingOptIn: boolean;
 }
 
@@ -64,6 +65,7 @@ export class ClientService {
           'ONLINE_BOOKING'
         ),
         notes: data.notes?.trim() || null,
+        health: data.health,
       },
     });
     return { client, created: true };

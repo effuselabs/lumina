@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { authorizeBusinessAccess } from '@/lib/auth/business-access';
 import { announceBooking } from '@/lib/services/booking-announcements';
+import { HEALTH_MAX } from '@/lib/clients/health';
 import { canBookAnyTime } from '@/lib/booking/booking-rules';
 import {
   BookingError,
@@ -63,6 +64,8 @@ const deskBookingSchema = z.object({
     newClient,
   ]),
   notes: z.string().trim().max(500).optional(),
+  /** Allergies and health (#283): kept out of the emails about it. */
+  health: z.string().trim().max(HEALTH_MAX).optional(),
 });
 
 // POST /api/businesses/[businessId]/desk — book a visit at the desk
@@ -111,6 +114,7 @@ export async function POST(request: NextRequest, props: Params) {
       over: booking.over,
       client: booking.client,
       notes: booking.notes,
+      health: booking.health,
     });
 
     const session = await auth();

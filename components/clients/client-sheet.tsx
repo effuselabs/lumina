@@ -1,5 +1,6 @@
 'use client';
 
+import { HealthNote } from '@/components/clients/health-note';
 import { useOptionalDesk } from '@/components/desk/desk-context';
 import { PrivateDetail } from '@/components/device/private-detail';
 import { usePrivacy } from '@/components/device/use-privacy';
@@ -176,11 +177,20 @@ function CardBody({
     year: 'numeric',
     timeZone: timezone,
   }).format(new Date(card.since));
-  const agreedOn = (at: string) =>
+  const onDay = (at: string) =>
     new Intl.DateTimeFormat('en-US', {
       dateStyle: 'medium',
       timeZone: timezone,
     }).format(new Date(at));
+  // What their card says, then what they said for a visit that it doesn't,
+  // dated: only the salon knows whether it still holds.
+  const health = [
+    ...(card.health ? [card.health] : []),
+    ...[...card.upcoming, ...card.history]
+      .filter(visit => visit.health && visit.health !== card.health)
+      .slice(0, 3)
+      .map(visit => `For ${onDay(visit.at)}: ${visit.health}`),
+  ];
   const book = () => {
     onClose();
     desk?.book({
@@ -247,6 +257,8 @@ function CardBody({
         </div>
       </header>
 
+      <HealthNote said={health} />
+
       {card.notes && (
         <section aria-labelledby="client-notes">
           <h3 id="client-notes" className={`${HEADING} mb-1`}>
@@ -281,7 +293,7 @@ function CardBody({
             ? `Happy to hear about offers by ${offers.join(' and ')}.`
             : 'Hasn’t agreed to offers by email or text.'}
           {card.emailConsent &&
-            ` Said yes to email ${CONSENT_FROM[card.emailConsent.from]} on ${agreedOn(card.emailConsent.at)}.`}
+            ` Said yes to email ${CONSENT_FROM[card.emailConsent.from]} on ${onDay(card.emailConsent.at)}.`}
           {!card.emailReminders && ' Turned off reminders.'}
         </p>
       )}

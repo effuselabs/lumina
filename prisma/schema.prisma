@@ -399,6 +399,9 @@ model Client {
   // Client Preferences
   preferredStaff String? // Staff ID
   notes          String?
+  /// Allergies and health (#283). Read only through `seesHealth`
+  /// (lib/clients/health.ts), and never for an email or a shared device.
+  health         String?
 
   // Marketing: no until they say yes, with when and where they did (#281).
   // Written only through lib/clients/consent.ts, which keeps the three in step.
@@ -462,6 +465,9 @@ model Appointment {
   // Enhanced Booking Information
   notes         String?
   internalNotes String? // Staff-only notes
+  /// Allergies and health, as told when booking: a booking never edits the
+  /// client's card (#138), so it stays here. The same rules as `Client.health`.
+  health        String?
   depositAmount Decimal? @db.Decimal(10, 2)
   depositPaid   Boolean  @default(false)
 

@@ -1,6 +1,6 @@
 import { authorizeBusinessAccess } from '@/lib/auth/business-access';
 import { routeDevice } from '@/lib/device/device-cookies';
-import { clientCardFor } from '@/lib/services/client-book';
+import { clientCardFor, seesHealthOf } from '@/lib/services/client-book';
 import {
   clientDetailsSchema,
   updateClient,
@@ -23,6 +23,7 @@ export async function GET(request: NextRequest, props: Params) {
   if (!access.ok) return access.response;
 
   const card = await clientCardFor(access.businessId, clientId, {
+    userId: access.userId,
     role: access.role,
     shared: routeDevice(request).shared,
   });
@@ -56,6 +57,20 @@ export async function PATCH(request: NextRequest, props: Params) {
         field: issue?.path[0] ?? null,
       },
       { status: 400 }
+    );
+  }
+
+  // Someone who isn't shown it can't write over it unseen either.
+  if (
+    parsed.data.health !== undefined &&
+    !(await seesHealthOf(access.businessId, clientId, access))
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          'Allergies and health are for their stylist, the owner and managers.',
+      },
+      { status: 403 }
     );
   }
 

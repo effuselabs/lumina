@@ -201,7 +201,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       email: `ink-only-${stamp}@example.test`,
       phone: `555${stamp.slice(-7)}`,
     });
-    await page.getByText('Add a note for the salon').click();
+    await page.getByText('Add allergies or a note').click();
     for (const checkbox of await page.getByRole('checkbox').all()) {
       await checkbox.check();
     }

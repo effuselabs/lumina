@@ -8,6 +8,7 @@ import { StepHeading } from './step-heading';
 
 export interface DetailsDraft extends ClientDetails {
   notes: string;
+  health: string;
   remember: boolean;
   marketingOptIn: boolean;
 }
@@ -61,6 +62,12 @@ const FIELDS: {
     wide: true,
   },
 ];
+
+/** Apart, because only the stylist and managers see the first (#283). */
+const NOTES = [
+  ['health', 'Allergies and health', 'Only your stylist and managers see it'],
+  ['notes', 'Note for the salon', 'Anything they should know'],
+] as const;
 
 const field =
   'border-line-control bg-surface text-ink-strong focus:border-ink-strong focus:outline-focus mt-1.5 block h-11 w-full rounded-lg border px-3 text-base focus:outline-2 focus:outline-offset-1 aria-invalid:border-ink-error';
@@ -129,7 +136,6 @@ export function DetailsForm({
                     name={name}
                     type={type}
                     autoComplete={autoComplete}
-                    inputMode={type === 'tel' ? 'tel' : undefined}
                     value={draft[name]}
                     onChange={event => set(name, event.target.value)}
                     aria-invalid={errors[name] ? true : undefined}
@@ -153,20 +159,27 @@ export function DetailsForm({
 
           <details className="group">
             <summary className="text-ink-strong decoration-line-strong hover:decoration-ink-strong w-fit cursor-pointer list-none text-sm underline underline-offset-4 pointer-coarse:py-3">
-              Add a note for the salon
+              Add allergies or a note
             </summary>
-            <label htmlFor="client-notes" className="sr-only">
-              Note for the salon
-            </label>
-            <textarea
-              id="client-notes"
-              maxLength={500}
-              rows={3}
-              value={draft.notes}
-              onChange={event => set('notes', event.target.value)}
-              placeholder="Allergies, access needs, or anything they should know"
-              className={`${field} h-auto py-2`}
-            />
+            {NOTES.map(([name, label, hint]) => (
+              <div key={name} className="mt-4">
+                <label
+                  htmlFor={`client-${name}`}
+                  className="text-ink-strong text-sm font-medium"
+                >
+                  {label}
+                </label>
+                <textarea
+                  id={`client-${name}`}
+                  maxLength={500}
+                  rows={2}
+                  value={draft[name]}
+                  onChange={event => set(name, event.target.value)}
+                  placeholder={hint}
+                  className={`${field} h-auto py-2`}
+                />
+              </div>
+            ))}
           </details>
 
           <div className="space-y-3">

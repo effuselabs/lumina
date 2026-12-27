@@ -191,8 +191,9 @@ class PublicBookingSanitizer {
       violations.push(`${fieldName} contains suspicious patterns`);
     }
 
-    // Remove non-name characters (keep letters, spaces, hyphens, apostrophes)
-    sanitized = sanitized.replace(/[^a-zA-Z\s\-']/g, '');
+    // Letters of any alphabet: with only A to Z, Оксана and 美玲 came out
+    // empty, and an empty name turns the booking away.
+    sanitized = sanitized.replace(/[^\p{L}\p{M}\s\-'’.]/gu, '');
 
     // Normalize multiple spaces
     sanitized = sanitized.replace(/\s+/g, ' ').trim();

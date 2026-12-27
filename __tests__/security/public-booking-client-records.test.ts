@@ -33,6 +33,7 @@ const BOOKING = {
   email: 'ADA@example.com ',
   phone: '(555) 010-0000',
   notes: 'Please call me',
+  health: 'Allergic to PPD',
   marketingOptIn: true,
 };
 const SAVED = {

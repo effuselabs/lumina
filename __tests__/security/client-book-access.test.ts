@@ -38,6 +38,7 @@ jest.mock('@/lib/prisma', () => ({
     appointment: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      count: jest.fn(),
       updateMany: jest.fn(),
     },
     $transaction: jest.fn(),
@@ -70,7 +71,8 @@ const amber = {
   lastName: 'Martinez',
   phone: '+15551234567',
   email: 'amber@example.com',
-  notes: 'Allergic to ammonia',
+  notes: 'Likes it quiet',
+  health: 'Allergic to ammonia',
   emailMarketing: true,
   smsMarketing: false,
   createdAt: new Date('2025-03-01T12:00:00Z'),
@@ -82,6 +84,7 @@ const visit = {
   startTime: new Date('2026-11-20T16:00:00Z'),
   status: 'COMPLETED',
   totalPrice: 85,
+  health: 'Allergic to latex',
   staff: { displayName: 'Emma' },
   services: [{ serviceName: 'Cut and blow-dry' }],
 };
@@ -115,6 +118,7 @@ beforeEach(() => {
   asMock(prisma.$queryRaw).mockResolvedValue([]);
   asMock(prisma.client.findMany).mockResolvedValue([]);
   asMock(prisma.client.count).mockResolvedValue(0);
+  asMock(prisma.appointment.count).mockResolvedValue(0);
   asMock(prisma.appointment.findMany).mockResolvedValue([]);
   asMock(prisma.business.findUnique).mockResolvedValue({
     showTakingsToStaff: false,
@@ -164,7 +168,7 @@ describe('a client’s card', () => {
     ).json();
     expect(body).toMatchObject({
       lastName: 'Martinez',
-      notes: 'Allergic to ammonia',
+      notes: 'Likes it quiet',
       visits: 4,
       history: [{ stylist: 'Emma', services: ['Cut and blow-dry'], price: 85 }],
     });
@@ -215,7 +219,69 @@ describe('a client’s card', () => {
     // Booked on their number for someone else (#273).
     expect(body.history[0].bookedFor).toBe('Ben M.');
     expect(JSON.stringify(body)).not.toContain('Martinez');
-    expect(JSON.stringify(body)).not.toContain('ammonia');
+    expect(JSON.stringify(body)).not.toMatch(/quiet|ammonia|latex/);
+  });
+
+  describe('allergies and health (#283)', () => {
+    const read = async () => {
+      asMock(prisma.appointment.findMany)
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([visit]);
+      const response = await card(
+        new NextRequest(`${base}/${CLIENT}`),
+        cardParams
+      );
+      return response.json();
+    };
+    const known = {
+      health: 'Allergic to ammonia',
+      seesHealth: true,
+      history: [{ health: 'Allergic to latex' }],
+    };
+
+    it('are shown to the owner and managers', async () => {
+      for (const role of ['OWNER', 'MANAGER']) {
+        member(role);
+        expect(await read()).toMatchObject(known);
+      }
+    });
+
+    it('are shown to a stylist who has a visit with them', async () => {
+      member('STAFF');
+      asMock(prisma.appointment.count).mockResolvedValue(1);
+      expect(await read()).toMatchObject(known);
+      expect(prisma.appointment.count).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          businessId: SALON,
+          clientId: CLIENT,
+          status: { not: 'CANCELLED' },
+          OR: [
+            { staff: { userId: 'person' } },
+            { parts: { some: { staff: { userId: 'person' } } } },
+          ],
+        }),
+      });
+    });
+
+    it('are kept from everyone else on the team', async () => {
+      member('STAFF');
+      const body = await read();
+      expect(body).toMatchObject({ health: null, seesHealth: false });
+      expect(JSON.stringify(body)).not.toMatch(/ammonia|latex/);
+    });
+
+    it('can’t be written over by someone who isn’t shown them', async () => {
+      member('STAFF');
+      const change = (body: object) =>
+        send(PATCH, `${base}/${CLIENT}`, 'PATCH', body, cardParams);
+      expect((await change({ ...details, health: '' })).status).toBe(403);
+      expect(prisma.client.update).not.toHaveBeenCalled();
+      // Left out, the rest saves and they stay as they were.
+      expect((await change(details)).status).toBe(200);
+      expect(
+        asMock(prisma.client.update).mock.calls[0][0].data.health
+      ).toBeUndefined();
+    });
   });
 });
 

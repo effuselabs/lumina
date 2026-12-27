@@ -49,6 +49,7 @@ function visit(
     services: [],
     totalPrice: 0,
     notes: null,
+    health: null,
     ...change,
   };
 }

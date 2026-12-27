@@ -179,11 +179,9 @@ export abstract class BaseFactory<T> {
   protected generateNotes(type: 'client' | 'appointment' | 'service'): string {
     const clientNotes = [
       'Prefers natural hair colors',
-      'Allergic to certain hair products',
       'Likes to chat during appointments',
       'Prefers quiet appointments',
       'Regular client, very punctual',
-      'Sensitive scalp',
       'Prefers shorter appointments',
       'Likes to try new styles',
     ];

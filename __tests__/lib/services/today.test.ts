@@ -48,6 +48,7 @@ const visit = (id: string, staffId: string) => ({
   services: [],
   totalPrice: 0,
   notes: null,
+  health: 'Allergic to PPD',
 });
 
 const DAY = {
@@ -167,7 +168,7 @@ describe('todayView', () => {
       name: 'Ana M.',
       lastName: 'M.',
     });
-    expect(JSON.stringify(view)).not.toContain('Martinez');
+    expect(JSON.stringify(view)).not.toMatch(/Martinez|PPD/);
   });
 
   it('gives each gap the instant it starts, for the booking sheet', async () => {
