@@ -1,3 +1,4 @@
+import { SESSION_SECONDS, signedOutSince } from '@/lib/auth/signed-out';
 import type { NextAuthConfig } from 'next-auth';
 
 /**
@@ -34,7 +35,7 @@ export const authConfig = {
   // Use JWT strategy for stateless sessions
   session: {
     strategy: 'jwt',
-    maxAge: 24 * 60 * 60, // 24 hours
+    maxAge: SESSION_SECONDS,
   },
 
   // Custom pages
@@ -44,7 +45,8 @@ export const authConfig = {
   },
 
   // Callbacks for session and JWT management.
-  // These read only the token/user objects, so they are Edge-safe.
+  // These read only the token/user objects and request cookies, so they are
+  // Edge-safe.
   callbacks: {
     async jwt({ token, user }) {
       // Add user data to JWT token on sign in
@@ -54,6 +56,10 @@ export const authConfig = {
         token.email = user.email;
         token.name = user.name;
         token.businessId = user.businessId;
+        token.signedInAt = Date.now();
+      } else if (await signedOutSince(token.signedInAt)) {
+        // Null ends the session and clears its cookie.
+        return null;
       }
       return token;
     },

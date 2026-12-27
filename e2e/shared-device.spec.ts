@@ -147,19 +147,28 @@ test('covers itself after 2 minutes idle, and signs out after 30', async ({
 }) => {
   const business = await seededBusiness();
   await page.clock.install();
+  // Blank for every page, so a time in it means this page's idle watch runs.
+  await page.addInitScript(() =>
+    window.localStorage.removeItem('lumina-last-active')
+  );
   await signInShared(page);
   await openToday(page, business.slug);
+  // The idle watch loads after the page, on a shared device only. Moving the
+  // clock while code is still loading fails the page: to webpack, that code
+  // has taken 2 minutes to arrive. It keeps a script tag up for each piece it
+  // is waiting on.
+  await page.waitForFunction(
+    () =>
+      window.localStorage.getItem('lumina-last-active') !== null &&
+      !document.querySelector('script[data-webpack]'),
+    undefined,
+    { timeout: 60_000 }
+  );
 
   const screen = page.locator('[data-privacy-screen]');
   await expect(screen).toHaveCount(0);
-  // The idle watch loads after the page, on a shared device only, and
-  // counts from when it arrives. On a dev server compiling it for the first
-  // time it can arrive after the clock has moved, and count from there: so
-  // move the clock again until it has been watching for 2 minutes.
-  await expect(async () => {
-    await page.clock.fastForward('02:01');
-    await expect(screen).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
+  await page.clock.fastForward('02:01');
+  await expect(screen).toBeVisible();
   await expect(screen).toContainText('Tap anywhere to continue');
   // Not under the screen, gone: nothing of the day is left to read.
   await expect(page.locator('[data-today]')).toBeHidden();
@@ -176,4 +185,34 @@ test('covers itself after 2 minutes idle, and signs out after 30', async ({
   await page.waitForURL(/\/auth\/signin/, { timeout: 30_000 });
   const session = await (await page.request.get('/api/auth/session')).json();
   expect(session?.user ?? null).toBeNull();
+});
+
+test('stays signed out when an answer already on its way brings the session back', async ({
+  page,
+}) => {
+  const business = await seededBusiness();
+  await signInShared(page);
+  await openToday(page, business.slug);
+  const session = async () =>
+    (await (await page.request.get('/api/auth/session')).json())?.user ?? null;
+  expect(await session()).not.toBeNull();
+  const before = (await page.context().cookies()).filter(cookie =>
+    cookie.name.includes('session-token')
+  );
+  expect(before).not.toHaveLength(0);
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForURL(/\/auth\/signin/, { timeout: 30_000 });
+
+  // Every answer renews the session cookie. Today refreshes itself each
+  // minute, and one that lands after signing out hands the cookie back.
+  await page.context().addCookies(before);
+  expect(await session()).toBeNull();
+  await page.context().addCookies(before);
+  await page.goto(`/dashboard/${business.slug}`);
+  await expect(page).toHaveURL(/\/auth\/signin/);
+
+  // And the next person can still sign in on it.
+  await signInShared(page);
+  expect(await session()).not.toBeNull();
 });

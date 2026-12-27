@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
+import { expectNoViolations } from './support/axe';
 import { waitForEmail } from './support/outbox';
 import { seededBusiness } from './support/seeded-business';
 import { signInAsOwner } from './support/sign-in';
@@ -40,15 +40,6 @@ async function invite(page: Page, slug: string, email: string) {
   await dialog.getByRole('button', { name: 'Send invitation' }).click();
 }
 
-async function axeClean(page: Page, include: string) {
-  const { violations } = await new AxeBuilder({ page })
-    .include(include)
-    .analyze();
-  expect(
-    violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)
-  ).toEqual([]);
-}
-
 test('an invited stylist gets the email, joins from it and signs in', async ({
   page,
   browser,
@@ -65,7 +56,7 @@ test('an invited stylist gets the email, joins from it and signs in', async ({
     });
     const row = page.locator(`[data-invitation="${email}"]`);
     await expect(row).toContainText('Emailed.');
-    await axeClean(page, 'main');
+    await expectNoViolations(page, 'main');
 
     const sent = await waitForEmail({
       to: email,
@@ -85,7 +76,7 @@ test('an invited stylist gets the email, joins from it and signs in', async ({
       await expect(stylist.getByText('See you Tuesday.')).toBeVisible({
         timeout: 60_000,
       });
-      await axeClean(stylist, 'main');
+      await expectNoViolations(stylist, 'main');
       await stylist.getByLabel('Your full name').fill('Mia Chen');
       await stylist.getByLabel('Choose a password').fill(password);
       await stylist.getByRole('button', { name: /^join /i }).click();
@@ -146,7 +137,7 @@ test('with no email sent, the owner is told and given the link', async ({
   await expect(dialog).toContainText('can’t send email yet');
   await expect(dialog).toContainText(link);
   await expect(page.getByText(/invitation sent/i)).toHaveCount(0);
-  await axeClean(page, '[data-invitation-link]');
+  await expectNoViolations(page, '[data-invitation-link]');
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toHaveCount(0);
 });

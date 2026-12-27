@@ -239,7 +239,12 @@ anyone can sign in without ticking the box. The dashboard paid 0.4 KB of
 JavaScript and 0.05 KB of CSS; the idle watch and privacy screen load only on
 a shared device. `e2e/shared-device.spec.ts` signs in shared and checks each
 rule, with the browser's clock moved on for the idle screen and sign-out.
-Still to do by hand: Jeremy's 2019 iPad.
+Signing out, by hand or by itself, also writes down when
+(`lib/auth/signed-out.ts`): an answer already on its way renews the session
+cookie, and one that landed late used to sign the tablet back in. Still open:
+a sign-out that fails is not tried again
+([#258](https://github.com/effuselabs/lumina/issues/258)). Still to do by
+hand: Jeremy's 2019 iPad.
 
 **Before it, stage 5e, settings** ([#162](https://github.com/effuselabs/lumina/issues/162)),
 in two pull requests, plumbing first. The first stored what Settings
