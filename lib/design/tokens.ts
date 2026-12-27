@@ -412,18 +412,6 @@ export function themedTailwindColours(): Record<
 }
 
 /**
- * Stripe Elements appearance. Stripe renders card fields in its own iframe and
- * accepts only literal colours, so these cannot be CSS variables.
- */
-export const stripeAppearance = {
-  text: '#424770',
-  placeholder: '#AAB7C4',
-  invalid: '#9E2146',
-  textDark: '#1F2937',
-  danger: '#EF4444',
-} as const;
-
-/**
  * Email templates. Mail clients ignore CSS variables and most stylesheets, so
  * templates inline literal colours — taken from here, so they still have one
  * source.
@@ -492,7 +480,6 @@ export const tailwind3Palette = {
     300: '#86efac',
     500: '#22c55e',
     600: '#16a34a',
-    700: '#15803d',
     800: '#166534',
   },
   orange: {
@@ -505,7 +492,6 @@ export const tailwind3Palette = {
     50: '#faf5ff',
     200: '#e9d5ff',
     300: '#d8b4fe',
-    500: '#a855f7',
     600: '#9333ea',
   },
   red: {
@@ -1347,7 +1333,6 @@ export const tokens = {
   chart,
   themeSurface,
   themed,
-  stripeAppearance,
   email,
   gradients,
   typography,

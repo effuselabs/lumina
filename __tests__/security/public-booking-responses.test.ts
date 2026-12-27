@@ -5,8 +5,6 @@ import { z } from 'zod';
 import {
   PublicAvailabilityResponse,
   PublicBookingCreatedResponse,
-  PublicBusinessResponse,
-  PublicStaffResponse,
 } from '@/lib/booking/public-responses';
 
 /**
@@ -17,7 +15,7 @@ import {
  * schema, and that a schema strips what it does not name.
  */
 
-/** Every field path a schema allows, e.g. `staff[].displayName`. */
+/** Every field path a schema allows, e.g. `availableSlots[].staffName`. */
 function fieldsOf(schema: z.ZodType, prefix = ''): string[] {
   if (schema instanceof z.ZodOptional || schema instanceof z.ZodNullable) {
     return fieldsOf(schema.unwrap() as z.ZodType, prefix);
@@ -40,27 +38,6 @@ function fieldsOf(schema: z.ZodType, prefix = ''): string[] {
   return [];
 }
 
-const STAFF_MEMBER = [
-  'id',
-  'displayName',
-  'title',
-  'bio',
-  'avatar',
-  'customPrice',
-  'customDuration',
-];
-const SERVICE = [
-  'id',
-  'name',
-  'description',
-  'category',
-  'price',
-  'duration',
-  'prerequisites',
-  'recommendations',
-  'staffIds',
-  ...STAFF_MEMBER.map(field => `availableStaff[].${field}`),
-];
 const SLOT = [
   'startTime',
   'endTime',
@@ -76,48 +53,6 @@ const SLOT = [
 ];
 
 describe('public booking responses carry only allow-listed fields', () => {
-  it('business and services', () => {
-    expect(fieldsOf(PublicBusinessResponse)).toEqual([
-      ...[
-        'id',
-        'name',
-        'email',
-        'phone',
-        'website',
-        'address',
-        'city',
-        'state',
-        'zipCode',
-        'country',
-        'timezone',
-        'requireDeposit',
-        'depositAmount',
-        'cancellationPolicy',
-        'logo',
-        'primaryColor',
-      ].map(field => `business.${field}`),
-      ...SERVICE.map(field => `services[].${field}`),
-      ...SERVICE.map(field => `servicesByCategory{}[].${field}`),
-      'bookingConfig.requireDeposit',
-      'bookingConfig.depositAmount',
-      'bookingConfig.advanceBookingDays',
-      'bookingConfig.minimumNoticeHours',
-      'bookingConfig.maxServicesPerBooking',
-    ]);
-  });
-
-  it('staff: display names only, never surnames', () => {
-    expect(fieldsOf(PublicStaffResponse)).toEqual([
-      'staff[].id',
-      'staff[].displayName',
-      'staff[].avatar',
-      'staff[].specialties',
-      'staff[].isActive',
-      'totalStaff',
-      'serviceIds',
-    ]);
-  });
-
   it('availability: times, without diagnostics', () => {
     expect(fieldsOf(PublicAvailabilityResponse)).toEqual([
       ...SLOT.map(field => `availableSlots[].${field}`),
@@ -160,36 +95,31 @@ describe('public booking responses carry only allow-listed fields', () => {
 
 describe('a schema', () => {
   it('strips a field it does not name', () => {
-    const sent = PublicStaffResponse.parse({
-      staff: [
-        {
-          id: 's1',
-          displayName: 'Sam',
-          lastName: 'Okafor',
-          email: 'sam@salon.test',
-          avatar: null,
-          specialties: [],
-          isActive: true,
-        },
-      ],
-      totalStaff: 1,
-      serviceIds: [],
-      metadata: { businessId: 'b1' },
-    });
-
-    expect(sent).toEqual({
-      staff: [
-        {
-          id: 's1',
-          displayName: 'Sam',
-          avatar: null,
-          specialties: [],
-          isActive: true,
-        },
-      ],
-      totalStaff: 1,
-      serviceIds: [],
-    });
+    const slot = {
+      startTime: '2026-10-29T17:30:00Z',
+      endTime: '2026-10-29T18:30:00Z',
+      staffId: 's1',
+      staffName: 'Sam',
+      isAvailable: true,
+      totalDuration: 60,
+      totalPrice: 85,
+    };
+    const answer = {
+      availableSlots: [slot],
+      alternatives: [],
+      requestedDate: '2026-10-29',
+      timezone: 'America/Los_Angeles',
+      totalSlotsFound: 1,
+    };
+    expect(
+      PublicAvailabilityResponse.parse({
+        ...answer,
+        availableSlots: [
+          { ...slot, lastName: 'Okafor', email: 'sam@salon.test' },
+        ],
+        metadata: { businessId: 'b1' },
+      })
+    ).toEqual(answer);
   });
 
   it('sends a Prisma Decimal as the string JSON would', () => {
@@ -231,7 +161,7 @@ describe('every public booking route', () => {
   const NO_DATA = [`booking${sep}[businessId]${sep}csrf-token${sep}route.ts`];
 
   it('is found (so the next test cannot pass vacuously)', () => {
-    expect(routes.length).toBeGreaterThanOrEqual(5);
+    expect(routes.length).toBeGreaterThanOrEqual(3);
   });
 
   it.each(

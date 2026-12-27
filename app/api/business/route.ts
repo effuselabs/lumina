@@ -200,30 +200,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-
-// GET /api/business - Get current user's businesses
-export async function GET() {
-  try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const businesses = await prisma.businessUser.findMany({
-      where: {
-        userId: session.user.id,
-      },
-      include: {
-        business: true,
-      },
-    });
-
-    return NextResponse.json({ businesses });
-  } catch (error) {
-    console.error('Error fetching businesses:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
-}

@@ -4,7 +4,6 @@
     "app/**/{page,layout,route,error,loading,not-found,template,default}.{ts,tsx}",
     "auth.ts",
     "auth.config.ts",
-    "components/payments/index.ts",
     "e2e/**/*.spec.ts",
     "__tests__/**/*.test.{ts,tsx}",
     "scripts/**/*.{ts,js}"
@@ -16,8 +15,6 @@
     "components/ui/{alert-dialog,dialog,dropdown-menu,select,table}.tsx": [
       "exports"
     ],
-    "lib/design/tokens.ts": ["exports"],
-    "lib/stripe.ts": ["exports", "types"],
-    "lib/financial/**": ["exports", "types"]
+    "lib/design/tokens.ts": ["exports"]
   }
 }

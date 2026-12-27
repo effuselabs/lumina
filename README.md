@@ -91,8 +91,7 @@ production build: `npx tsc -p tsconfig.test.json --noEmit`.
 - **Testing** — Jest, Playwright
 - **Hosting** — Railway
 
-Routes live in `app/`, domain logic in `lib/services/`, data access in
-`lib/repositories/`. The rules that matter — tenant scoping, input validation,
+Routes live in `app/`, domain logic and data access in `lib/services/`. The rules that matter — tenant scoping, input validation,
 where design tokens live — are in [CLAUDE.md](CLAUDE.md), which is the working
 agreement rather than a style guide.
 

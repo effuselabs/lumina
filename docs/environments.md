@@ -375,7 +375,6 @@ carries its own check and must keep it:
 | Route                      | Authenticated by            |
 | -------------------------- | --------------------------- |
 | `/api/cron/*`              | `Bearer $CRON_SECRET`       |
-| `/api/payments/webhook`    | Stripe signature            |
 | `/api/staff/invite/verify` | single-use invitation token |
 | `/api/staff/invite/accept` | single-use invitation token |
 | `.../booking/[id]/book`    | CSRF token + rate limit     |
@@ -398,10 +397,11 @@ who invited them is shown the link to pass on.
 
 ## Platform administrators
 
-A platform administrator runs a deployment, one salon or many. The role opens
-only the endpoints that report on the system itself — `/api/monitoring/alerts`
-and `/api/notifications/health` — and gives no access to any salon's data.
-Everyone else signed in gets 403 from them.
+A platform administrator runs a deployment, one salon or many. The role
+opens nothing today and gives no access to any salon's data. It is kept for
+the screens that will run hosted Lumina
+([#290](https://github.com/effuselabs/lumina/issues/290)); the two endpoints it
+used to open had no screen, and went with #265.
 
 It is granted from the command line, never in the app: nothing verifies an
 email address, so an allow-list of addresses would make admin whoever

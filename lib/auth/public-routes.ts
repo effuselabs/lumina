@@ -59,7 +59,6 @@ const PUBLIC_ROUTE_PREFIXES = [
   // Each authenticates by its own means, and each MUST keep doing so — adding a
   // route here without its own check makes it genuinely unauthenticated.
   '/api/cron/', // Bearer CRON_SECRET, checked in the handler
-  '/api/payments/webhook', // Stripe signature verification
   '/api/staff/invite/verify', // single-use invitation token
   '/api/staff/invite/accept', // single-use invitation token
 ] as const;

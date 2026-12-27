@@ -42,8 +42,7 @@ const GUARDS = [
  * so a guard would be noise.
  */
 const SCOPED_BY_SESSION: Record<string, string> = {
-  '/api/user/businesses': 'lists the memberships of session.user.id',
-  '/api/business': "POST creates a business; GET lists the caller's own",
+  '/api/business': 'creates a business',
 };
 
 /**
@@ -98,7 +97,7 @@ describe('tenant isolation', () => {
   it('finds the API routes to check', () => {
     // Guards the walker itself: if the glob broke, every assertion below would
     // pass vacuously over an empty list.
-    expect(routes.length).toBeGreaterThan(50);
+    expect(routes.length).toBeGreaterThan(30);
   });
 
   /*
@@ -107,7 +106,7 @@ describe('tenant isolation', () => {
    * signed-in user of any salon could read, reschedule or cancel any other
    * salon's appointment. Keying on `businessId` or `prisma.` then missed
    * `/api/monitoring/alerts` and `/api/notifications/health`, which read
-   * in-memory monitors and showed every salon's alerts to anyone signed in
+   * in-memory monitors (both since removed) and showed every salon's alerts to anyone signed in
    * (#72). A session proves someone is signed in, never what they may see.
    */
   const needsGuard = routes.filter(route => !isPublicRoute(route.pathname));

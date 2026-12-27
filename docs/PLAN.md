@@ -87,15 +87,15 @@ Role checks on every route
 ([#259](https://github.com/effuselabs/lumina/pull/259)), limits on sign-in and
 booking attempts, taking someone off the team
 ([#260](https://github.com/effuselabs/lumina/pull/260)), and the keyboard, sign-in,
-page-title and mistyped-address fixes are done, and a shared tablet signs itself
-out whatever the wifi does. Left:
+page-title and mistyped-address fixes are done, a shared tablet signs itself
+out whatever the wifi does, and the 28 server routes no screen used are gone
+([#265](https://github.com/effuselabs/lumina/issues/265)). Left:
 
 | Work                                                 | Issue                                                   | Size |
 | ---------------------------------------------------- | ------------------------------------------------------- | ---- |
 | Next.js 16, before support for 15 ends on 2027-01-31 | [#261](https://github.com/effuselabs/lumina/issues/261) | M    |
 | Error reporting switched on                          | [#100](https://github.com/effuselabs/lumina/issues/100) | S    |
 | Security headers, report-only first                  | [#70](https://github.com/effuselabs/lumina/issues/70)   | M    |
-| Routes no screen uses are removed                    | [#265](https://github.com/effuselabs/lumina/issues/265) | M    |
 
 ### Stage 2: run a whole day
 
@@ -127,8 +127,8 @@ visit in parts.
 | **The whole day, proven**                         | [#280](https://github.com/effuselabs/lumina/issues/280) | M    |
 
 Cards stay on the salon's own terminal. Lumina records what was paid and does
-not take it. The card routes are off unless `CARD_PAYMENTS=true`, because they
-would pay every salon into one account; each salon needs its own first.
+not take it. The old card code is gone: it paid every salon into one account, and
+each salon needs its own.
 
 ### Stage 3: bring a salon in
 

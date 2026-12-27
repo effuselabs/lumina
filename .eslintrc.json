@@ -83,17 +83,16 @@
     {
       "files": ["app/api/**/*.ts"],
       "rules": {
-        // Data access belongs in lib/repositories, not inline in a route
-        // handler. 56 of 80 routes import prisma directly while 15 use the
-        // repository layer, so neither pattern is currently trustworthy.
-        // "warn" while booking-loop routes migrate; raise to "error" at zero.
+        // Data access belongs in lib/services, not inline in a route handler.
+        // Six older routes still import prisma directly; raise this to
+        // "error" when the last one moves (#81).
         "no-restricted-imports": [
           "warn",
           {
             "paths": [
               {
                 "name": "@/lib/prisma",
-                "message": "Use a repository in lib/repositories/ rather than querying Prisma directly from a route handler. See CLAUDE.md."
+                "message": "Query from a module in lib/services/ rather than from a route handler. See CLAUDE.md."
               }
             ]
           }
