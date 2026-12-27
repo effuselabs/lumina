@@ -43,8 +43,8 @@ beforeEach(() => {
     { id: 'cut', name: 'Cut', duration: 30, price: '45.00' },
   ]);
   asMock(prisma.staff.findMany).mockResolvedValue([
-    { id: 'ana', displayName: 'Ana' },
-    { id: 'ben', displayName: 'Ben' },
+    { id: 'ana', displayName: 'Ana', services: [] },
+    { id: 'ben', displayName: 'Ben', services: [] },
   ]);
   asMock(prisma.appointmentPart.findMany).mockResolvedValue([]);
   asMock(workingDay).mockResolvedValue({
@@ -62,6 +62,24 @@ it('offers each time once, with the first stylist free then', async () => {
     ['2026-12-09T17:15', 'ana'],
     ['2026-12-09T17:30', 'ben'],
   ]);
+});
+
+it('prices each time as its stylist charges, their own price first (#222)', async () => {
+  asMock(prisma.staff.findMany).mockResolvedValue([
+    { id: 'ana', displayName: 'Ana', services: [] },
+    {
+      id: 'ben',
+      displayName: 'Ben',
+      services: [{ serviceId: 'cut', customPrice: '62.50' }],
+    },
+  ]);
+  const times = await openTimes(day);
+  expect(times.map(time => [time.staffId, time.totalPrice])).toEqual([
+    ['ana', 45],
+    ['ana', 45],
+    ['ben', 62.5],
+  ]);
+  expect(times[2].services[0].price).toBe(62.5);
 });
 
 it('leaves out what is booked, for the stylist who has it', async () => {

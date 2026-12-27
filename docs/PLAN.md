@@ -106,13 +106,11 @@ cheap only while there is no real data: sales, stylists apart from sign-ins
 (#276), and a visit in parts (#277). Whether a stylist is free is read from a
 visit's parts, `lib/services/visit-parts.ts`, never from its own times.
 
-| Work                                      | Issue                                                   | Size |
-| ----------------------------------------- | ------------------------------------------------------- | ---- |
-| A stylist's own price on the booking page | [#222](https://github.com/effuselabs/lumina/issues/222) | S    |
-| Policies can be changed after setup       | [#254](https://github.com/effuselabs/lumina/issues/254) | S    |
-| Touch targets and faint lines             | [#252](https://github.com/effuselabs/lumina/issues/252) | S    |
-| Older screens in Lumina's voice           | [#250](https://github.com/effuselabs/lumina/issues/250) | S    |
-| **The whole day, proven**                 | [#280](https://github.com/effuselabs/lumina/issues/280) | M    |
+| Work                            | Issue                                                   | Size |
+| ------------------------------- | ------------------------------------------------------- | ---- |
+| Touch targets and faint lines   | [#252](https://github.com/effuselabs/lumina/issues/252) | S    |
+| Older screens in Lumina's voice | [#250](https://github.com/effuselabs/lumina/issues/250) | S    |
+| **The whole day, proven**       | [#280](https://github.com/effuselabs/lumina/issues/280) | M    |
 
 A sale is stored with its lines, taxes, payments and tips, is never edited, and
 is what every revenue figure reads. Refunds are positive amounts whose type says

@@ -128,6 +128,7 @@ export async function POST(
       serviceIds: booking.services,
       staffId: booking.timeSlot.staffId,
       startTime: new Date(booking.timeSlot.startTime),
+      price: booking.timeSlot.totalPrice,
       client: booking.client,
       notes: booking.client.notes,
     });

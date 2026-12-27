@@ -5,6 +5,7 @@ import {
   earliestStart,
   onlineNoticeHours,
 } from '@/lib/booking/booking-rules';
+import { formatMoney } from '@/lib/booking/booking-format';
 import type { SalonPolicies } from '@/lib/booking/salon-policies';
 import type { TimeSlot } from '@/types/booking';
 import { startTimes } from '@/lib/calendar/working-hours';
@@ -46,6 +47,7 @@ export enum BookingErrorType {
   BOOKING_CONFLICT = 'BOOKING_CONFLICT',
   SERVICES_UNAVAILABLE = 'SERVICES_UNAVAILABLE',
   STAFF_UNAVAILABLE = 'STAFF_UNAVAILABLE',
+  PRICE_CHANGED = 'PRICE_CHANGED',
   CLIENT_NOT_FOUND = 'CLIENT_NOT_FOUND',
   SUSPICIOUS_ACTIVITY = 'SUSPICIOUS_ACTIVITY',
   SYSTEM_ERROR = 'SYSTEM_ERROR',
@@ -57,7 +59,9 @@ export class BookingError extends Error {
     message: string,
     readonly userMessage: string,
     readonly suggestions?: string[],
-    readonly alternativeSlots?: TimeSlot[]
+    readonly alternativeSlots?: TimeSlot[],
+    /** For PRICE_CHANGED: what the visit costs now. */
+    readonly price?: number
   ) {
     super(message);
     this.name = 'BookingError';
@@ -86,6 +90,8 @@ export interface VisitRequest {
   startTime: Date;
   /** `sameAs`: rebooking, for whoever that visit was for (#273). */
   client: NewClient | { clientId: string } | { sameAs: string };
+  /** What the person booking was told it costs; checked when given (#222). */
+  price?: number;
   /** Over someone already booked then (#274): at the desk only. */
   over?: boolean;
   /** The visit's notes, shown to the client. */
@@ -136,6 +142,8 @@ export interface BookedVisit {
 }
 
 const MINUTE = 60 * 1000;
+
+const cents = (amount: number) => Math.round(amount * 100);
 
 const isOnline = (rules: BookingRules) => rules === 'online';
 
@@ -443,6 +451,20 @@ export async function bookVisit(request: VisitRequest): Promise<BookedVisit> {
 
   const business = await loadBusiness(businessId, rules);
   const visit = await priceVisit(businessId, rules, serviceIds, staffId);
+
+  if (
+    request.price !== undefined &&
+    cents(request.price) !== cents(visit.price)
+  ) {
+    throw new BookingError(
+      BookingErrorType.PRICE_CHANGED,
+      'The price is not what the client was shown',
+      `The price is now ${formatMoney(visit.price, business.currency)}. Book again if that works for you.`,
+      undefined,
+      undefined,
+      visit.price
+    );
+  }
 
   // The end is the services' length from the start, never what was sent.
   const endTime = new Date(startTime.getTime() + visit.duration * MINUTE);

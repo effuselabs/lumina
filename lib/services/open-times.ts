@@ -81,7 +81,14 @@ async function plan({
           services: { some: { serviceId } },
         })),
       },
-      select: { id: true, displayName: true },
+      select: {
+        id: true,
+        displayName: true,
+        services: {
+          where: { serviceId: { in: serviceIds } },
+          select: { serviceId: true, customPrice: true },
+        },
+      },
       orderBy: { displayName: 'asc' },
     }),
   ]);
@@ -93,17 +100,29 @@ async function plan({
     throw new Error('One or more services can’t be booked');
   }
 
-  const services = menu.map(service => ({
-    ...service,
-    price: Number(service.price),
-  }));
+  // Each stylist with the visit as they charge for it (#222): their own price
+  // for a service wins over the menu's, as it does when it is booked.
+  const priced = staff.map(({ services: own, ...person }) => {
+    const services = menu.map(service => ({
+      ...service,
+      price: Number(
+        own.find(({ serviceId }) => serviceId === service.id)?.customPrice ??
+          service.price
+      ),
+    }));
+    return {
+      ...person,
+      services,
+      price: services.reduce((sum, service) => sum + service.price, 0),
+    };
+  });
+  // For anyone, a time two could take goes to whoever charges least for it.
+  priced.sort((a, b) => a.price - b.price);
   return {
     businessId,
     timezone: business.timezone,
-    staff,
-    services,
-    minutes: services.reduce((sum, service) => sum + service.duration, 0),
-    price: services.reduce((sum, service) => sum + service.price, 0),
+    staff: priced,
+    minutes: menu.reduce((sum, service) => sum + service.duration, 0),
     earliest: earliestStart(
       rules,
       now,
@@ -159,8 +178,8 @@ async function timesOn(
               staffName: person.displayName,
               isAvailable: true as const,
               totalDuration: visit.minutes,
-              totalPrice: visit.price,
-              services: visit.services,
+              totalPrice: person.price,
+              services: person.services,
             },
           ];
         }

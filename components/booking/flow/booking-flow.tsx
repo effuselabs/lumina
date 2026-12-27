@@ -14,6 +14,7 @@ import {
   type Slot,
   bookAppointment,
 } from '@/lib/booking/public-booking-client';
+import { priceRange, priceWith } from '@/lib/booking/visit-price';
 import type { BookableService } from '@/lib/services/public-booking-catalogue';
 import { useViewTransition } from '@/hooks/use-view-transition';
 import type { LogoPlate } from '@/lib/branding/logo-plate';
@@ -115,6 +116,11 @@ export function BookingFlow({
         .reduce((common, staff) =>
           common.filter(person => staff.some(other => other.id === person.id))
         )
+        .map(({ id, displayName }) => ({
+          id,
+          displayName,
+          price: priceWith(basket, id),
+        }))
     : [];
 
   const go = (next: Step, change?: () => void) =>
@@ -194,6 +200,9 @@ export function BookingFlow({
           );
         });
       } else {
+        if (error instanceof BookingRequestError && error.price !== undefined) {
+          setSlot({ ...slot, totalPrice: error.price });
+        }
         setFailure(
           error instanceof BookingRequestError
             ? error.userMessage
@@ -221,6 +230,7 @@ export function BookingFlow({
   }
 
   const minutes = basket.reduce((sum, service) => sum + service.duration, 0);
+  const chosen = stylists.filter(({ id }) => !stylist || id === stylist);
 
   return (
     <div>
@@ -237,6 +247,7 @@ export function BookingFlow({
       {step === 'time' && (
         <TimePicker
           businessId={salon.id}
+          currency={salon.currency}
           timezone={salon.timezone}
           serviceIds={basket.map(service => service.id)}
           duration={minutes}
@@ -272,7 +283,14 @@ export function BookingFlow({
       {basket.length > 0 && (
         <SummaryBar
           basket={basket}
-          currency={salon.currency}
+          price={priceRange(
+            step === 'details' && slot
+              ? [slot.totalPrice]
+              : chosen.length
+                ? chosen.map(({ price }) => price)
+                : [priceWith(basket, '')],
+            salon.currency
+          )}
           timezone={salon.timezone}
           slot={step === 'details' ? slot : null}
           onChangeTime={() => go('time', () => setSlot(null))}

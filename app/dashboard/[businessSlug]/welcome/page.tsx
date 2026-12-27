@@ -35,7 +35,6 @@ export default async function WelcomePage(props: {
       presets={preview.presets}
       themes={preview.themes}
       menu={preview.menu}
-      currency={preview.currency}
       salonLine={preview.salonLine}
       bookable={preview.bookable}
     />

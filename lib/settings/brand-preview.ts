@@ -9,6 +9,7 @@ import {
   type SalonSettings,
   salonSettings,
 } from '@/lib/services/business-settings';
+import { priceRange } from '@/lib/booking/visit-price';
 import { listBookableServices } from '@/lib/services/public-booking-catalogue';
 
 /** How many of the menu's services the try-on's phones show. */
@@ -22,7 +23,6 @@ export interface BrandPreview {
   menu: PreviewService[];
   /** How many services clients can book; the try-on shows the first few. */
   bookable: number;
-  currency: string;
   /** The line under the salon's name on /book. */
   salonLine: string;
 }
@@ -70,11 +70,13 @@ export async function brandPreview(
     themes: { light: theme('light'), dark: theme('dark') },
     menu: services.slice(0, PREVIEW_SERVICES).map(service => ({
       name: service.name,
-      price: service.price,
+      price: priceRange(
+        service.staff.map(person => person.price),
+        place.currency
+      ),
       duration: service.duration,
     })),
     bookable: services.length,
-    currency: place.currency,
     salonLine: [place.address, place.city].filter(Boolean).join(', '),
   };
 }

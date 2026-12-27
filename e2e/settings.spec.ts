@@ -3,7 +3,13 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './support/test';
 import { PrismaClient } from '@prisma/client';
 import sharp from 'sharp';
-import { seededBusiness } from './support/seeded-business';
+import { waitForEmail } from './support/outbox';
+import {
+  nextOpenDate,
+  projectIndex,
+  rosteredOn,
+  seededBusiness,
+} from './support/seeded-business';
 import { DEMO_EMMA_EMAIL, DEMO_PASSWORD } from '../prisma/demo-accounts';
 import { signInAsOwner } from './support/sign-in';
 
@@ -210,6 +216,91 @@ test('the owner shares the takings with stylists, and takes them back', async ({
     await prisma.business.update({
       where: { id: business.id },
       data: { showTakingsToStaff: false },
+    });
+  }
+});
+
+test('what clients should know reaches the booking page and the next email', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const business = await seededBusiness();
+  const before = await prisma.business.findUniqueOrThrow({
+    where: { id: business.id },
+    select: {
+      cancellationPolicy: true,
+      noShowPolicy: true,
+      preparationInstructions: true,
+    },
+  });
+  const stamp = `${Date.now()}${projectIndex()}`;
+  const words = `Come in by the blue door on the lane ${stamp}.`;
+  const email = `blue-door-${stamp}@example.test`;
+
+  try {
+    await signInAsOwner(page);
+    await openSettings(page, business.slug);
+    const section = page.getByRole('region', {
+      name: 'What clients should know',
+    });
+    await section.getByLabel('Before you come in').fill(words);
+    await section.getByLabel('Missed appointments').fill('');
+    await section.getByLabel('Cancellations').focus();
+    await expect(status(page, 'What clients should know')).toHaveText('Saved');
+
+    await page.goto(`/book/${business.id}`);
+    const about = page.getByRole('complementary', {
+      name: `About ${business.name}`,
+    });
+    await expect(about).toContainText(words);
+    await expect(about).not.toContainText('Missed appointments');
+
+    const date = await nextOpenDate(business.id, 36 + projectIndex());
+    const link = await prisma.staffService.findFirstOrThrow({
+      where: {
+        staff: {
+          businessId: business.id,
+          isActive: true,
+          acceptsOnlineBookings: true,
+          ...rosteredOn(date),
+        },
+        service: { isActive: true, isOnline: true },
+      },
+      select: { staffId: true, serviceId: true },
+    });
+    const times = await page.request.get(
+      `/api/public/booking/${business.id}/availability?${new URLSearchParams({
+        serviceIds: link.serviceId,
+        staffId: link.staffId,
+        date,
+      })}`
+    );
+    const booked = await page.request.post(
+      `/api/businesses/${business.id}/desk`,
+      {
+        data: {
+          serviceIds: [link.serviceId],
+          staffId: link.staffId,
+          startTime: (await times.json()).availableSlots[0].startTime,
+          client: {
+            firstName: 'Blue',
+            lastName: 'Door',
+            email,
+            phone: `204${stamp.slice(-7)}`,
+          },
+        },
+      }
+    );
+    expect(booked.ok(), await booked.text()).toBe(true);
+    const confirmation = await waitForEmail({
+      to: email,
+      templateType: 'booking_confirmation',
+    });
+    expect(confirmation.text).toContain(words);
+  } finally {
+    await prisma.business.update({ where: { id: business.id }, data: before });
+    await prisma.appointment.deleteMany({
+      where: { businessId: business.id, clientEmail: email },
     });
   }
 });

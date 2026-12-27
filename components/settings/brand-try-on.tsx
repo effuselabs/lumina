@@ -13,7 +13,8 @@ export interface PhoneTheme {
 
 export interface PreviewService {
   name: string;
-  price: number;
+  /** As the booking page writes it. */
+  price: string;
   duration: number;
 }
 
@@ -28,7 +29,6 @@ interface BrandTryOnProps {
   logo: { url: string; plate: LogoPlate | null } | null;
   themes: { light: PhoneTheme; dark: PhoneTheme };
   menu: PreviewService[];
-  currency: string;
 }
 
 /**
@@ -51,7 +51,6 @@ export function BrandTryOn({
   logo,
   themes,
   menu,
-  currency,
 }: BrandTryOnProps) {
   return (
     <div
@@ -70,7 +69,6 @@ export function BrandTryOn({
               salonLine={salonLine}
               logo={logo}
               menu={menu}
-              currency={currency}
             />
           ))}
         </div>
@@ -117,7 +115,6 @@ function Phone({
   salonLine,
   logo,
   menu,
-  currency,
 }: {
   mode: 'light' | 'dark';
   theme: PhoneTheme;
@@ -126,7 +123,6 @@ function Phone({
   salonLine: string;
   logo: BrandTryOnProps['logo'];
   menu: PreviewService[];
-  currency: string;
 }) {
   const plate =
     mode === 'light'
@@ -136,12 +132,6 @@ function Phone({
       : logo?.plate === 'light'
         ? theme.inkStrong
         : theme.surface;
-  const money = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    currencyDisplay: 'narrowSymbol',
-    maximumFractionDigits: 0,
-  });
 
   return (
     <div
@@ -212,7 +202,7 @@ function Phone({
                     className="font-medium tabular-nums"
                     style={{ color: theme.inkStrong }}
                   >
-                    {money.format(service.price)}
+                    {service.price}
                   </span>
                 </li>
               ))}

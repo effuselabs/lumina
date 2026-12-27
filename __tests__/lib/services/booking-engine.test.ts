@@ -106,6 +106,7 @@ beforeEach(() => {
     phone: null,
     address: null,
     timezone: 'America/Winnipeg',
+    currency: 'CAD',
     bookingEnabled: true,
     onlineBooking: false,
     publicBookingConfig: { minimumNoticeHours: 2 },
@@ -275,6 +276,22 @@ describe('the write', () => {
       [CUT, 0],
       [COLOUR, 45],
     ]);
+  });
+
+  it('books at the price the client was shown, or says what it is now (#222)', async () => {
+    const own = service(CUT, 45, 60);
+    asMock(prisma.service.findMany).mockResolvedValue([
+      { ...own, staff: [{ ...own.staff[0], customPrice: '72.50' }] },
+    ]);
+
+    const error = await failure(bookVisit(request({ price: 60 })));
+    expect(error.type).toBe(BookingErrorType.PRICE_CHANGED);
+    expect(error.price).toBe(72.5);
+    expect(error.userMessage).toContain('$72.50');
+    expect(prisma.appointment.create).not.toHaveBeenCalled();
+
+    const visit = await bookVisit(request({ price: 72.5 }));
+    expect(visit.totalPrice).toBe(72.5);
   });
 
   it('answers a lost race with the slot taken, and writes nothing', async () => {

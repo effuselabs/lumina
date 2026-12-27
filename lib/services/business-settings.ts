@@ -40,7 +40,13 @@ export interface SalonSettings {
   preset: BookingPresetId;
   showTakingsToStaff: boolean;
   logo: { url: string; plate: LogoPlate | null } | null;
+  /** What clients are told, in the salon's words; empty where unwritten. */
+  policies: Record<PolicyField, string>;
 }
+
+/** The texts `writtenPolicies` puts on the booking page and in emails (#254). */
+export type PolicyField =
+  'cancellationPolicy' | 'noShowPolicy' | 'preparationInstructions';
 
 /** A day that has never been set reads as 9 to 5, closed. */
 const UNSET_DAY = { openTime: '09:00', closeTime: '17:00' };
@@ -58,6 +64,9 @@ export async function salonSettings(
       bookingEnabled: true,
       onlineBooking: true,
       showTakingsToStaff: true,
+      cancellationPolicy: true,
+      noShowPolicy: true,
+      preparationInstructions: true,
       businessHours: { orderBy: { dayOfWeek: 'asc' } },
       publicBookingConfig: { select: { isEnabled: true, brandPreset: true } },
       logoImage: { select: { plate: true } },
@@ -96,10 +105,23 @@ export async function salonSettings(
     logo: business.logo
       ? { url: business.logo, plate: plateOf(business.logoImage?.plate) }
       : null,
+    policies: {
+      cancellationPolicy: business.cancellationPolicy ?? '',
+      noShowPolicy: business.noShowPolicy ?? '',
+      preparationInstructions: business.preparationInstructions ?? '',
+    },
   };
 }
 
-/** The switches and the colour, each optional; at least one. */
+/** As long as sign-up allows. Emptied, it is taken off the page. */
+const policyText = z
+  .string()
+  .trim()
+  .max(2000)
+  .transform(text => text || null)
+  .optional();
+
+/** The switches, the colour and the texts, each optional; at least one. */
 export const settingsPatchSchema = z
   .object({
     preset: z
@@ -109,35 +131,34 @@ export const settingsPatchSchema = z
       .optional(),
     onlineBooking: z.boolean().optional(),
     showTakingsToStaff: z.boolean().optional(),
+    cancellationPolicy: policyText,
+    noShowPolicy: policyText,
+    preparationInstructions: policyText,
   })
   .strict()
   .refine(patch => Object.keys(patch).length > 0, {
     message: 'Say what to change',
   });
 
-export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
+export type SettingsPatch = z.input<typeof settingsPatchSchema>;
 
 export async function updateSettings(
   businessId: string,
-  patch: SettingsPatch
+  { preset, ...patch }: z.output<typeof settingsPatchSchema>
 ): Promise<void> {
   await prisma.$transaction(async tx => {
-    if (
-      patch.showTakingsToStaff !== undefined ||
-      patch.onlineBooking !== undefined
-    ) {
+    if (Object.keys(patch).length > 0) {
       await tx.business.update({
         where: { id: businessId },
         data: {
-          showTakingsToStaff: patch.showTakingsToStaff,
-          onlineBooking: patch.onlineBooking,
+          ...patch,
           // The master switch, which nothing else sets: turning online
           // booking on means it, whatever an old import left there.
           ...(patch.onlineBooking ? { bookingEnabled: true } : {}),
         },
       });
     }
-    if (patch.preset !== undefined || patch.onlineBooking !== undefined) {
+    if (preset !== undefined || patch.onlineBooking !== undefined) {
       // `/book` reads the config row and the booking engine reads the
       // business; one switch keeps the two in step.
       await tx.publicBookingConfig.upsert({
@@ -145,9 +166,9 @@ export async function updateSettings(
         create: {
           businessId,
           isEnabled: patch.onlineBooking ?? false,
-          brandPreset: patch.preset,
+          brandPreset: preset,
         },
-        update: { isEnabled: patch.onlineBooking, brandPreset: patch.preset },
+        update: { isEnabled: patch.onlineBooking, brandPreset: preset },
       });
     }
   });

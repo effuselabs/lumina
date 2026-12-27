@@ -28,7 +28,9 @@ export interface Availability {
 export class BookingRequestError extends Error {
   constructor(
     readonly type: string,
-    readonly userMessage: string
+    readonly userMessage: string,
+    /** When the price has changed: what the visit costs now. */
+    readonly price?: number
   ) {
     super(userMessage);
     this.name = 'BookingRequestError';
@@ -63,14 +65,19 @@ async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const error =
       body && typeof body === 'object' && 'error' in body
-        ? (body.error as { type?: string; userMessage?: string })
+        ? (body.error as {
+            type?: string;
+            userMessage?: string;
+            price?: number;
+          })
         : {};
     throw new BookingRequestError(
       error.type ?? 'SYSTEM_ERROR',
       error.userMessage ??
         (response.status === 429
           ? 'Too many tries in a row. Wait a minute, then try again.'
-          : 'Something went wrong on our side. Try again in a moment.')
+          : 'Something went wrong on our side. Try again in a moment.'),
+      error.price
     );
   }
   return body as T;

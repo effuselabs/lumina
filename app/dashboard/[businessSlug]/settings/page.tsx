@@ -45,7 +45,6 @@ export default async function SettingsPage(props: {
       presets={preview.presets}
       themes={preview.themes}
       menu={preview.menu}
-      currency={preview.currency}
       salonLine={preview.salonLine}
     />
   );

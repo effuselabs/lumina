@@ -1,6 +1,7 @@
 'use client';
 
-import { formatDuration, formatMoney } from '@/lib/booking/booking-format';
+import { formatDuration } from '@/lib/booking/booking-format';
+import { priceRange } from '@/lib/booking/visit-price';
 import type { BookableService } from '@/lib/services/public-booking-catalogue';
 import { Check, Plus } from 'lucide-react';
 import { StepHeading } from './step-heading';
@@ -55,7 +56,10 @@ export function ServiceMenu({
             {list.map(service => {
               const added = basket.some(item => item.id === service.id);
               const duration = formatDuration(service.duration);
-              const price = formatMoney(service.price, currency);
+              const price = priceRange(
+                service.staff.map(person => person.price),
+                currency
+              );
               return (
                 <li key={service.id} className="flex items-center gap-2">
                   <button

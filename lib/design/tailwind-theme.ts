@@ -268,17 +268,9 @@ export const theme: Theme = {
       '0%': { transform: 'rotate(0deg)' },
       '100%': { transform: 'rotate(360deg)' },
     },
-    'lumina-spin-slow': {
-      '0%': { transform: 'rotate(0deg)' },
-      '100%': { transform: 'rotate(360deg)' },
-    },
     'lumina-pulse-subtle': {
       '0%, 100%': { opacity: '1' },
       '50%': { opacity: '0.7' },
-    },
-    'lumina-typing': {
-      '0%, 60%, 100%': { transform: 'translateY(0)' },
-      '30%': { transform: 'translateY(-10px)' },
     },
   },
   animation: {
@@ -295,9 +287,7 @@ export const theme: Theme = {
     'slide-in': 'slide-in 0.3s ease-out',
     'pulse-glow': 'pulse-glow 2s infinite',
     'lumina-spin': 'lumina-spin 1s linear infinite',
-    'lumina-spin-slow': 'lumina-spin-slow 2s linear infinite',
     'lumina-pulse-subtle': 'lumina-pulse-subtle 2s ease-in-out infinite',
-    'lumina-typing': 'lumina-typing 1.4s ease-in-out infinite',
   },
   // Custom shadows
   boxShadow: {
