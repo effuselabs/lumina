@@ -203,6 +203,10 @@ jobs:
       NEXTAUTH_SECRET: e2e-placeholder-not-a-real-secret
       NEXTAUTH_URL: http://localhost:3000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # The build people get, not `next dev`: that compiles each route when it
+      # is first asked for, and beside Safari on a CI runner a save could wait
+      # a minute for its answer, or never get one (#306).
+      E2E_SERVER_COMMAND: npm run start
       HOME: /root
 
     steps:
@@ -220,6 +224,9 @@ jobs:
 
       - name: Prepare the database
         run: npx prisma migrate deploy && npm run db:seed
+
+      - name: Build
+        run: npm run build
 
       # The whole suite, not one file. It used to name `booking-loop.spec.ts`
       # explicitly because two of the other specs called `test.use()` inside a

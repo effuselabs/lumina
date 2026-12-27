@@ -75,9 +75,11 @@ test('a stylist’s own price is what the client sees and what is booked', async
   await expect(bar).toContainText('From $80');
 
   await selectOpenDate(page, date);
+  // The pill, as a client taps it: the radio inside it is only for a reader.
   await page
-    .getByRole('radio', { name: `${dearer.displayName} $110` })
-    .check({ force: true });
+    .locator('label')
+    .filter({ hasText: `${dearer.displayName} $110` })
+    .click();
   await expect(bar).toContainText('30 min, $110');
   await firstTime(page).click();
   await expect(bar).toContainText(`with ${dearer.displayName}, $110`);

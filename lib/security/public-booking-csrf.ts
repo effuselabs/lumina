@@ -5,6 +5,7 @@
 
 import { createHmac, randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { secureCookies } from './served-over';
 
 // CSRF configuration for public booking
 interface PublicCSRFConfig {
@@ -31,7 +32,9 @@ const defaultConfig: Omit<PublicCSRFConfig, 'secret'> = {
   cookieName: 'csrf-token',
   cookieOptions: {
     httpOnly: false, // Must be accessible to JavaScript for public forms
-    secure: process.env.NODE_ENV === 'production',
+    get secure() {
+      return secureCookies();
+    },
     sameSite: 'strict',
     maxAge: 60 * 60 * 1000, // 1 hour
     path: '/api/public/booking',
@@ -60,9 +63,10 @@ class PublicBookingCSRFProtection {
       return this.resolvedSecret;
     }
 
+    // `||`: .env.example ships the first of these blank, and blank is unset.
     const secret =
-      this.config.secret ??
-      process.env.PUBLIC_BOOKING_CSRF_SECRET ??
+      this.config.secret ||
+      process.env.PUBLIC_BOOKING_CSRF_SECRET ||
       process.env.NEXTAUTH_SECRET;
 
     if (!secret) {

@@ -1,3 +1,4 @@
+import { secureCookies } from '@/lib/security/served-over';
 import { cookies } from 'next/headers';
 
 /**
@@ -19,7 +20,7 @@ export async function rememberSignOut(): Promise<void> {
   (await cookies()).set(SIGNED_OUT_AT, String(Date.now()), {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: secureCookies(),
     path: '/',
     // An hour over, for an answer made as the sign-out was.
     maxAge: SESSION_SECONDS + 60 * 60,

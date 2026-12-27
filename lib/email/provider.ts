@@ -1,3 +1,4 @@
+import { servesOnlyThisComputer } from '@/lib/security/served-over';
 import { OutboxEmailProvider } from './outbox-provider';
 import { ResendEmailProvider } from './resend-provider';
 import type { EmailProvider } from './types';
@@ -28,8 +29,9 @@ export function emailTransport(
 
   if (requested === 'outbox') {
     // A production server that writes its clients' emails to its own disk
-    // has silently stopped emailing anyone. Refuse loudly instead.
-    if (env.NODE_ENV === 'production') {
+    // has silently stopped emailing anyone. Refuse loudly instead, unless it
+    // only answers this computer: that is the build the e2e suite tests.
+    if (env.NODE_ENV === 'production' && !servesOnlyThisComputer(env)) {
       throw new Error(
         `${EMAIL_TRANSPORT_ENV_VAR}=outbox is for tests and cannot be used ` +
           'in production: no email would be delivered.'
