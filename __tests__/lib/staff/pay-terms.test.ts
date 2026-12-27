@@ -63,6 +63,6 @@ describe('payTerms (#124)', () => {
         },
         'CAD'
       )
-    ).toBe('CA$300 a week chair rental');
+    ).toBe('$300 a week chair rental');
   });
 });

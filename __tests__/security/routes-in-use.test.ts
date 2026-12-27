@@ -24,6 +24,8 @@ const CALLED_BY: Record<string, string> = {
   '/api/businesses/[businessId]/desk': 'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/appointments/[appointmentId]':
     'lib/desk/desk-client.ts',
+  '/api/businesses/[businessId]/desk/appointments/[appointmentId]/sale':
+    'lib/desk/sale-client.ts',
   '/api/businesses/[businessId]/desk/availability': 'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/clients': 'lib/desk/desk-client.ts',
   '/api/businesses/[businessId]/desk/day': 'lib/desk/desk-client.ts',
@@ -32,6 +34,7 @@ const CALLED_BY: Record<string, string> = {
     'lib/staff/invitations-client.ts',
   '/api/businesses/[businessId]/notifications':
     'components/notifications/notifications-popover.tsx',
+  '/api/businesses/[businessId]/sales/[saleId]': 'lib/desk/sale-client.ts',
   '/api/businesses/[businessId]/search': 'components/desk/command-menu.tsx',
   '/api/businesses/[businessId]/services': 'lib/menu/menu-client.ts',
   '/api/businesses/[businessId]/services/[serviceId]':

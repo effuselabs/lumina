@@ -18,9 +18,17 @@ export interface BookingPrefill {
   serviceIds?: string[];
 }
 
+/** The visit a payment is for, as the sheet's heading says it. */
+export interface VisitToPay {
+  id: string;
+  clientName: string;
+}
+
 export interface Desk {
   /** Open the booking sheet. */
   book: (prefill?: BookingPrefill) => void;
+  /** Take payment for a visit that is done, or see its sale (#267). */
+  pay: (visit: VisitToPay) => void;
   /** Open the ⌘K palette. */
   search: () => void;
 }

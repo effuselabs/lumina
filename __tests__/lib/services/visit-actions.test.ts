@@ -34,6 +34,7 @@ jest.mock('@/lib/prisma', () => ({
     business: { findUniqueOrThrow: jest.fn() },
     businessHours: { findUnique: jest.fn() },
     businessHoliday: { count: jest.fn() },
+    sale: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     $transaction: jest.fn(),
   },
@@ -325,6 +326,17 @@ describe('how a visit ended (#266)', () => {
       completedAt: null,
       cancelledAt: null,
     });
+  });
+
+  it('stays done once it is paid for, until the sale is voided', async () => {
+    found({ status: 'COMPLETED' });
+    asMock(prisma.sale.findFirst).mockResolvedValue({ number: 12 });
+    const paid = await refusal(reopenVisit(SALON, VISIT, HOST));
+    expect([paid.type, paid.userMessage]).toEqual([
+      'NOT_ALLOWED',
+      'This visit is paid. Void sale 12 first.',
+    ]);
+    asMock(prisma.sale.findFirst).mockResolvedValue(null);
   });
 
   it('cannot come back into time booked since', async () => {

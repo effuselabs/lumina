@@ -95,6 +95,7 @@ export async function POST(request: NextRequest) {
     // Filter data based on request options
     if (!includeTransactions) {
       exportData.transactions = [];
+      exportData.sales = [];
     }
 
     if (!includeCommunications) {
@@ -184,6 +185,24 @@ function convertToCSV(exportData: any): string {
     );
   });
   lines.push('');
+
+  // Sales Section
+  if (exportData.sales.length > 0) {
+    lines.push('SALES');
+    lines.push('Number,Date,Items,Total,Voided');
+    exportData.sales.forEach((sale: any) => {
+      lines.push(
+        [
+          sale.number,
+          sale.takenAt,
+          `"${sale.items.join('; ').replace(/"/g, '""')}"`,
+          sale.total,
+          sale.voided ? 'yes' : 'no',
+        ].join(',')
+      );
+    });
+    lines.push('');
+  }
 
   // Transactions Section
   if (exportData.transactions.length > 0) {

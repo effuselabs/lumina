@@ -38,8 +38,7 @@ export interface MoveTo {
 /**
  * One visit, opened from the calendar (#160): who, what, with whom, and the
  * things the desk does to it. The one gold action is what comes next: check
- * in, then done (#266); rebook
- * opens the booking sheet with the same client and services; move takes a
+ * in, then done (#266), then payment (#267); rebook opens the booking sheet with the same client and services; move takes a
  * stylist, a day and a time (the keyboard's way to do what a drag does);
  * cancel happens at once, with Undo in the toast rather than "Are you
  * sure?". Docked on the right from 1024px, so the calendar stays in view.
@@ -54,6 +53,7 @@ export function VisitPanel({
   onUndoCheckIn,
   onFinish,
   onReopen,
+  onPay,
   onRebook,
   onMove,
   onCancel,
@@ -68,6 +68,7 @@ export function VisitPanel({
   onUndoCheckIn: (visit: CalendarVisit) => void;
   onFinish: (visit: CalendarVisit, status: 'COMPLETED' | 'NO_SHOW') => void;
   onReopen: (visit: CalendarVisit) => void;
+  onPay: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
   onMove: (visit: CalendarVisit, to: MoveTo) => void;
   onCancel: (visit: CalendarVisit) => void;
@@ -97,6 +98,7 @@ export function VisitPanel({
             onUndoCheckIn={onUndoCheckIn}
             onFinish={onFinish}
             onReopen={onReopen}
+            onPay={onPay}
             onRebook={onRebook}
             onMove={onMove}
             onCancel={onCancel}
@@ -117,6 +119,7 @@ function PanelBody({
   onUndoCheckIn,
   onFinish,
   onReopen,
+  onPay,
   onRebook,
   onMove,
   onCancel,
@@ -130,6 +133,7 @@ function PanelBody({
   onUndoCheckIn: (visit: CalendarVisit) => void;
   onFinish: (visit: CalendarVisit, status: 'COMPLETED' | 'NO_SHOW') => void;
   onReopen: (visit: CalendarVisit) => void;
+  onPay: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
   onMove: (visit: CalendarVisit, to: MoveTo) => void;
   onCancel: (visit: CalendarVisit) => void;
@@ -184,7 +188,10 @@ function PanelBody({
                 </span>
               </>
             ) : (
-              <span className="text-ink-muted">{STATUS[visit.status]}</span>
+              <span className="text-ink-muted">
+                {STATUS[visit.status]}
+                {visit.paid && ', paid'}
+              </span>
             )}
           </p>
         </div>
@@ -245,9 +252,19 @@ function PanelBody({
       )}
       {!open && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => onReopen(visit)}>
-            {visit.status === 'NO_SHOW' ? 'Undo no-show' : 'Undo done'}
-          </Button>
+          {visit.status === 'COMPLETED' && (
+            <Button
+              variant={visit.paid ? 'outline' : 'primary'}
+              onClick={() => onPay(visit)}
+            >
+              {visit.paid ? 'See the sale' : 'Take payment'}
+            </Button>
+          )}
+          {!visit.paid && (
+            <Button variant="outline" onClick={() => onReopen(visit)}>
+              {visit.status === 'NO_SHOW' ? 'Undo no-show' : 'Undo done'}
+            </Button>
+          )}
           <Button variant="outline" onClick={() => onRebook(visit)}>
             Rebook
           </Button>

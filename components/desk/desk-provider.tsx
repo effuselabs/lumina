@@ -2,22 +2,27 @@
 
 import { useCommandShortcut } from '@/hooks/use-command-shortcut';
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
-import { type BookingPrefill, DeskContext } from './desk-context';
+import {
+  type BookingPrefill,
+  DeskContext,
+  type VisitToPay,
+} from './desk-context';
 
 /*
- * Both load on first use, never with the page: the dashboard's JavaScript
+ * All load on first use, never with the page: the dashboard's JavaScript
  * budget has no room for a booking form nobody has opened yet. React's lazy
- * rather than next/dynamic, whose loader would ship with every page; neither
- * renders on the server, since both wait for someone to ask.
+ * rather than next/dynamic, whose loader would ship with every page; none
+ * renders on the server, since they wait for someone to ask.
  */
 const BookingSheet = lazy(() => import('./booking-sheet'));
+const PaymentSheet = lazy(() => import('./payment-sheet'));
 const CommandMenu = lazy(() => import('./command-menu'));
 
 /**
- * The front desk, for every dashboard page: the booking sheet (#159) and the
- * ⌘K palette, opened from the calendar, Today, the header, or the keyboard.
- * Neither is loaded until it is first asked for, and each stays mounted
- * afterwards so it can animate closed.
+ * The front desk, for every dashboard page: the booking sheet (#159), taking
+ * payment (#267) and the ⌘K palette, opened from the calendar, Today, the
+ * header, or the keyboard. None is loaded until it is first asked for, and
+ * each stays mounted afterwards so it can animate closed.
  */
 export function DeskProvider({
   businessId,
@@ -36,6 +41,11 @@ export function DeskProvider({
     /** Starts the sheet afresh each time it opens. */
     key: number;
   } | null>(null);
+  const [payment, setPayment] = useState<{
+    open: boolean;
+    visit: VisitToPay;
+    key: number;
+  } | null>(null);
   const [palette, setPalette] = useState<boolean | null>(null);
 
   const book = useCallback(
@@ -47,11 +57,20 @@ export function DeskProvider({
       })),
     []
   );
+  const pay = useCallback(
+    (visit: VisitToPay) =>
+      setPayment(current => ({
+        open: true,
+        visit,
+        key: (current?.key ?? 0) + 1,
+      })),
+    []
+  );
   const search = useCallback(() => setPalette(true), []);
   const toggleSearch = useCallback(() => setPalette(open => !open), []);
   useCommandShortcut(toggleSearch);
 
-  const desk = useMemo(() => ({ book, search }), [book, search]);
+  const desk = useMemo(() => ({ book, pay, search }), [book, pay, search]);
 
   return (
     <DeskContext.Provider value={desk}>
@@ -65,6 +84,17 @@ export function DeskProvider({
             prefill={sheet.prefill}
             onOpenChange={open =>
               setSheet(current => current && { ...current, open })
+            }
+          />
+        )}
+        {payment && (
+          <PaymentSheet
+            key={payment.key}
+            businessId={businessId}
+            open={payment.open}
+            visit={payment.visit}
+            onOpenChange={open =>
+              setPayment(current => current && { ...current, open })
             }
           />
         )}

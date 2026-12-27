@@ -444,7 +444,11 @@ export async function finishVisit(
   );
 }
 
-/** Undo Done or No-show: back to the status it had before. */
+/**
+ * Undo Done or No-show: back to the status it had before. Not once it's
+ * paid for: the sale has to be voided first, or the visit could change
+ * under it.
+ */
 export async function reopenVisit(
   businessId: string,
   appointmentId: string,
@@ -461,8 +465,20 @@ export async function reopenVisit(
   });
   const status =
     last?.oldStatus && holdsSlot(last.oldStatus) ? last.oldStatus : 'SCHEDULED';
-  await prisma.$transaction(tx =>
-    changeStatus(tx, businessId, visit, status, changedBy, 'Reopened')
-  );
+  await prisma.$transaction(async tx => {
+    // First, since it locks the visit's row: a sale being taken right now
+    // is either there to be found or finds the visit open.
+    await changeStatus(tx, businessId, visit, status, changedBy, 'Reopened');
+    const sale = await tx.sale.findFirst({
+      where: { businessId, appointmentId: visit.id, voidedAt: null },
+      select: { number: true },
+    });
+    if (sale) {
+      throw new VisitError(
+        'NOT_ALLOWED',
+        `This visit is paid. Void sale ${sale.number} first.`
+      );
+    }
+  });
   return { status };
 }

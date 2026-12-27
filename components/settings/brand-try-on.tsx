@@ -139,6 +139,7 @@ function Phone({
   const money = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
+    currencyDisplay: 'narrowSymbol',
     maximumFractionDigits: 0,
   });
 

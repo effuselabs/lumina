@@ -48,6 +48,8 @@ export interface CalendarVisit {
   status: AppointmentStatus;
   /** When the client arrived, or null. */
   checkedInAt: string | null;
+  /** Payment has been recorded for it (#267). */
+  paid: boolean;
   client: {
     id: string | null;
     firstName: string;
@@ -192,6 +194,7 @@ export async function calendarDay(
         totalPrice: true,
         notes: true,
         parts: VISIT_PARTS,
+        sales: { where: { voidedAt: null }, select: { id: true } },
         clientName: true,
         clientPhone: true,
         clientEmail: true,
@@ -243,6 +246,7 @@ export async function calendarDay(
       endTime: appointment.endTime.toISOString(),
       status: appointment.status,
       checkedInAt: appointment.checkedInAt?.toISOString() ?? null,
+      paid: appointment.sales.length > 0,
       client: client
         ? {
             id: client.id,

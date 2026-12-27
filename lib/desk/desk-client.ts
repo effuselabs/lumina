@@ -23,7 +23,10 @@ export class DeskRequestError extends Error {
   }
 }
 
-async function read<T>(response: Response, fallback: string): Promise<T> {
+export async function read<T>(
+  response: Response,
+  fallback: string
+): Promise<T> {
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     const error = body?.error;
@@ -35,7 +38,8 @@ async function read<T>(response: Response, fallback: string): Promise<T> {
   return body as T;
 }
 
-const base = (businessId: string) => `/api/businesses/${businessId}/desk`;
+export const base = (businessId: string) =>
+  `/api/businesses/${businessId}/desk`;
 
 export async function fetchDeskCatalogue(
   businessId: string,

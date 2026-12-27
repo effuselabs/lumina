@@ -296,6 +296,11 @@ export function CalendarView({
     });
   };
 
+  const pay = (visit: CalendarVisit) => {
+    setOpenId(null);
+    desk.pay({ id: visit.id, clientName: visit.client.name });
+  };
+
   const rebook = (visit: CalendarVisit) => {
     setOpenId(null);
     desk.book({
@@ -446,6 +451,7 @@ export function CalendarView({
         onUndoCheckIn={undoCheckIn}
         onFinish={finish}
         onReopen={reopen}
+        onPay={pay}
         onRebook={rebook}
         onMove={move}
         onCancel={cancel}

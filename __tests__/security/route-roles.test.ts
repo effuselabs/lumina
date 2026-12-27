@@ -43,6 +43,10 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
   '/api/businesses/[businessId]/desk/appointments/[appointmentId]': {
     PATCH: 'member',
   },
+  '/api/businesses/[businessId]/desk/appointments/[appointmentId]/sale': {
+    GET: 'member',
+    POST: 'member',
+  },
   '/api/businesses/[businessId]/desk/availability': { GET: 'member' },
   '/api/businesses/[businessId]/desk/clients': { GET: 'member' },
   '/api/businesses/[businessId]/desk/day': { GET: 'member' },
@@ -55,6 +59,7 @@ const ROUTES: Record<string, Partial<Record<Method, Access>>> = {
     GET: 'member',
     PATCH: 'member',
   },
+  '/api/businesses/[businessId]/sales/[saleId]': { PATCH: 'member' },
   '/api/businesses/[businessId]/search': { GET: 'member' },
   '/api/businesses/[businessId]/services': { POST: 'manager' },
   '/api/businesses/[businessId]/services/[serviceId]': { PATCH: 'manager' },

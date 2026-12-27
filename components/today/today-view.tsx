@@ -91,6 +91,8 @@ export function TodayView({
   const money = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: view.currency,
+    // "$", not "CA$": it is the salon's own money.
+    currencyDisplay: 'narrowSymbol',
   });
   const calendarHref = `/dashboard/${businessSlug}/appointments/calendar`;
 
@@ -150,15 +152,32 @@ export function TodayView({
         Undo
       </button>
     );
-    if (justFinished(visit)) {
+    const reopen = (what: string) =>
+      undo(`Undo ${name(visit)}’s ${what}`, () =>
+        act(visit, { status: 'SCHEDULED' }, { action: 'reopen' })
+      );
+    if (status === 'NO_SHOW') {
       return (
         <p className="text-ink-soft shrink-0 text-right text-sm">
-          {status === 'COMPLETED' ? 'Done' : 'No-show'}
-          {undo(
-            `Undo ${name(visit)}’s ${status === 'COMPLETED' ? 'done' : 'no-show'}`,
-            () => act(visit, { status: 'SCHEDULED' }, { action: 'reopen' })
-          )}
+          No-show{reopen('no-show')}
         </p>
+      );
+    }
+    if (status === 'COMPLETED') {
+      return visit.paid ? (
+        <p className="text-ink-soft shrink-0 text-right text-sm">Paid</p>
+      ) : (
+        <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+          <button
+            type="button"
+            className={solid}
+            onClick={() => desk.pay({ id: visit.id, clientName: name(visit) })}
+            aria-label={`Take payment from ${name(visit)}`}
+          >
+            Take payment
+          </button>
+          {reopen('done')}
+        </div>
       );
     }
     const ended = visit.end <= view.now;
@@ -368,7 +387,7 @@ export function TodayView({
                   To finish
                 </h2>
                 <p className="text-ink-muted mb-3 text-sm">
-                  Over, but not marked done or a no-show.
+                  Over but not marked done, or done but not paid.
                 </p>
                 <ol className="border-line divide-line divide-y border-y">
                   {over.slice(0, ROWS).map(row)}
