@@ -1,10 +1,29 @@
 import { DeskProvider } from '@/components/desk/desk-provider';
 import { DeviceProvider } from '@/components/device/device-provider';
 import { NotificationsProvider } from '@/components/notifications/notifications-provider';
-import { requireBusinessAccess } from '@/lib/auth';
+import { auth, requireBusinessAccess } from '@/lib/auth';
 import { requestDevice } from '@/lib/device/device-cookies';
 import { unreadNotices } from '@/lib/services/staff-notifications';
+import type { Metadata } from 'next';
 import { displayFont } from '../../fonts/display';
+
+/**
+ * Each page's title, then whose salon it is, so three open tabs can be told
+ * apart. A page names itself with `metadata`; Today is this folder's own page,
+ * which a template skips, so the layout names it.
+ */
+export async function generateMetadata(props: {
+  params: Promise<{ businessSlug: string }>;
+}): Promise<Metadata> {
+  const { businessSlug } = await props.params;
+  const { business } = await requireBusinessAccess(businessSlug);
+  return {
+    title: {
+      absolute: `Today | ${business.name}`,
+      template: `%s | ${business.name}`,
+    },
+  };
+}
 
 /**
  * Every dashboard page knows its device (shared or not, #163) and has the
@@ -19,13 +38,18 @@ export default async function BusinessLayout(props: {
 }) {
   const { businessSlug } = await props.params;
   const { user, business, role } = await requireBusinessAccess(businessSlug);
-  const [unread, device] = await Promise.all([
+  const [unread, device, session] = await Promise.all([
     unreadNotices(business.id, user.id),
     requestDevice(),
+    auth(),
   ]);
 
   return (
-    <DeviceProvider preferences={device} logo={business.logo}>
+    <DeviceProvider
+      preferences={device}
+      logo={business.logo}
+      signedInAt={session?.signedInAt ?? 0}
+    >
       <DeskProvider
         businessId={business.id}
         businessSlug={businessSlug}

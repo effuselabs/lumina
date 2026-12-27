@@ -8,6 +8,8 @@ interface AppointmentsPageProps {
   }>;
 }
 
+export const metadata = { title: 'Appointments' };
+
 export default async function AppointmentsPage(props: AppointmentsPageProps) {
   const params = await props.params;
   const {

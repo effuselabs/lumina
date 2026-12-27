@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import type { UserWithRelations } from '@/types/database';
 import type { BusinessRole } from '@prisma/client';
 import { redirect } from 'next/navigation';
+import { cache } from 'react';
 import { prisma } from './prisma';
 
 // Re-export auth for use in other modules
@@ -44,7 +45,26 @@ export async function getCurrentUser(): Promise<UserWithRelations | null> {
   return user;
 }
 
-// Check if user has access to a business
+/**
+ * The signed-in person and the salon at a slug, with their membership of it.
+ * Read once per request, however many of the layout, the page and the page's
+ * title ask. It decides nothing: `requireBusinessAccess` does.
+ */
+const readMembership = cache(async (businessSlug: string) => {
+  const session = await auth();
+  if (!session?.user?.id) return { user: null, found: null };
+  const found = await prisma.business.findUnique({
+    where: { slug: businessSlug },
+    include: {
+      users: {
+        where: { userId: session.user.id },
+        select: { role: true },
+      },
+    },
+  });
+  return { user: session.user, found };
+});
+
 /**
  * The tenant check for a `/dashboard/[businessSlug]` page. Resolves the slug,
  * proves the signed-in user belongs to that business, and returns the
@@ -65,20 +85,10 @@ export async function requireBusinessAccess(
   businessSlug: string,
   allowedRoles?: BusinessRole[]
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const { user, found } = await readMembership(businessSlug);
+  if (!user) {
     redirect('/auth/signin');
   }
-
-  const found = await prisma.business.findUnique({
-    where: { slug: businessSlug },
-    include: {
-      users: {
-        where: { userId: session.user.id },
-        select: { role: true },
-      },
-    },
-  });
 
   const membership = found?.users[0];
   if (!found || !membership) {
@@ -90,5 +100,5 @@ export async function requireBusinessAccess(
   }
 
   const { users: _users, ...business } = found;
-  return { user: session.user, business, role: membership.role };
+  return { user, business, role: membership.role };
 }

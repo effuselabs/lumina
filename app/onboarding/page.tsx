@@ -4,7 +4,7 @@ import { OnboardingFlow } from '@/components/onboarding/onboarding-flow';
 import { redirect } from 'next/navigation';
 
 export const metadata = {
-  title: 'Set up your salon | Lumina',
+  title: 'Set up your salon',
 };
 
 /**
@@ -22,8 +22,8 @@ export default async function OnboardingPage(props: {
   // Each question is a Fraunces heading from the first paint, so the face
   // is preloaded here as the dashboard does it (app/fonts/display.ts).
   return (
-    <div className={displayFont}>
+    <main id="main-content" className={displayFont}>
       <OnboardingFlow salonName={name} />
-    </div>
+    </main>
   );
 }

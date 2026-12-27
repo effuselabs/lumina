@@ -320,291 +320,297 @@ export default function DesignSystemPage() {
           </div>
         </header>
 
-        <div className="pt-12 pb-16 sm:pt-20">
-          <h1 className="font-display text-ink-strong text-5xl font-normal sm:text-6xl">
-            Design system
-          </h1>
-          <p className="text-ink-soft mt-5 max-w-prose text-lg">
-            Every colour, size and movement Lumina uses, read from{' '}
-            <code className="text-ink-strong text-base">
-              lib/design/tokens.ts
-            </code>{' '}
-            as this page renders. If something is not here, the app should not
-            be using it.
-          </p>
-        </div>
+        <main id="main-content">
+          <div className="pt-12 pb-16 sm:pt-20">
+            <h1 className="font-display text-ink-strong text-5xl font-normal sm:text-6xl">
+              Design system
+            </h1>
+            <p className="text-ink-soft mt-5 max-w-prose text-lg">
+              Every colour, size and movement Lumina uses, read from{' '}
+              <code className="text-ink-strong text-base">
+                lib/design/tokens.ts
+              </code>{' '}
+              as this page renders. If something is not here, the app should not
+              be using it.
+            </p>
+          </div>
 
-        <div className="lg:grid lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-14">
-          <nav
-            aria-label="On this page"
-            className="hidden lg:sticky lg:top-8 lg:block lg:self-start"
-          >
-            <ul className="space-y-1 pt-10">
-              {SECTIONS.map(([id, title]) => (
-                <li key={id}>
-                  <a
-                    href={`#${id}`}
-                    className="text-ink-muted hover:text-ink-strong focus-visible:outline-focus block rounded-sm py-1 text-sm transition-colors duration-(--duration-fast) focus-visible:outline-2"
-                  >
-                    {title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="flex min-w-0 flex-col gap-20">
-            <Section
-              id="mark"
-              title="The mark"
-              lede="First Light: a gold half-sun rising over a horizon. Below 24 px the fading horizon becomes a solid bar, so the tab icon stays crisp."
+          <div className="lg:grid lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-14">
+            <nav
+              aria-label="On this page"
+              className="hidden lg:sticky lg:top-8 lg:block lg:self-start"
             >
-              <MarkSizes />
-            </Section>
-
-            <Section
-              id="colour"
-              title="Colour"
-              lede="Gold on ink. The surfaces are near-neutral with a trace of teal, gold is light rather than paint, and every ratio below is worked out from the token as the page renders."
-            >
-              <div className="grid gap-4 md:grid-cols-2">
-                <ThemePanel theme="dark" />
-                <ThemePanel theme="light" />
-              </div>
-
-              <div className="mt-10 grid gap-6 md:grid-cols-2 md:items-center">
-                <div>
-                  <h3 className="text-ink-strong font-semibold">
-                    The gold fill
-                  </h3>
-                  <p className="text-ink-soft mt-2 text-sm">
-                    The primary button, the same in both themes: two stops, a
-                    real border, light along the top edge. Its text is{' '}
-                    {ratio(palette.fill.ink, palette.fill.bottom)} on the lower
-                    stop. On the booking page every gold role turns to ink.
-                  </p>
-                </div>
-                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                  {FILL_STOPS.map(([key, name]) => (
-                    <li key={key} className="min-w-0">
-                      <div
-                        className="border-line h-10 rounded-md border"
-                        style={{ background: palette.fill[key] }}
-                      />
-                      <p className="text-ink mt-1.5 text-xs font-medium">
-                        {name}
-                      </p>
-                      <p className="text-ink-muted text-xs tabular-nums">
-                        {palette.fill[key]}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Section>
-
-            <Section
-              id="type"
-              title="Type"
-              lede="Inter carries the interface and every number. Fraunces appears twice in the whole product: a dashboard page's heading, and the date on a booking confirmation."
-            >
-              <ul>
-                {(
-                  Object.keys(typography.fontSize) as Array<
-                    keyof typeof typography.fontSize
-                  >
-                ).map(step => (
-                  <li
-                    key={step}
-                    className="border-line grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-4 border-b py-3"
-                  >
-                    <span className="text-ink-muted text-xs tabular-nums">
-                      {step}, {px(typography.fontSize[step])}
-                    </span>
-                    <span
-                      className={`text-ink-strong truncate ${TYPE_CLASS[step]}`}
+              <ul className="space-y-1 pt-10">
+                {SECTIONS.map(([id, title]) => (
+                  <li key={id}>
+                    <a
+                      href={`#${id}`}
+                      className="text-ink-muted hover:text-ink-strong focus-visible:outline-focus block rounded-sm py-1 text-sm transition-colors duration-(--duration-fast) focus-visible:outline-2"
                     >
-                      {TYPE_SAMPLES[step]}
-                    </span>
+                      {title}
+                    </a>
                   </li>
                 ))}
               </ul>
+            </nav>
 
-              <div className="mt-12 flex flex-col gap-10 lg:flex-row lg:justify-between">
-                <div>
-                  <p className="font-display text-ink-strong text-[2.5rem]/[2.75rem] font-normal">
-                    Thursday, 4 December
-                  </p>
-                  <p className="text-ink-soft mt-3 text-sm">
-                    Fraunces, one weight, 40 on 44: the confirmation date a
-                    client screenshots. Never in a table, a button, a label or a
-                    figure.
-                  </p>
-                </div>
-                <div>
-                  <table className="w-full max-w-xs text-sm">
-                    <caption className="text-ink-soft mb-3 text-left">
-                      Figures line up: Inter, tabular
-                    </caption>
-                    <tbody>
-                      {RECEIPT.map(([item, amount]) => (
-                        <tr key={item} className="border-line border-b">
-                          <th
-                            scope="row"
-                            className="text-ink py-2 text-left font-normal"
-                          >
-                            {item}
-                          </th>
-                          <td className="text-ink-strong py-2 text-right tabular-nums">
-                            ${amount}
-                          </td>
-                        </tr>
-                      ))}
-                      <tr>
-                        <th
-                          scope="row"
-                          className="text-ink-strong pt-3 text-left font-semibold"
-                        >
-                          Total
-                        </th>
-                        <td className="text-ink-strong pt-3 text-right font-semibold tabular-nums">
-                          $280.00
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </Section>
+            <div className="flex min-w-0 flex-col gap-20">
+              <Section
+                id="mark"
+                title="The mark"
+                lede="First Light: a gold half-sun rising over a horizon. Below 24 px the fading horizon becomes a solid bar, so the tab icon stays crisp."
+              >
+                <MarkSizes />
+              </Section>
 
-            <Section
-              id="space"
-              title="Space and shape"
-              lede="A 4 px step for spacing. Corners grow with the size of the thing, so a button and the dialog around it never share a radius."
-            >
-              <div className="grid gap-12 md:grid-cols-2">
-                <ul className="space-y-2">
-                  {SPACE_STEPS.map(step => (
-                    <li
-                      key={step}
-                      className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4"
-                    >
-                      <span className="text-ink-muted text-xs tabular-nums">
-                        {step}, {px(spacing[step])}
-                      </span>
-                      <span
-                        className="bg-ink-muted block h-2 rounded-sm"
-                        style={{ width: spacing[step] }}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <ul className="grid grid-cols-3 gap-x-4 gap-y-6">
-                  {(Object.keys(radii) as Array<keyof typeof radii>).map(
-                    name => (
-                      <li key={name}>
+              <Section
+                id="colour"
+                title="Colour"
+                lede="Gold on ink. The surfaces are near-neutral with a trace of teal, gold is light rather than paint, and every ratio below is worked out from the token as the page renders."
+              >
+                <div className="grid gap-4 md:grid-cols-2">
+                  <ThemePanel theme="dark" />
+                  <ThemePanel theme="light" />
+                </div>
+
+                <div className="mt-10 grid gap-6 md:grid-cols-2 md:items-center">
+                  <div>
+                    <h3 className="text-ink-strong font-semibold">
+                      The gold fill
+                    </h3>
+                    <p className="text-ink-soft mt-2 text-sm">
+                      The primary button, the same in both themes: two stops, a
+                      real border, light along the top edge. Its text is{' '}
+                      {ratio(palette.fill.ink, palette.fill.bottom)} on the
+                      lower stop. On the booking page every gold role turns to
+                      ink.
+                    </p>
+                  </div>
+                  <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    {FILL_STOPS.map(([key, name]) => (
+                      <li key={key} className="min-w-0">
                         <div
-                          className={`border-line-strong bg-surface-sunken size-14 border ${RADIUS_CLASS[name]}`}
+                          className="border-line h-10 rounded-md border"
+                          style={{ background: palette.fill[key] }}
                         />
-                        <p className="text-ink mt-2 text-xs font-medium">
-                          {name}, {name === 'full' ? 'round' : px(radii[name])}
+                        <p className="text-ink mt-1.5 text-xs font-medium">
+                          {name}
                         </p>
-                        <p className="text-ink-muted text-xs">
-                          {RADIUS_USE[name]}
+                        <p className="text-ink-muted text-xs tabular-nums">
+                          {palette.fill[key]}
                         </p>
                       </li>
-                    )
-                  )}
-                </ul>
-              </div>
-            </Section>
-
-            <Section
-              id="materials"
-              title="Materials"
-              lede="A surface is one of three, never a mix. Solid holds the work, Lit floats above it for a moment, and Glass is kept for the navigation."
-            >
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="bg-surface border-line rounded-lg border p-5">
-                  <h3 className="text-ink-strong font-semibold">Solid</h3>
-                  <p className="text-ink-soft mt-1 text-sm">
-                    Cards, tables, the calendar, forms and sheets.
-                  </p>
-                  <div className="border-line mt-5 flex items-baseline justify-between border-t pt-3 text-sm">
-                    <span className="text-ink-strong tabular-nums">
-                      2:30 PM
-                    </span>
-                    <span className="text-ink">Maya Chen, cut and colour</span>
-                  </div>
-                </div>
-                <div className="bg-surface-raised border-line shadow-lit rounded-lg border p-5">
-                  <h3 className="text-ink-strong font-semibold">Lit</h3>
-                  <p className="text-ink-soft mt-1 text-sm">
-                    Menus, popovers, dialogs, toasts and the command palette.
-                  </p>
-                  <ul className="border-line mt-5 space-y-1 border-t pt-3 text-sm">
-                    <li className="text-ink-strong">Mark as arrived</li>
-                    <li className="text-ink">Reschedule</li>
-                    <li className="text-ink">Cancel</li>
+                    ))}
                   </ul>
                 </div>
-                <div className="border-line-strong rounded-lg border border-dashed p-5">
-                  <h3 className="text-ink-strong font-semibold">Glass</h3>
-                  <p className="text-ink-soft mt-1 text-sm">
-                    The dashboard header from 1024 px, the tab bar below it, and
-                    the booking summary bar. Nowhere else, so it is not drawn
-                    here.
-                  </p>
-                  <p className="text-ink-muted mt-5 text-xs tabular-nums">
-                    Canvas at {material.glass.tint * 100}%, blur{' '}
-                    {material.glass.blur}, saturate {material.glass.saturate}
-                  </p>
-                </div>
-              </div>
-            </Section>
+              </Section>
 
-            <Section
-              id="motion"
-              title="Motion"
-              lede="Motion answers a press and shows what changed. Nothing loops, nothing runs longer than 240 ms except the sunrise, and under reduced motion only colour and opacity change."
-            >
-              <div className="grid gap-12 md:grid-cols-2">
-                <ul className="space-y-3">
-                  {durations.map(([name, ms]) => (
+              <Section
+                id="type"
+                title="Type"
+                lede="Inter carries the interface and every number. Fraunces appears twice in the whole product: a dashboard page's heading, and the date on a booking confirmation."
+              >
+                <ul>
+                  {(
+                    Object.keys(typography.fontSize) as Array<
+                      keyof typeof typography.fontSize
+                    >
+                  ).map(step => (
                     <li
-                      key={name}
-                      className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4"
+                      key={step}
+                      className="border-line grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-4 border-b py-3"
                     >
                       <span className="text-ink-muted text-xs tabular-nums">
-                        {name}, {ms} ms
+                        {step}, {px(typography.fontSize[step])}
                       </span>
-                      <span className="bg-surface-sunken block h-2 rounded-full">
-                        <span
-                          className="bg-ink-muted block h-full rounded-full"
-                          style={{ width: `${(ms / longest) * 100}%` }}
-                        />
+                      <span
+                        className={`text-ink-strong truncate ${TYPE_CLASS[step]}`}
+                      >
+                        {TYPE_SAMPLES[step]}
                       </span>
                     </li>
                   ))}
                 </ul>
-                <SpringRace />
+
+                <div className="mt-12 flex flex-col gap-10 lg:flex-row lg:justify-between">
+                  <div>
+                    <p className="font-display text-ink-strong text-[2.5rem]/[2.75rem] font-normal">
+                      Thursday, 4 December
+                    </p>
+                    <p className="text-ink-soft mt-3 text-sm">
+                      Fraunces, one weight, 40 on 44: the confirmation date a
+                      client screenshots. Never in a table, a button, a label or
+                      a figure.
+                    </p>
+                  </div>
+                  <div>
+                    <table className="w-full max-w-xs text-sm">
+                      <caption className="text-ink-soft mb-3 text-left">
+                        Figures line up: Inter, tabular
+                      </caption>
+                      <tbody>
+                        {RECEIPT.map(([item, amount]) => (
+                          <tr key={item} className="border-line border-b">
+                            <th
+                              scope="row"
+                              className="text-ink py-2 text-left font-normal"
+                            >
+                              {item}
+                            </th>
+                            <td className="text-ink-strong py-2 text-right tabular-nums">
+                              ${amount}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr>
+                          <th
+                            scope="row"
+                            className="text-ink-strong pt-3 text-left font-semibold"
+                          >
+                            Total
+                          </th>
+                          <td className="text-ink-strong pt-3 text-right font-semibold tabular-nums">
+                            $280.00
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </Section>
+
+              <Section
+                id="space"
+                title="Space and shape"
+                lede="A 4 px step for spacing. Corners grow with the size of the thing, so a button and the dialog around it never share a radius."
+              >
+                <div className="grid gap-12 md:grid-cols-2">
+                  <ul className="space-y-2">
+                    {SPACE_STEPS.map(step => (
+                      <li
+                        key={step}
+                        className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4"
+                      >
+                        <span className="text-ink-muted text-xs tabular-nums">
+                          {step}, {px(spacing[step])}
+                        </span>
+                        <span
+                          className="bg-ink-muted block h-2 rounded-sm"
+                          style={{ width: spacing[step] }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <ul className="grid grid-cols-3 gap-x-4 gap-y-6">
+                    {(Object.keys(radii) as Array<keyof typeof radii>).map(
+                      name => (
+                        <li key={name}>
+                          <div
+                            className={`border-line-strong bg-surface-sunken size-14 border ${RADIUS_CLASS[name]}`}
+                          />
+                          <p className="text-ink mt-2 text-xs font-medium">
+                            {name},{' '}
+                            {name === 'full' ? 'round' : px(radii[name])}
+                          </p>
+                          <p className="text-ink-muted text-xs">
+                            {RADIUS_USE[name]}
+                          </p>
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              </Section>
+
+              <Section
+                id="materials"
+                title="Materials"
+                lede="A surface is one of three, never a mix. Solid holds the work, Lit floats above it for a moment, and Glass is kept for the navigation."
+              >
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="bg-surface border-line rounded-lg border p-5">
+                    <h3 className="text-ink-strong font-semibold">Solid</h3>
+                    <p className="text-ink-soft mt-1 text-sm">
+                      Cards, tables, the calendar, forms and sheets.
+                    </p>
+                    <div className="border-line mt-5 flex items-baseline justify-between border-t pt-3 text-sm">
+                      <span className="text-ink-strong tabular-nums">
+                        2:30 PM
+                      </span>
+                      <span className="text-ink">
+                        Maya Chen, cut and colour
+                      </span>
+                    </div>
+                  </div>
+                  <div className="bg-surface-raised border-line shadow-lit rounded-lg border p-5">
+                    <h3 className="text-ink-strong font-semibold">Lit</h3>
+                    <p className="text-ink-soft mt-1 text-sm">
+                      Menus, popovers, dialogs, toasts and the command palette.
+                    </p>
+                    <ul className="border-line mt-5 space-y-1 border-t pt-3 text-sm">
+                      <li className="text-ink-strong">Mark as arrived</li>
+                      <li className="text-ink">Reschedule</li>
+                      <li className="text-ink">Cancel</li>
+                    </ul>
+                  </div>
+                  <div className="border-line-strong rounded-lg border border-dashed p-5">
+                    <h3 className="text-ink-strong font-semibold">Glass</h3>
+                    <p className="text-ink-soft mt-1 text-sm">
+                      The dashboard header from 1024 px, the tab bar below it,
+                      and the booking summary bar. Nowhere else, so it is not
+                      drawn here.
+                    </p>
+                    <p className="text-ink-muted mt-5 text-xs tabular-nums">
+                      Canvas at {material.glass.tint * 100}%, blur{' '}
+                      {material.glass.blur}, saturate {material.glass.saturate}
+                    </p>
+                  </div>
+                </div>
+              </Section>
+
+              <Section
+                id="motion"
+                title="Motion"
+                lede="Motion answers a press and shows what changed. Nothing loops, nothing runs longer than 240 ms except the sunrise, and under reduced motion only colour and opacity change."
+              >
+                <div className="grid gap-12 md:grid-cols-2">
+                  <ul className="space-y-3">
+                    {durations.map(([name, ms]) => (
+                      <li
+                        key={name}
+                        className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4"
+                      >
+                        <span className="text-ink-muted text-xs tabular-nums">
+                          {name}, {ms} ms
+                        </span>
+                        <span className="bg-surface-sunken block h-2 rounded-full">
+                          <span
+                            className="bg-ink-muted block h-full rounded-full"
+                            style={{ width: `${(ms / longest) * 100}%` }}
+                          />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <SpringRace />
+                </div>
+              </Section>
+
+              <Section
+                id="components"
+                title="Components"
+                lede="The primitives every screen is built from, in the state a person first meets them."
+              >
+                <ComponentSpecimens />
+              </Section>
+
+              <div>
+                <Horizon className="mb-10" />
+                <StageThreeComponents />
               </div>
-            </Section>
-
-            <Section
-              id="components"
-              title="Components"
-              lede="The primitives every screen is built from, in the state a person first meets them."
-            >
-              <ComponentSpecimens />
-            </Section>
-
-            <div>
-              <Horizon className="mb-10" />
-              <StageThreeComponents />
             </div>
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

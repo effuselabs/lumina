@@ -74,7 +74,9 @@ export function PublicBookingLayout({
       </header>
 
       <div className="mx-auto w-full max-w-5xl flex-1 px-4 pt-8 pb-12 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-16">
-        <div className="min-w-0">{children}</div>
+        <main id="main-content" className="min-w-0">
+          {children}
+        </main>
         <SalonDetails business={business} />
       </div>
 

@@ -14,7 +14,12 @@ describe('a deployment that serves only the home page', () => {
   });
 
   it('serves the page, its images and the health check', () => {
-    for (const path of ['/', '/icon.svg', '/opengraph-image.png'])
+    for (const path of [
+      '/',
+      '/icon.svg',
+      '/opengraph-image.png',
+      '/robots.txt',
+    ])
       expect(isSitePath(path)).toBe(true);
     expect(isSitePath('/api/health')).toBe(true);
   });

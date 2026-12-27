@@ -190,121 +190,124 @@ export default function HomePage() {
         </nav>
       </header>
 
-      <section
-        aria-labelledby="home-title"
-        className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-x-10 gap-y-14 px-5 pt-10 pb-16 sm:px-8 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-x-16 lg:pt-14 lg:pb-20"
-      >
-        <div>
-          <h1
-            id="home-title"
-            className="font-display text-ink-strong text-[2.875rem] leading-[1.04] tracking-[-0.01em] text-balance lg:text-[4rem]"
-          >
-            A client books. It lands on your stylist’s calendar.
-          </h1>
-          <p className="text-ink-soft mt-7 max-w-[34rem] text-lg leading-8">
-            Lumina is booking and front-desk software for salons and
-            barbershops. Online bookings, phone calls and walk-ins share one
-            calendar, so a stylist can’t be booked twice for the same time. It’s
-            open source: you can run your own copy and keep your own data.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <MainAction place="page" />
-            <a
-              href="#where-it-stands"
-              className={`${textLink} inline-flex min-h-11 items-center`}
+      <main id="main-content">
+        <section
+          aria-labelledby="home-title"
+          className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-x-10 gap-y-14 px-5 pt-10 pb-16 sm:px-8 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-x-16 lg:pt-14 lg:pb-20"
+        >
+          <div>
+            <h1
+              id="home-title"
+              className="font-display text-ink-strong text-[2.875rem] leading-[1.04] tracking-[-0.01em] text-balance lg:text-[4rem]"
             >
-              See what works today
-            </a>
+              A client books. It lands on your stylist’s calendar.
+            </h1>
+            <p className="text-ink-soft mt-7 max-w-[34rem] text-lg leading-8">
+              Lumina is booking and front-desk software for salons and
+              barbershops. Online bookings, phone calls and walk-ins share one
+              calendar, so a stylist can’t be booked twice for the same time.
+              It’s open source: you can run your own copy and keep your own
+              data.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <MainAction place="page" />
+              <a
+                href="#where-it-stands"
+                className={`${textLink} inline-flex min-h-11 items-center`}
+              >
+                See what works today
+              </a>
+            </div>
+            <p className="text-ink-muted mt-5 max-w-[34rem] text-sm leading-6">
+              In pre-release: not ready for a salon’s real clients yet.
+              {!openSignup &&
+                ' The button opens Effuse Labs’ contact form. Mention Lumina, and we’ll email you when early access opens.'}
+            </p>
           </div>
-          <p className="text-ink-muted mt-5 max-w-[34rem] text-sm leading-6">
-            In pre-release: not ready for a salon’s real clients yet.
-            {!openSignup &&
-              ' The button opens Effuse Labs’ contact form. Mention Lumina, and we’ll email you when early access opens.'}
-          </p>
-        </div>
-        <TicketPreview presets={PRESETS} />
-      </section>
+          <TicketPreview presets={PRESETS} />
+        </section>
 
-      {/* No rule above it: this is the hero's booking, seen from the salon. */}
-      <section
-        aria-labelledby="at-the-salon"
-        className="mx-auto max-w-6xl px-5 pt-4 pb-20 sm:px-8 lg:pb-28"
-      >
-        <h2 id="at-the-salon" className={title}>
-          The same booking, at the salon
-        </h2>
-        <p className={lead}>
-          Ana’s balayage is in Mika’s column at 2 PM, and she’s in the chair.
-          The gold line shows the time now.
-        </p>
-        <div className="mt-8 grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-          <DayPreview />
-          <dl className="space-y-8 lg:pt-2">
-            {AT_THE_SALON.map(({ term, detail }) => (
-              <div key={term}>
-                <dt className="text-ink-strong text-lg leading-7 font-semibold text-balance">
-                  {term}
-                </dt>
-                <dd className="text-ink-soft mt-1.5 max-w-[34rem] leading-7">
-                  {detail}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="where-it-stands"
-        className="border-line border-t"
-      >
-        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
-          <h2 id="where-it-stands" className={title}>
-            What works, and what’s next
+        {/* No rule above it: this is the hero's booking, seen from the salon. */}
+        <section
+          aria-labelledby="at-the-salon"
+          className="mx-auto max-w-6xl px-5 pt-4 pb-20 sm:px-8 lg:pb-28"
+        >
+          <h2 id="at-the-salon" className={title}>
+            The same booking, at the salon
           </h2>
           <p className={lead}>
-            Lumina’s progress, on its own calendar. Everything above the “Now”
-            line is built. Everything below it still needs work, and links to
-            where that’s tracked on GitHub, along with{' '}
-            <a href={siteLinks.plan} className={textLink}>
-              the full plan
-            </a>
-            .
+            Ana’s balayage is in Mika’s column at 2 PM, and she’s in the chair.
+            The gold line shows the time now.
           </p>
-          <div className="mt-10">
-            <ProgressSheet />
+          <div className="mt-8 grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+            <DayPreview />
+            <dl className="space-y-8 lg:pt-2">
+              {AT_THE_SALON.map(({ term, detail }) => (
+                <div key={term}>
+                  <dt className="text-ink-strong text-lg leading-7 font-semibold text-balance">
+                    {term}
+                  </dt>
+                  <dd className="text-ink-soft mt-1.5 max-w-[34rem] leading-7">
+                    {detail}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section aria-labelledby="questions" className="border-line border-t">
-        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
-          <h2 id="questions" className={title}>
-            Questions an owner would ask
-          </h2>
-          <dl className="mt-10 gap-x-16 md:columns-2">
-            {QUESTIONS.map(({ question, answer }) => (
-              <div key={question} className="mb-9 break-inside-avoid">
-                <dt className="text-ink-strong text-lg leading-7 font-semibold">
-                  {question}
-                </dt>
-                <dd className="text-ink-soft mt-1.5 max-w-[34rem] leading-7">
-                  {answer}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <MainAction place="page" />
-            {!openSignup && (
-              <p className="text-ink-soft max-w-[30rem] leading-7">
-                Tell Effuse Labs about your salon, and what you’d need from
-                Lumina first.
-              </p>
-            )}
+        <section
+          aria-labelledby="where-it-stands"
+          className="border-line border-t"
+        >
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+            <h2 id="where-it-stands" className={title}>
+              What works, and what’s next
+            </h2>
+            <p className={lead}>
+              Lumina’s progress, on its own calendar. Everything above the “Now”
+              line is built. Everything below it still needs work, and links to
+              where that’s tracked on GitHub, along with{' '}
+              <a href={siteLinks.plan} className={textLink}>
+                the full plan
+              </a>
+              .
+            </p>
+            <div className="mt-10">
+              <ProgressSheet />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section aria-labelledby="questions" className="border-line border-t">
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+            <h2 id="questions" className={title}>
+              Questions an owner would ask
+            </h2>
+            <dl className="mt-10 gap-x-16 md:columns-2">
+              {QUESTIONS.map(({ question, answer }) => (
+                <div key={question} className="mb-9 break-inside-avoid">
+                  <dt className="text-ink-strong text-lg leading-7 font-semibold">
+                    {question}
+                  </dt>
+                  <dd className="text-ink-soft mt-1.5 max-w-[34rem] leading-7">
+                    {answer}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <MainAction place="page" />
+              {!openSignup && (
+                <p className="text-ink-soft max-w-[30rem] leading-7">
+                  Tell Effuse Labs about your salon, and what you’d need from
+                  Lumina first.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
 
       <footer className="border-line border-t">
         <div className="text-ink-soft mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-sm sm:px-8 md:flex-row md:items-center md:justify-between">

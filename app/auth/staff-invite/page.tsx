@@ -2,7 +2,7 @@ import { FirstLight } from '@/components/brand/first-light';
 import { StaffInviteForm } from './staff-invite-form';
 
 export const metadata = {
-  title: 'Join your salon | Lumina',
+  title: 'Join your salon',
   // The link is a key to the salon: nothing should list it.
   robots: { index: false },
 };

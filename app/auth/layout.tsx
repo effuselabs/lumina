@@ -5,5 +5,9 @@ export default function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <AuthSessionProvider>{children}</AuthSessionProvider>;
+  return (
+    <AuthSessionProvider>
+      <main id="main-content">{children}</main>
+    </AuthSessionProvider>
+  );
 }

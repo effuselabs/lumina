@@ -14,27 +14,65 @@ import { createPortal } from 'react-dom';
 const LAST_ACTIVE_KEY = 'lumina-last-active';
 /** Activity is written down at most this often. */
 const WRITE_EVERY_MS = 5_000;
+/** How long to wait before trying to sign out again. */
+const RETRY_EVERY_MS = 10_000;
 const ACTIVITY = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 
-function lastActiveElsewhere(): number {
-  const stored = Number(window.localStorage.getItem(LAST_ACTIVE_KEY));
-  return Number.isFinite(stored) ? stored : 0;
+/**
+ * When this sign-in was last active, in any tab, before or after a reload.
+ * What an earlier sign-in left behind doesn't count, or the next person would
+ * be signed out as they arrived.
+ */
+function lastActiveAnywhere(signedInAt: number): number {
+  const [session, at] = (window.localStorage.getItem(LAST_ACTIVE_KEY) ?? '')
+    .split(':')
+    .map(Number);
+  return session >= signedInAt && at > 0 ? at : 0;
+}
+
+/**
+ * Ends the session, and answers whether it has ended: asked of the server,
+ * since next-auth's own `signOut` says nothing when it couldn't reach it.
+ */
+async function endSession(): Promise<boolean> {
+  try {
+    await signOut({ redirect: false });
+    const answer = await fetch('/api/auth/session', { cache: 'no-store' });
+    return answer.ok && !(await answer.json())?.user;
+  } catch {
+    return false;
+  }
 }
 
 /**
  * The idle watch on a shared device (P6, #163). After 2 minutes with nobody
  * touching it, a Solid screen covers everything: the salon's logo and the
  * time, nothing of any client. One tap lifts it. After 30 minutes the
- * session ends, with the last minute counted down on the screen first.
+ * session ends, with the last minute counted down on the screen first. From
+ * then on no tap lifts it: if the wifi is down it keeps trying, and a reload
+ * comes back to the same screen (#258).
  *
  * Privacy never depends on blur (iPadOS 17 doesn't draw it) or on the screen
  * staying on top: while it is up, everything else on the page is hidden
  * outright, sheets and menus included.
  */
-export default function PrivacyGuard({ logo }: { logo: string | null }) {
-  const lastActive = useRef(Date.now());
+export default function PrivacyGuard({
+  logo,
+  signedInAt,
+}: {
+  logo: string | null;
+  signedInAt: number;
+}) {
+  // Loading a page isn't touching it: a reload carries on from where it was.
+  const [arrivedAt] = useState(
+    () => lastActiveAnywhere(signedInAt) || Date.now()
+  );
+  const lastActive = useRef(arrivedAt);
   const written = useRef(0);
-  const [state, setState] = useState<IdleState>('open');
+  const [state, setState] = useState<IdleState>(() =>
+    idleState(Date.now() - arrivedAt)
+  );
+  const [unreachable, setUnreachable] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   const coveredRef = useRef(false);
@@ -45,14 +83,29 @@ export default function PrivacyGuard({ logo }: { logo: string | null }) {
     lastActive.current = at;
     if (at - written.current > WRITE_EVERY_MS) {
       written.current = at;
-      window.localStorage.setItem(LAST_ACTIVE_KEY, String(at));
+      window.localStorage.setItem(LAST_ACTIVE_KEY, `${signedInAt}:${at}`);
     }
-  }, []);
+  }, [signedInAt]);
 
-  /** The page's own activity, which counts only while the page is showing. */
+  const idleNow = useCallback(
+    () =>
+      idleState(
+        Date.now() -
+          Math.max(lastActive.current, lastActiveAnywhere(signedInAt))
+      ),
+    [signedInAt]
+  );
+
+  /**
+   * The page's own activity, which counts only while the page is showing. A
+   * tablet that slept has missed its ticks, so the first touch checks too.
+   */
   const touch = useCallback(() => {
-    if (!coveredRef.current) record();
-  }, [record]);
+    if (coveredRef.current) return;
+    const due = idleNow();
+    if (due === 'open') record();
+    else setState(due);
+  }, [idleNow, record]);
 
   /**
    * Lifted by a whole tap on the screen (its click), not its first touch: the
@@ -60,21 +113,24 @@ export default function PrivacyGuard({ logo }: { logo: string | null }) {
    * on whatever is underneath.
    */
   const lift = useCallback(() => {
+    if (idleNow() === 'signed-out') {
+      setState('signed-out');
+      return;
+    }
     record();
     coveredRef.current = false;
     setState('open');
-  }, [record]);
+  }, [idleNow, record]);
 
   useEffect(() => {
-    record();
+    // The first page after signing in starts the count.
+    if (!lastActiveAnywhere(signedInAt)) record();
     for (const event of ACTIVITY) {
       window.addEventListener(event, touch, { passive: true, capture: true });
     }
     const tick = window.setInterval(() => {
-      const at = Date.now();
-      const idle = at - Math.max(lastActive.current, lastActiveElsewhere());
-      setNow(at);
-      setState(idleState(idle));
+      setNow(Date.now());
+      setState(idleNow());
     }, 1_000);
     return () => {
       for (const event of ACTIVITY) {
@@ -82,14 +138,30 @@ export default function PrivacyGuard({ logo }: { logo: string | null }) {
       }
       window.clearInterval(tick);
     };
-  }, [touch]);
+  }, [idleNow, record, signedInAt, touch]);
 
+  const signingOut = state === 'signed-out';
   useEffect(() => {
-    if (state === 'signed-out') {
-      window.localStorage.removeItem(LAST_ACTIVE_KEY);
-      void signOut({ callbackUrl: '/auth/signin' });
-    }
-  }, [state]);
+    if (!signingOut) return;
+    let retry: number | undefined;
+    let left = false;
+    const attempt = async () => {
+      const ended = await endSession();
+      if (left) return;
+      if (ended) {
+        window.localStorage.removeItem(LAST_ACTIVE_KEY);
+        window.location.replace('/auth/signin');
+        return;
+      }
+      setUnreachable(true);
+      retry = window.setTimeout(attempt, RETRY_EVERY_MS);
+    };
+    void attempt();
+    return () => {
+      left = true;
+      window.clearTimeout(retry);
+    };
+  }, [signingOut]);
 
   const covered = state !== 'open';
   coveredRef.current = covered;
@@ -111,7 +183,7 @@ export default function PrivacyGuard({ logo }: { logo: string | null }) {
     0,
     Math.ceil(
       (SIGN_OUT_AFTER_MS -
-        (now - Math.max(lastActive.current, lastActiveElsewhere()))) /
+        (now - Math.max(lastActive.current, lastActiveAnywhere(signedInAt)))) /
         1000
     )
   );
@@ -162,6 +234,12 @@ export default function PrivacyGuard({ logo }: { logo: string | null }) {
           Signing out in {secondsLeft} seconds.
           <br />
           Tap anywhere to stay signed in.
+        </p>
+      ) : signingOut ? (
+        <p role="status" className="text-ink-soft text-center text-base">
+          {unreachable
+            ? 'Still signing out. Lumina can’t be reached, so it will keep trying.'
+            : 'Signing out…'}
         </p>
       ) : (
         <p className="text-ink-soft text-base">Tap anywhere to continue</p>

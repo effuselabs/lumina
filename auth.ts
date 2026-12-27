@@ -73,6 +73,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 // TypeScript module augmentation for NextAuth
 declare module 'next-auth' {
   interface Session {
+    /** When the password was entered, in ms: which sign-in this is. */
+    signedInAt?: number;
     user: {
       id: string;
       email: string;

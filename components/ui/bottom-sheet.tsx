@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import * as React from 'react';
+import { returnFocus } from './return-focus';
 import { type DragSample, releaseVelocity, shouldClose } from './sheet-release';
 
 /**
@@ -124,6 +125,7 @@ const BottomSheetContent = React.forwardRef<
             className
           )}
           {...props}
+          {...returnFocus(props)}
         >
           <div
             className={cn(

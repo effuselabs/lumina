@@ -67,6 +67,7 @@ export const authConfig = {
     async session({ session, token }) {
       // Add token data to session
       if (token) {
+        session.signedInAt = token.signedInAt;
         session.user.id = token.id as string;
         session.user.role = token.role as string;
         session.user.email = token.email as string;

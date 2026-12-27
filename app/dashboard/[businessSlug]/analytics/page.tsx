@@ -12,6 +12,8 @@ interface AnalyticsDashboardPageProps {
   searchParams: Promise<{ range?: string | string[] }>;
 }
 
+export const metadata = { title: 'Analytics' };
+
 /**
  * Analytics & Reports: revenue, appointments, services and staff over a
  * chosen range, read on the server in the salon's timezone

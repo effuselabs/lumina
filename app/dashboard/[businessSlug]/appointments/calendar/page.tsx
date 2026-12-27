@@ -6,6 +6,8 @@ import { calendarDay } from '@/lib/services/calendar-day';
 import { requestDevice } from '@/lib/device/device-cookies';
 import { privateDay } from '@/lib/device/private-view';
 
+export const metadata = { title: 'Calendar' };
+
 /**
  * The calendar (#160): one day, a column per stylist. The first day is read
  * here, on the server, so the page arrives drawn; moving between days reads

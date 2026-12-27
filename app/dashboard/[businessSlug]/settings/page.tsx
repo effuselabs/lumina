@@ -3,6 +3,8 @@ import { requireBusinessAccess } from '@/lib/auth';
 import { brandPreview } from '@/lib/settings/brand-preview';
 import { notFound } from 'next/navigation';
 
+export const metadata = { title: 'Settings' };
+
 /**
  * Settings (#162), for owners and managers. Read on the server, scoped by the
  * business the access check has just proved this person belongs to.

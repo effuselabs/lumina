@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { PasswordInput } from '@/components/auth/password-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { InvitationOffer } from '@/lib/services/staff-invitations';
@@ -181,10 +182,9 @@ function JoinForm({
           <Label htmlFor="password">
             {offer.hasAccount ? 'Your Lumina password' : 'Choose a password'}
           </Label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete={
               offer.hasAccount ? 'current-password' : 'new-password'
             }

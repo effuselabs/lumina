@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { serviceMenu } from '@/lib/services/service-menu';
 import { notFound } from 'next/navigation';
 
+export const metadata = { title: 'Services' };
+
 /**
  * Services (#164): the salon's menu as a price list, by category, each
  * service with its length and price; owners and managers change it from a

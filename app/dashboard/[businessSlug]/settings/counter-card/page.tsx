@@ -9,6 +9,8 @@ import { notFound } from 'next/navigation';
 /** On paper the card is ink on white, whichever theme the screen is in. */
 const paper = palette.light;
 
+export const metadata = { title: 'Counter card' };
+
 /**
  * A printable counter card (#162): the salon's band and logo, its name, and
  * a QR code of its booking link, to stand by the till or go in the window.
@@ -36,7 +38,8 @@ export default async function CounterCardPage(props: {
     settings.logo?.plate === 'dark' ? paper.inkStrong : paper.surface;
 
   return (
-    <div
+    <main
+      id="main-content"
       data-counter-page
       className="bg-canvas text-ink min-h-screen px-4 py-8"
     >
@@ -115,6 +118,6 @@ export default async function CounterCardPage(props: {
           </p>
         </div>
       </article>
-    </div>
+    </main>
   );
 }

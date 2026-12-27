@@ -85,20 +85,17 @@ starts, and is a milestone. The launch as a whole is
 
 Role checks on every route
 ([#259](https://github.com/effuselabs/lumina/pull/259)), limits on sign-in and
-booking attempts, and taking someone off the team
-([#260](https://github.com/effuselabs/lumina/pull/260)) are done. Left:
+booking attempts, taking someone off the team
+([#260](https://github.com/effuselabs/lumina/pull/260)), and the keyboard, sign-in,
+page-title and mistyped-address fixes are done, and a shared tablet signs itself
+out whatever the wifi does. Left:
 
-| Work                                                    | Issue                                                   | Size |
-| ------------------------------------------------------- | ------------------------------------------------------- | ---- |
-| Next.js 16, before support for 15 ends on 2027-01-31    | [#261](https://github.com/effuselabs/lumina/issues/261) | M    |
-| Error reporting switched on                             | [#100](https://github.com/effuselabs/lumina/issues/100) | S    |
-| Security headers, report-only first                     | [#70](https://github.com/effuselabs/lumina/issues/70)   | M    |
-| Focus goes back where it was when a panel closes        | [#262](https://github.com/effuselabs/lumina/issues/262) | S    |
-| Sign-in works with screen readers and password managers | [#263](https://github.com/effuselabs/lumina/issues/263) | S    |
-| Each page has its own title                             | [#264](https://github.com/effuselabs/lumina/issues/264) | S    |
-| Skip link, and mistyped addresses                       | [#251](https://github.com/effuselabs/lumina/issues/251) | S    |
-| Routes no screen uses are removed                       | [#265](https://github.com/effuselabs/lumina/issues/265) | M    |
-| A shared tablet that loses wifi still signs out         | [#258](https://github.com/effuselabs/lumina/issues/258) | S    |
+| Work                                                 | Issue                                                   | Size |
+| ---------------------------------------------------- | ------------------------------------------------------- | ---- |
+| Next.js 16, before support for 15 ends on 2027-01-31 | [#261](https://github.com/effuselabs/lumina/issues/261) | M    |
+| Error reporting switched on                          | [#100](https://github.com/effuselabs/lumina/issues/100) | S    |
+| Security headers, report-only first                  | [#70](https://github.com/effuselabs/lumina/issues/70)   | M    |
+| Routes no screen uses are removed                    | [#265](https://github.com/effuselabs/lumina/issues/265) | M    |
 
 ### Stage 2: run a whole day
 

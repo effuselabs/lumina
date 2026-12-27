@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import * as React from 'react';
+import { returnFocus } from './return-focus';
 
 const Dialog = DialogPrimitive.Root;
 
@@ -39,6 +40,7 @@ const DialogContent = React.forwardRef<
         className
       )}
       {...props}
+      {...returnFocus(props)}
     >
       {children}
       <DialogPrimitive.Close className="text-ink-muted hover:text-ink-strong focus-visible:outline-focus absolute top-4 right-4 rounded-sm transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none">

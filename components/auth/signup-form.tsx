@@ -1,20 +1,27 @@
 'use client';
 
+import {
+  FieldError,
+  errorProps,
+  focusFirstError,
+} from '@/components/auth/form-field';
+import { PasswordInput } from '@/components/auth/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ClientSelect } from '@/components/ui/client-select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectItem } from '@/components/ui/select';
-import { CheckCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { CheckCircle, Loader2 } from 'lucide-react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { z } from 'zod';
 
 const signUpSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
+  email: z.string().email('Enter your email, like name@example.com'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   businessName: z
     .string()
@@ -35,19 +42,31 @@ export function SignUpForm() {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [generalError, setGeneralError] = useState('');
   const [success, setSuccess] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    // On screen, and the fields usable again, before focus arrives.
+    const refuse = (found: Record<string, string>) => {
+      flushSync(() => {
+        setErrors(found);
+        setIsLoading(false);
+      });
+      focusFirstError(form, found);
+    };
     setIsLoading(true);
     setErrors({});
     setGeneralError('');
 
     try {
       // Validate form data
-      const validatedData = signUpSchema.parse(formData);
+      const validatedData = signUpSchema.parse({
+        ...formData,
+        // Left blank, or never shown to someone joining as staff.
+        businessName: formData.businessName || undefined,
+      });
 
       // Register user
       const response = await fetch('/api/auth/register', {
@@ -62,7 +81,7 @@ export function SignUpForm() {
 
       if (!result.success) {
         if (result.errors) {
-          setErrors(result.errors);
+          refuse(result.errors);
         } else {
           setGeneralError(result.message || 'Registration failed');
         }
@@ -90,9 +109,7 @@ export function SignUpForm() {
           );
           router.refresh();
         } else {
-          router.push(
-            '/auth/signin?message=Registration successful, please sign in'
-          );
+          router.push('/auth/signin');
         }
       }, 2000);
     } catch (error) {
@@ -103,7 +120,7 @@ export function SignUpForm() {
             fieldErrors[err.path[0] as string] = err.message;
           }
         });
-        setErrors(fieldErrors);
+        refuse(fieldErrors);
       } else {
         setGeneralError('An unexpected error occurred');
       }
@@ -152,12 +169,12 @@ export function SignUpForm() {
       </div>
 
       {generalError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{generalError}</AlertDescription>
         </Alert>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="space-y-2">
           <Label htmlFor="role">Account Type</Label>
           <ClientSelect
@@ -181,11 +198,10 @@ export function SignUpForm() {
             onChange={handleInputChange}
             placeholder="Enter your full name"
             disabled={isLoading}
-            error={Boolean(errors.name)}
+            autoComplete="name"
+            {...errorProps('name', errors.name)}
           />
-          {errors.name && (
-            <p className="text-ink-error text-sm">{errors.name}</p>
-          )}
+          <FieldError id="name">{errors.name}</FieldError>
         </div>
 
         <div className="space-y-2">
@@ -198,11 +214,10 @@ export function SignUpForm() {
             onChange={handleInputChange}
             placeholder="Enter your email"
             disabled={isLoading}
-            error={Boolean(errors.email)}
+            autoComplete="username"
+            {...errorProps('email', errors.email)}
           />
-          {errors.email && (
-            <p className="text-ink-error text-sm">{errors.email}</p>
-          )}
+          <FieldError id="email">{errors.email}</FieldError>
         </div>
 
         {formData.role === 'OWNER' && (
@@ -216,40 +231,26 @@ export function SignUpForm() {
               onChange={handleInputChange}
               placeholder="Enter your business name"
               disabled={isLoading}
-              error={Boolean(errors.businessName)}
+              autoComplete="organization"
+              {...errorProps('businessName', errors.businessName)}
             />
-            {errors.businessName && (
-              <p className="text-ink-error text-sm">{errors.businessName}</p>
-            )}
+            <FieldError id="businessName">{errors.businessName}</FieldError>
           </div>
         )}
 
         <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
-          <div className="relative">
-            <Input
-              id="password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              value={formData.password}
-              onChange={handleInputChange}
-              placeholder="Create a password"
-              disabled={isLoading}
-              className="pr-10"
-              error={Boolean(errors.password)}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute top-1/2 right-3 -translate-y-1/2"
-              disabled={isLoading}
-            >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-          {errors.password && (
-            <p className="text-ink-error text-sm">{errors.password}</p>
-          )}
+          <PasswordInput
+            id="password"
+            name="password"
+            value={formData.password}
+            onChange={handleInputChange}
+            placeholder="Create a password"
+            disabled={isLoading}
+            autoComplete="new-password"
+            {...errorProps('password', errors.password)}
+          />
+          <FieldError id="password">{errors.password}</FieldError>
           <p className="text-xs">Password must be at least 8 characters long</p>
         </div>
 

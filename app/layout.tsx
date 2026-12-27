@@ -68,6 +68,8 @@ export default function RootLayout({
         <meta name="color-scheme" content="light dark" />
       </head>
       <body className="font-sans antialiased">
+        {/* Each area's own <main id="main-content">, which leaves its header
+            outside, so the next Tab after this is past the menu (#251). */}
         <a
           href="#main-content"
           className="focus:bg-primary focus:text-primary-foreground focus-visible:ring-ring sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:px-4 focus:py-2 focus:shadow-lg focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
@@ -76,7 +78,7 @@ export default function RootLayout({
         </a>
         <Providers>
           <div id="root" className="min-h-screen">
-            <main id="main-content">{children}</main>
+            {children}
           </div>
         </Providers>
       </body>

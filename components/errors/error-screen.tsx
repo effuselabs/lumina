@@ -30,7 +30,10 @@ export function ErrorScreen({ error, reset, home }: ErrorScreenProps) {
   useEffect(() => reportCaughtError(error), [error]);
 
   return (
-    <main className="flex min-h-[60vh] items-center justify-center px-4 py-16">
+    <main
+      id="main-content"
+      className="flex min-h-[60vh] items-center justify-center px-4 py-16"
+    >
       <div role="alert" className="max-w-md text-center">
         <AlertTriangle
           className="text-ink-muted mx-auto mb-4 h-10 w-10"
