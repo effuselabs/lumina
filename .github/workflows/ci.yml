@@ -164,9 +164,14 @@ jobs:
     name: Booking loop (end to end)
     runs-on: ubuntu-latest
     # The suite runs twice (Chromium and Mobile Safari) on one worker against a
-    # dev server, about 15 minutes by stage 5b, and the browser install can take
-    # 8 more on a slow apt mirror. 25 ran out on 2026-12-08 before the suite finished.
+    # dev server: about 15 minutes by stage 5b.
     timeout-minutes: 40
+
+    # The browsers and their system libraries come in this image, the one the
+    # visual job uses. Installing them on a bare runner timed out whenever the
+    # apt mirror was slow (#238, and twice on 2026-12-27). The version is
+    # package.json's: __tests__/design/playwright-image.test.ts holds it.
+    container: mcr.microsoft.com/playwright:v1.62.0-noble
 
     # The definition of done for the current milestone: a stranger opens the
     # public booking page, picks a service and a slot, enters their details, and
@@ -186,14 +191,13 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-        ports:
-          - 5432:5432
 
     env:
-      DATABASE_URL: postgresql://lumina:lumina_ci@localhost:5432/lumina_ci
+      DATABASE_URL: postgresql://lumina:lumina_ci@postgres:5432/lumina_ci
       NEXTAUTH_SECRET: e2e-placeholder-not-a-real-secret
       NEXTAUTH_URL: http://localhost:3000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      HOME: /root
 
     steps:
       - uses: actions/checkout@v4
@@ -210,12 +214,6 @@ jobs:
 
       - name: Prepare the database
         run: npx prisma migrate deploy && npm run db:seed
-
-      - name: Install Playwright browsers
-        timeout-minutes: 10
-        # Only the two projects the config declares. --with-deps pulls the
-        # system libraries WebKit needs on a bare runner.
-        run: npx playwright install --with-deps chromium webkit
 
       # The whole suite, not one file. It used to name `booking-loop.spec.ts`
       # explicitly because two of the other specs called `test.use()` inside a
