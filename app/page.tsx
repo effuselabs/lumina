@@ -108,7 +108,7 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   {
     question: 'Can we bring our client list?',
     answer:
-      'Not all at once yet, though that comes before launch. Today, clients are added one at a time, or by themselves when they book online.',
+      'Yes. Export it from the system you use now as a CSV file, and see who will be added before anything is saved. If you leave, you can take everything with you the same way: clients, visits, sales and services, in files a spreadsheet opens.',
   },
   {
     question: 'Does it take payments?',

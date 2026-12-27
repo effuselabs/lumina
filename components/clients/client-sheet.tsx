@@ -1,6 +1,7 @@
 'use client';
 
 import { HealthNote } from '@/components/clients/health-note';
+import { CONSENT_WORDS } from '@/lib/clients/consent';
 import { useOptionalDesk } from '@/components/desk/desk-context';
 import { PrivateDetail } from '@/components/device/private-detail';
 import { usePrivacy } from '@/components/device/use-privacy';
@@ -293,22 +294,13 @@ function CardBody({
             ? `Happy to hear about offers by ${offers.join(' and ')}.`
             : 'Hasn’t agreed to offers by email or text.'}
           {card.emailConsent &&
-            ` Said yes to email ${CONSENT_FROM[card.emailConsent.from]} on ${onDay(card.emailConsent.at)}.`}
+            ` Said yes to email ${CONSENT_WORDS[card.emailConsent.from]} on ${onDay(card.emailConsent.at)}.`}
           {!card.emailReminders && ' Turned off reminders.'}
         </p>
       )}
     </div>
   );
 }
-
-const CONSENT_FROM: Record<
-  NonNullable<ClientCard['emailConsent']>['from'],
-  string
-> = {
-  ONLINE_BOOKING: 'when booking online',
-  SALON: 'at the salon',
-  EMAIL_LINK: 'from an email',
-};
 
 const STATUS_WORDS: Partial<Record<ClientCardVisit['status'], string>> = {
   CANCELLED: 'Cancelled',

@@ -1,6 +1,7 @@
 'use client';
 
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { usePrivacy } from '@/components/device/use-privacy';
 import { BrandSections, type BrandSectionsProps } from './brand-sections';
 import type { ClosedDates } from '@/lib/schedule/schedule-client';
 import { ClosedDatesSection } from './closed-dates-section';
@@ -9,6 +10,7 @@ import { HoursSection } from './hours-section';
 import type { TaxRule } from '@/lib/sales/taxes';
 import { ChangesSection } from './changes-section';
 import { PoliciesSection } from './policies-section';
+import { RecordsSection } from './records-section';
 import { RemindersSection } from './reminders-section';
 import { TakingsSection } from './takings-section';
 import { type Taxables, TaxesSection } from './taxes-section';
@@ -36,6 +38,7 @@ export function SettingsView({
   ...brand
 }: SettingsViewProps) {
   const { businessSlug, businessName, settings } = brand;
+  const { shared } = usePrivacy();
   return (
     <DashboardLayout
       businessSlug={businessSlug}
@@ -87,6 +90,12 @@ export function SettingsView({
             <TakingsSection
               businessId={settings.id}
               initiallyShown={settings.showTakingsToStaff}
+            />
+          )}
+          {role === 'OWNER' && !shared && (
+            <RecordsSection
+              businessId={settings.id}
+              businessSlug={businessSlug}
             />
           )}
           <DeviceSection />

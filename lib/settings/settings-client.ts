@@ -106,6 +106,16 @@ export async function uploadLogo(
   return logo;
 }
 
+/** Everything the salon has, as a zip of spreadsheets (#287). */
+export async function downloadSalon(businessId: string): Promise<Blob> {
+  const response = await send(`/api/businesses/${businessId}/export`, {
+    method: 'POST',
+  });
+  if (!response.ok)
+    await read(response, 'The download didn’t start. Try again in a moment.');
+  return response.blob();
+}
+
 export async function deleteLogo(businessId: string): Promise<void> {
   await read(
     await send(`${base(businessId)}/logo`, { method: 'DELETE' }),

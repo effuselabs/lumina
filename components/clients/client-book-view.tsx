@@ -15,6 +15,7 @@ import { ClientRequestError, fetchClients } from '@/lib/clients/clients-client';
 import type { ClientRow } from '@/lib/services/client-book';
 import { cn } from '@/lib/utils';
 import { Search, UserPlus } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 // Part of the page, not loaded later: every lazy chunk adds its name to the
@@ -105,6 +106,7 @@ export function ClientBookView({
   const rows = useMemo(() => [...clients, ...more], [clients, more]);
   const groups = useMemo(() => byLetter(rows), [rows]);
   const drawnAt = useMemo(() => new Date(now), [now]);
+  const canImport = role !== 'STAFF' && !privacy.shared;
   const left = total - rows.length;
 
   const open = (next: SheetOpening) => {
@@ -144,10 +146,17 @@ export function ClientBookView({
               Clients
             </h1>
           </div>
-          <Button onClick={() => open({ kind: 'new', typed: '' })}>
-            <UserPlus className="size-4" aria-hidden="true" />
-            Add a client
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {canImport && (
+              <Button asChild variant="outline">
+                <Link href={`${pathname}/import`}>Bring in a list</Link>
+              </Button>
+            )}
+            <Button onClick={() => open({ kind: 'new', typed: '' })}>
+              <UserPlus className="size-4" aria-hidden="true" />
+              Add a client
+            </Button>
+          </div>
         </header>
 
         {total === 0 && !query ? (
@@ -156,7 +165,9 @@ export function ClientBookView({
             <p className="text-ink-strong font-medium">No clients yet</p>
             <p className="text-ink-soft mt-1 max-w-sm text-sm">
               Clients join the book when they book online or you book them in.
-              You can add someone now too.
+              {canImport
+                ? 'Coming from another system? Bring its list in.'
+                : 'You can add someone now too.'}
             </p>
           </div>
         ) : (
