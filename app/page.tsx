@@ -1,5 +1,6 @@
 import { FirstLight } from '@/components/brand/first-light';
 import { DayPreview } from '@/components/home/day-preview';
+import { PlannedFeatures } from '@/components/home/planned-features';
 import { ProgressSheet } from '@/components/home/progress-sheet';
 import { ThemeSwitch } from '@/components/home/theme-switch';
 import { TicketPreview } from '@/components/home/ticket-preview';
@@ -112,7 +113,7 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   {
     question: 'Does it take payments?',
     answer:
-      'No. Keep the card machine you have. Lumina records how each client paid, with tax and tips.',
+      'No. Keep the card machine you have. Lumina records how each client paid, with tax and tips. Bringing payments in from Square, so nobody types them twice, is planned.',
   },
   {
     question: 'Where are our clients’ details kept?',
@@ -152,8 +153,8 @@ function MainAction({ place }: { place: 'header' | 'page' }) {
 
 /**
  * The home page (#210, #243): one booking seen from both sides, then where
- * Lumina itself stands, drawn as a day on its own calendar, and what an owner
- * would ask before trusting it. Every claim on it is true of the code in this
+ * Lumina itself stands, drawn as a day on its own calendar, what is planned
+ * and how big it is, and what an owner would ask before trusting it. Every claim on it is true of the code in this
  * repository; the status comes from lib/site/progress.ts, and how it is said
  * from docs/voice.md.
  */
@@ -215,7 +216,7 @@ export default function HomePage() {
                 href="#where-it-stands"
                 className={`${textLink} inline-flex min-h-11 items-center`}
               >
-                See what works today
+                See what works and what’s planned
               </a>
             </div>
             <p className="text-ink-muted mt-5 max-w-[34rem] text-sm leading-6">
@@ -262,7 +263,7 @@ export default function HomePage() {
         >
           <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
             <h2 id="where-it-stands" className={title}>
-              What works, and what’s next
+              What works, and what’s left before launch
             </h2>
             <p className={lead}>
               Lumina’s progress, on its own calendar. Everything above the “Now”
@@ -275,6 +276,23 @@ export default function HomePage() {
             </p>
             <div className="mt-10">
               <ProgressSheet />
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="planned" className="border-line border-t">
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+            <h2 id="planned" className={title}>
+              What else is planned
+            </h2>
+            <p className={lead}>
+              None of this is built yet, and there are no dates until there’s
+              something to show. The longer the block beside a feature, the more
+              there is to build: small is one change, medium is a few, and large
+              is a stage of work on its own.
+            </p>
+            <div className="mt-10">
+              <PlannedFeatures />
             </div>
           </div>
         </section>

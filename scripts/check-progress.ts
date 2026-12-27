@@ -9,7 +9,7 @@
  * (.github/workflows/home-page-status.yml), never inside the CI gate: closing
  * an issue must not turn main red.
  */
-import { afterLaunch, beforeLaunch } from '../lib/site/progress';
+import { beforeLaunch, planned } from '../lib/site/progress';
 
 const API = 'https://api.github.com/repos/effuselabs/lumina/issues';
 
@@ -30,7 +30,7 @@ async function isClosed(issue: number): Promise<boolean> {
 
 async function main() {
   const stale: string[] = [];
-  for (const { title, issue } of [...beforeLaunch, ...afterLaunch]) {
+  for (const { title, issue } of [...beforeLaunch, ...planned]) {
     if (issue && (await isClosed(issue))) stale.push(`#${issue} ${title}`);
   }
 
