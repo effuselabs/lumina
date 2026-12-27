@@ -197,11 +197,10 @@ that release goes out through the pipeline and not by hand.
 
 ## After launch: every planned feature
 
-The list comes from the audit Jeremy approved on 2026-12-27. Payments from
-Square, the calendar feed, marketing by text, the starting order, and stock and
-email campaigns moving up to Next, are the lead developer's additions. The home
-page shows this list ("What else is planned", `lib/site/progress.ts`), and a
-test keeps the two the same.
+Agreed by Jeremy on 2026-12-27. The list comes from the plan audit, with stock
+and email campaigns moved up to Next, and payments from Square, the calendar
+feed and marketing by text added. The home page shows it ("What else is
+planned", `lib/site/progress.ts`), and a test keeps the two the same.
 
 **Sizes:** S is one small pull request, M is a few, L is a stage of its own.
 **How each is built:** it gets an issue when it is about to start, with its
@@ -291,19 +290,20 @@ A marketplace of salons, payroll, loyalty points, app store apps.
 
 Dated, newest last; the issue holds the discussion.
 
-| Date       | Decision                                                                                                         | Record          |
-| ---------- | ---------------------------------------------------------------------------------------------------------------- | --------------- |
-| 2026-09-06 | AGPL-3.0; free to self-host, revenue from managed hosting and support                                            | below           |
-| 2026-10-01 | Dark mode is a requirement; brand text deep teal, gold for fills (superseded by P2)                              | history         |
-| 2026-10-24 | Insert Phase 6, a full rebuild; dark may become the default                                                      | #126            |
-| 2026-10-24 | Remove the home page's invented figures; platform admin as a CLI-granted role; free/paid statement in the README | #128, #72, #78  |
-| 2026-10-24 | A CLA now, naming Jeremy, keeping the project open source; Sentry for error tracking; DNS to Cloudflare later    | #77, #100, #120 |
-| 2026-10-24 | S1: public bookings never edit saved clients; the lookup goes                                                    | #138            |
-| 2026-10-24 | The direction, P1–P8 (confirmed point by point 2026-10-27)                                                       | #126            |
-| 2026-10-26 | The visual language; Fraunces; test on Jeremy's 2019 iPad and Samsung tablet; `/book` footer credit; `qrcode`    | #145            |
-| 2026-10-27 | First Light logo; a sunrise on sign-in; dark by default with light by choice                                     | #144            |
-| 2026-12-26 | The voice guide, with Lumina keeping its own beside Effuse Labs'                                                 | #127            |
-| 2026-12-27 | Phase 7 becomes five stages, with a full working day and a pilot before launch; security first                   | #167            |
+| Date       | Decision                                                                                                             | Record          |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 2026-09-06 | AGPL-3.0; free to self-host, revenue from managed hosting and support                                                | below           |
+| 2026-10-01 | Dark mode is a requirement; brand text deep teal, gold for fills (superseded by P2)                                  | history         |
+| 2026-10-24 | Insert Phase 6, a full rebuild; dark may become the default                                                          | #126            |
+| 2026-10-24 | Remove the home page's invented figures; platform admin as a CLI-granted role; free/paid statement in the README     | #128, #72, #78  |
+| 2026-10-24 | A CLA now, naming Jeremy, keeping the project open source; Sentry for error tracking; DNS to Cloudflare later        | #77, #100, #120 |
+| 2026-10-24 | S1: public bookings never edit saved clients; the lookup goes                                                        | #138            |
+| 2026-10-24 | The direction, P1–P8 (confirmed point by point 2026-10-27)                                                           | #126            |
+| 2026-10-26 | The visual language; Fraunces; test on Jeremy's 2019 iPad and Samsung tablet; `/book` footer credit; `qrcode`        | #145            |
+| 2026-10-27 | First Light logo; a sunrise on sign-in; dark by default with light by choice                                         | #144            |
+| 2026-12-26 | The voice guide, with Lumina keeping its own beside Effuse Labs'                                                     | #127            |
+| 2026-12-27 | Phase 7 becomes five stages, with a full working day and a pilot before launch; security first                       | #167            |
+| 2026-12-27 | The planned features go on the home page, with sizes; stock and email campaigns next, and payments from Square first | #310            |
 
 ## Working agreement
 
