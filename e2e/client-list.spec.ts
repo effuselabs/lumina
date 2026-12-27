@@ -1,7 +1,3 @@
-import { execFileSync } from 'child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'fs';
-import { tmpdir } from 'os';
-import { join } from 'path';
 import { PrismaClient } from '@prisma/client';
 import { displayPhone } from '../lib/clients/client-lines';
 import { SHARED_DEVICE_COOKIE } from '../lib/device/shared-device';
@@ -13,6 +9,7 @@ import { expectNoViolations } from './support/axe';
 import { seededBusiness } from './support/seeded-business';
 import { signInAsOwner } from './support/sign-in';
 import { expect, test } from './support/test';
+import { filesIn } from './support/zip';
 
 /**
  * A client list in (#248), and the whole salon out (#287): what comes out of
@@ -83,8 +80,11 @@ test('an owner brings a list in, after seeing who comes and who doesn’t', asyn
     page.getByRole('button', { name: 'Add 2 clients' })
   ).toBeEnabled();
   await expectNoViolations(page, 'main');
+  // In this salon: the export test beside it copies the salon to another.
   expect(
-    await prisma.client.count({ where: { lastName: mine } }),
+    await prisma.client.count({
+      where: { businessId: business.id, lastName: mine },
+    }),
     'nothing is saved before it is confirmed'
   ).toBe(1);
 
@@ -93,7 +93,7 @@ test('an owner brings a list in, after seeing who comes and who doesn’t', asyn
     page.getByRole('heading', { name: '2 clients added' })
   ).toBeFocused({ timeout: 30_000 });
   const zoe = await prisma.client.findFirstOrThrow({
-    where: { lastName: mine, firstName: 'Zoë' },
+    where: { businessId: business.id, lastName: mine, firstName: 'Zoë' },
   });
   expect(zoe).toMatchObject({
     businessId: business.id,
@@ -139,65 +139,65 @@ test('everything comes out, and the clients go into another salon unchanged', as
   const saved = await download;
   expect(saved.suggestedFilename()).toMatch(/\.zip$/);
 
-  const folder = mkdtempSync(join(tmpdir(), 'lumina-'));
-  try {
-    await saved.saveAs(join(folder, 'all.zip'));
-    execFileSync('unzip', ['-q', join(folder, 'all.zip'), '-d', folder]);
-    const read = (name: string) => readFileSync(join(folder, name), 'utf8');
-    for (const name of ['visits', 'sales', 'sold', 'payments', 'services'])
-      expect(read(`${name}.csv`).split('\r\n').length, name).toBeGreaterThan(5);
-    expect(read('staff.csv')).toContain('Emma Chen');
+  const files = await filesIn(saved);
+  const read = (name: string) => files.get(name) ?? '';
+  for (const name of ['visits', 'sales', 'sold', 'payments', 'services'])
+    expect(read(`${name}.csv`).split('\r\n').length, name).toBeGreaterThan(5);
+  expect(read('staff.csv')).toContain('Emma Chen');
 
-    const elsewhere = await prisma.business.create({
-      data: { name: 'Moved to', slug: `moved-to-${STAMP}` },
-    });
-    const result = await importClients(
-      elsewhere.id,
-      clientImportSchema.parse({ file: read('clients.csv'), confirm: true })
-    );
-    expect(result).toMatchObject({
-      ok: true,
-      plan: { trimmed: { count: 0 }, skipped: { count: 0 } },
-    });
+  const elsewhere = await prisma.business.create({
+    data: { name: 'Moved to', slug: `moved-to-${STAMP}` },
+  });
+  const result = await importClients(
+    elsewhere.id,
+    clientImportSchema.parse({ file: read('clients.csv'), confirm: true })
+  );
+  expect(result).toMatchObject({
+    ok: true,
+    plan: { trimmed: { count: 0 }, skipped: { count: 0 } },
+  });
 
-    // Compared from the file's own moment: other tests add clients meanwhile.
-    const book = async (businessId: string) => {
-      const clients = await prisma.client.findMany({ where: { businessId } });
-      return new Map(
-        clients.map(
-          ({
-            id: _,
-            businessId: __,
-            updatedAt: ___,
-            preferredStaff,
-            ...rest
-          }) => {
-            void preferredStaff;
-            const phone = rest.phone && displayPhone(rest.phone);
-            return [
-              `${rest.firstName} ${rest.lastName} ${phone} ${rest.email}`,
-              { ...rest, phone },
-            ] as const;
-          }
-        )
-      );
-    };
-    const [before, after] = await Promise.all([
-      book(business.id),
-      book(elsewhere.id),
-    ]);
-    expect(after.size).toBeGreaterThan(20);
-    for (const [who, client] of after) expect(client).toEqual(before.get(who));
-    expect([...after.values()]).toContainEqual(
-      expect.objectContaining({
-        firstName: '=Formula("x")',
-        health: '- latex; PPD > 0.5%',
-        emailReminders: false,
-      })
+  // Compared from the file's own moment: other tests add clients meanwhile, and
+  // take theirs away.
+  const book = async (businessId: string) => {
+    const clients = await prisma.client.findMany({ where: { businessId } });
+    return new Map(
+      clients.map(
+        ({
+          id: _,
+          businessId: __,
+          updatedAt: ___,
+          preferredStaff,
+          ...rest
+        }) => {
+          void preferredStaff;
+          const phone = rest.phone && displayPhone(rest.phone);
+          return [
+            `${rest.firstName} ${rest.lastName} ${phone} ${rest.email}`,
+            { ...rest, phone },
+          ] as const;
+        }
+      )
     );
-  } finally {
-    rmSync(folder, { recursive: true });
-  }
+  };
+  const [before, after] = await Promise.all([
+    book(business.id),
+    book(elsewhere.id),
+  ]);
+  expect(after.size).toBeGreaterThan(20);
+  const names = new Set(
+    [...before.values()].map(c => `${c.firstName} ${c.lastName}`)
+  );
+  for (const [who, client] of after)
+    if (names.has(`${client.firstName} ${client.lastName}`))
+      expect(client).toEqual(before.get(who));
+  expect([...after.values()]).toContainEqual(
+    expect.objectContaining({
+      firstName: '=Formula("x")',
+      health: '- latex; PPD > 0.5%',
+      emailReminders: false,
+    })
+  );
 
   // Not from the front desk's shared tablet.
   await page.context().addCookies([
