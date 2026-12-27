@@ -92,14 +92,12 @@ booking attempts, taking someone off the team
 ([#260](https://github.com/effuselabs/lumina/pull/260)), and the keyboard, sign-in,
 page-title and mistyped-address fixes are done, a shared tablet signs itself
 out whatever the wifi does, the 28 server routes no screen used are gone
-([#265](https://github.com/effuselabs/lumina/issues/265)), and a page runs only
+([#265](https://github.com/effuselabs/lumina/issues/265)), a page runs only
 the scripts Lumina sent it
-([#70](https://github.com/effuselabs/lumina/issues/70)). Left:
-
-| Work                                                 | Issue                                                   | Size |
-| ---------------------------------------------------- | ------------------------------------------------------- | ---- |
-| Next.js 16, before support for 15 ends on 2027-01-31 | [#261](https://github.com/effuselabs/lumina/issues/261) | M    |
-| Error reporting switched on                          | [#100](https://github.com/effuselabs/lumina/issues/100) | S    |
+([#70](https://github.com/effuselabs/lumina/issues/70)), and Lumina is on
+Next.js 16. Left: error reporting switched on
+([#100](https://github.com/effuselabs/lumina/issues/100)), which needs an
+account at Sentry.
 
 ### Stage 2: run a whole day
 
@@ -279,9 +277,9 @@ the version, and Next.js 15.5.29 (#189) in November 2026, for three moderate
 advisories, one of them a session-cookie leak on Edge routes, which is where
 `middleware.ts` runs. Build-time packages belong in `devDependencies`, or the
 production audit counts them. No release candidates: Prisma's CLI advertises
-`8.0.0-rc`, which waits for stable, in Phase 8. Next.js 16 is the one planned
-exception, in stage 1, because version 15 stops getting security fixes on
-2027-01-31 ([#261](https://github.com/effuselabs/lumina/issues/261)).
+`8.0.0-rc`, which waits for stable, in Phase 8. Next.js 16
+([#261](https://github.com/effuselabs/lumina/issues/261)) came ahead of Phase 8
+because version 15 stops getting security fixes on 2027-01-31.
 
 ## Tooling: when to add plugins
 

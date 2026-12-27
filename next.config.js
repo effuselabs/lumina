@@ -3,20 +3,6 @@ const { withSentryConfig } = require('@sentry/nextjs');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // ESLint runs as part of `next build`. It previously did not:
-  // ignoreDuringBuilds was set to true, which meant lint failures could never
-  // block anything. See the RATCHET note in .eslintrc.json for why several
-  // rules are currently "warn" rather than "error".
-  //
-  // `dirs` is the whole repository. Next's default is only app/, components/,
-  // lib/, pages/ and src/, so hooks/, prisma/, the tests and root files such
-  // as middleware.ts were never linted and a rule could read zero while code
-  // outside those folders broke it (#56). Generated output is excluded by
-  // ignorePatterns in .eslintrc.json.
-  eslint: {
-    dirs: ['.'],
-  },
-
   // `next dev` only: keep every route it has compiled. By default it throws
   // away any route idle for a minute once five others are newer, then
   // compiles it again on the next request. The end-to-end suite runs against
@@ -30,8 +16,13 @@ const nextConfig = {
     pagesBufferLength: 1000,
   },
 
+  // `next dev` would write its own AGENTS.md; CLAUDE.md is what this
+  // repository gives an agent.
+  agentRules: false,
+
   // Experimental features
   experimental: {
+    agentUpgrade: false,
     // Optimize package imports
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
   },
