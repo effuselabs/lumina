@@ -39,9 +39,10 @@ export async function removeFromTeam(
       where: { id: staffId },
       data: { isActive: false, endDate: new Date() },
     }),
-    // An invitation they haven't taken up would let them back in.
+    // An invitation they haven't taken up would let them back in, and so
+    // would a cancelled one put back.
     prisma.staffInvitation.deleteMany({
-      where: { businessId, staffId, status: 'PENDING' },
+      where: { businessId, staffId, status: { not: 'ACCEPTED' } },
     }),
   ]);
   return { ok: true };

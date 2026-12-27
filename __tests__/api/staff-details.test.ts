@@ -158,7 +158,11 @@ describe('taking someone off the team', () => {
       data: { isActive: false },
     });
     expect(prisma.staffInvitation.deleteMany).toHaveBeenCalledWith({
-      where: { businessId: SALON, staffId: STYLIST, status: 'PENDING' },
+      where: {
+        businessId: SALON,
+        staffId: STYLIST,
+        status: { not: 'ACCEPTED' },
+      },
     });
   });
 

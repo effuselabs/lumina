@@ -176,12 +176,18 @@ test('an invitation can be cancelled, and its link stops working', async ({
         .click({ timeout: 2_000 });
       await expect(row).toHaveCount(0, { timeout: 2_000 });
     }).toPass({ timeout: 60_000 });
-    // Kept once the few seconds to undo it have passed.
-    await expect
-      .poll(() => prisma.staffInvitation.count({ where: { email } }), {
-        timeout: 20_000,
-      })
-      .toBe(0);
+    // Saved at once, not when the message goes: it stays while a pointer
+    // rests on it, and the link would go on working.
+    const status = async () =>
+      (await prisma.staffInvitation.findFirstOrThrow({ where: { email } }))
+        .status;
+    await expect.poll(status, { timeout: 20_000 }).toBe('CANCELLED');
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await undo.click();
+    await expect(row).toBeVisible();
+    expect(await status()).toBe('PENDING');
+    await row.getByRole('button', { name: /^cancel/i }).click();
+    await expect.poll(status, { timeout: 20_000 }).toBe('CANCELLED');
 
     await page.goto(`/auth/staff-invite#token=${token}`);
     await expect(page.getByRole('alert').first()).toContainText(

@@ -163,9 +163,10 @@ export async function inviteExistingStylist(
   if (stylist.userId) {
     throw new InvitationError(409, 'They already sign in to Lumina.');
   }
-  // One invitation each: a second address replaces the first.
+  // One invitation each: a second address replaces the first, and one that
+  // was cancelled can't be put back beside it.
   await prisma.staffInvitation.deleteMany({
-    where: { businessId, staffId, status: 'PENDING' },
+    where: { businessId, staffId, status: { not: 'ACCEPTED' } },
   });
   return invite(businessId, invitedBy, {
     email,
@@ -273,14 +274,32 @@ export async function sendInvitationAgain(
   );
 }
 
-/** Take an invitation back. Its link stops working. */
+/** Take an invitation back. Its link stops working at once. */
 export async function cancelInvitation(
   businessId: string,
   invitationId: string
 ): Promise<void> {
-  await prisma.staffInvitation.deleteMany({
+  await prisma.staffInvitation.updateMany({
     where: { id: invitationId, businessId, status: 'PENDING' },
+    data: { status: 'CANCELLED' },
   });
+}
+
+/** Undo a cancel: the same link works again, until the day it already had. */
+export async function restoreInvitation(
+  businessId: string,
+  invitationId: string
+): Promise<void> {
+  const { count } = await prisma.staffInvitation.updateMany({
+    where: { id: invitationId, businessId, status: 'CANCELLED' },
+    data: { status: 'PENDING' },
+  });
+  if (count === 0) {
+    throw new InvitationError(
+      404,
+      'That invitation is gone. Invite them again instead.'
+    );
+  }
 }
 
 /** What the invited person sees before they join. */
