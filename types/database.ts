@@ -12,15 +12,5 @@ export type UserWithRelations = Prisma.UserGetPayload<{
         business: true;
       };
     };
-    staffProfile: {
-      include: {
-        business: true;
-        services: {
-          include: {
-            service: true;
-          };
-        };
-      };
-    };
   };
 }>;

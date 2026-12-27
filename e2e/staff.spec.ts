@@ -142,7 +142,7 @@ test('the owner changes a stylist’s title and makes them a manager', async ({
     orderBy: { displayName: 'desc' },
   });
   const membership = {
-    businessId_userId: { businessId: business.id, userId: stylist.userId },
+    businessId_userId: { businessId: business.id, userId: stylist.userId! },
   };
 
   try {

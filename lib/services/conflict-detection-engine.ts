@@ -934,11 +934,6 @@ export class ConflictDetectionEngine {
           },
         },
         include: {
-          user: {
-            select: {
-              name: true,
-            },
-          },
           services: {
             where: {
               serviceId: { in: request.serviceIds },
@@ -977,7 +972,7 @@ export class ConflictDetectionEngine {
         if (availableSlots.length > 0) {
           alternatives.push({
             staffId: staff.id,
-            staffName: staff.user.name || staff.displayName,
+            staffName: staff.displayName,
             availableSlots: availableSlots.slice(0, 3), // Limit to 3 slots per staff
           });
         }

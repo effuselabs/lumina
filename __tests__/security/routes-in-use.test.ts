@@ -41,6 +41,7 @@ const CALLED_BY: Record<string, string> = {
     'lib/settings/settings-client.ts',
   '/api/businesses/[businessId]/settings/logo':
     'lib/settings/settings-client.ts',
+  '/api/businesses/[businessId]/staff': 'lib/staff/invitations-client.ts',
   '/api/businesses/[businessId]/staff/[staffId]':
     'components/staff/staff-edit-dialog.tsx',
   '/api/businesses/[businessId]/staff/[staffId]/hours':

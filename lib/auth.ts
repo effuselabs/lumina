@@ -29,16 +29,6 @@ export async function getCurrentUser(): Promise<UserWithRelations | null> {
           business: true,
         },
       },
-      staffProfile: {
-        include: {
-          business: true,
-          services: {
-            include: {
-              service: true,
-            },
-          },
-        },
-      },
     },
   });
 

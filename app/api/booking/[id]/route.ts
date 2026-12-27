@@ -34,7 +34,7 @@ class AppointmentGoneError extends Error {}
 /** What a client email about this appointment needs to say. */
 const CLIENT_EMAIL_INCLUDE = {
   client: true,
-  staff: { include: { user: { select: { name: true } } } },
+  staff: { select: { displayName: true } },
   services: true,
   business: {
     select: {
@@ -67,7 +67,7 @@ function clientEmail(appointment: AppointmentForEmail) {
     customerEmail: client.email,
     businessName: business.name,
     serviceName: services.map(service => service.serviceName).join(', '),
-    staffName: staff.displayName || staff.user.name || '',
+    staffName: staff.displayName,
     ...appointmentWhen(appointment, business.timezone),
     duration: services.reduce((total, service) => total + service.duration, 0),
     price: services.reduce(
@@ -133,15 +133,7 @@ export async function GET(
       where: { id: bookingId, businessId: access.businessId },
       include: {
         client: true,
-        staff: {
-          include: {
-            user: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
+        staff: { select: { displayName: true } },
         services: {
           include: {
             service: true,
@@ -179,7 +171,7 @@ export async function GET(
           phone: appointment.client?.phone,
         },
         staff: {
-          name: appointment.staff.displayName || appointment.staff.user.name,
+          name: appointment.staff.displayName,
         },
         service: {
           name: appointment.services[0].serviceName,
@@ -311,9 +303,7 @@ export async function PUT(
           email: updatedAppointment.client?.email,
         },
         staff: {
-          name:
-            updatedAppointment.staff.displayName ||
-            updatedAppointment.staff.user.name,
+          name: updatedAppointment.staff.displayName,
         },
         service: {
           name: updatedAppointment.services[0].serviceName,

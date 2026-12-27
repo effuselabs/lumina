@@ -7,7 +7,9 @@ import { cn } from '@/lib/utils';
 import { LogOut, Moon, Search, Sun } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 import Link from 'next/link';
+import { useContext } from 'react';
 import { type NavigationItem, isCurrent } from './navigation';
+import { SeveralSalonsContext } from './salons-context';
 
 /** The ring and halo every control in the shell shows on keyboard focus. */
 export const shellFocus =
@@ -37,6 +39,7 @@ export function DashboardHeader({
   pathname,
   onSearch,
 }: DashboardHeaderProps) {
+  const severalSalons = useContext(SeveralSalonsContext);
   return (
     <header
       data-glass="desktop"
@@ -55,6 +58,14 @@ export function DashboardHeader({
             {businessName}
           </span>
         </Link>
+        {severalSalons && (
+          <Link
+            href="/dashboard"
+            className={cn(iconButton, '-ml-2 px-2 text-sm font-medium')}
+          >
+            Switch<span className="sr-only"> salon</span>
+          </Link>
+        )}
 
         <nav aria-label="Main" className="ml-2 hidden h-full lg:block">
           <ul className="flex h-full items-stretch">

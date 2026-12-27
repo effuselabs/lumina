@@ -24,7 +24,8 @@ export function projectIndex(): number {
 /** The seeded salon. Looked up, not hardcoded, because each seed mints new IDs. */
 export async function seededBusiness() {
   const business = await client().business.findFirst({
-    where: { isActive: true },
+    // By name: specs sign up salons of their own beside it.
+    where: { slug: 'lumina-demo-salon' },
     select: { id: true, name: true, slug: true, timezone: true, email: true },
   });
 

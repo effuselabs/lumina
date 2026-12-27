@@ -1,9 +1,11 @@
+import { SeveralSalons } from '@/components/dashboard/salons-context';
 import { DeskProvider } from '@/components/desk/desk-provider';
 import { DeviceProvider } from '@/components/device/device-provider';
 import { NotificationsProvider } from '@/components/notifications/notifications-provider';
 import { auth, requireBusinessAccess } from '@/lib/auth';
 import { requestDevice } from '@/lib/device/device-cookies';
 import { unreadNotices } from '@/lib/services/staff-notifications';
+import { prisma } from '@/lib/prisma';
 import type { Metadata } from 'next';
 import { displayFont } from '../../fonts/display';
 
@@ -38,10 +40,11 @@ export default async function BusinessLayout(props: {
 }) {
   const { businessSlug } = await props.params;
   const { user, business, role } = await requireBusinessAccess(businessSlug);
-  const [unread, device, session] = await Promise.all([
+  const [unread, device, session, salons] = await Promise.all([
     unreadNotices(business.id, user.id),
     requestDevice(),
     auth(),
+    prisma.businessUser.count({ where: { userId: user.id } }),
   ]);
 
   return (
@@ -68,7 +71,7 @@ export default async function BusinessLayout(props: {
             data-surfaces={device.glass ? undefined : 'solid'}
             data-motion={device.reduceMotion ? 'reduce' : undefined}
           >
-            {props.children}
+            <SeveralSalons value={salons > 1}>{props.children}</SeveralSalons>
           </div>
         </NotificationsProvider>
       </DeskProvider>

@@ -31,7 +31,7 @@ model User {
   accounts         Account[]
   sessions         Session[]
   businesses       BusinessUser[]
-  staffProfile     Staff?
+  stylistAt        Staff[]
   appointments     Appointment[]     @relation("AppointmentClient")
   transactions     Transaction[]
   salesTaken       Sale[]            @relation("SaleTakenBy")
@@ -224,10 +224,13 @@ model BusinessUser {
 // STAFF MANAGEMENT
 // ============================================================================
 
+/// A stylist at one salon. Not an account: `userId` is null for someone who
+/// never signs in, and one person can be a stylist at several salons, with a
+/// row at each (#276).
 model Staff {
-  id         String @id @default(cuid())
+  id         String  @id @default(cuid())
   businessId String
-  userId     String @unique
+  userId     String?
 
   // Staff Information
   firstName   String
@@ -262,7 +265,9 @@ model Staff {
 
   // Relations
   business                    Business                    @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  user                        User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Deleting an account leaves the stylist, whose past visits and sales are
+  /// the salon's records.
+  user                        User?                       @relation(fields: [userId], references: [id], onDelete: SetNull)
   services                    StaffService[]
   appointments                Appointment[]
   assignedAppointmentServices AppointmentService[]        @relation("AssignedStaff")
@@ -277,7 +282,9 @@ model Staff {
   approvedTimeOffRequests     TimeOffRequest[]            @relation("TimeOffApprover")
   availabilityCache           AvailabilityCache[]
   StaffNotification           StaffNotification[]
+  invitations                 StaffInvitation[]
 
+  @@unique([businessId, userId])
   @@index([businessId, employmentType])
   @@index([businessId, isActive])
   @@map("staff")
@@ -806,6 +813,9 @@ model StaffInvitation {
   role      BusinessRole @default(STAFF)
   staffData Json // Employment configuration and profile data
   message   String?
+  /// The stylist it is for, when they were on the team before they had an
+  /// account (#276): joining gives that row its account.
+  staffId   String?
 
   // Status tracking
   status     InvitationStatus @default(PENDING)
@@ -819,8 +829,10 @@ model StaffInvitation {
   // Relations
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
   inviter  User     @relation(fields: [invitedBy], references: [id], onDelete: Cascade)
+  staff    Staff?   @relation(fields: [staffId], references: [id], onDelete: Cascade)
 
   @@unique([businessId, email])
+  @@index([staffId])
   @@index([token])
   @@index([businessId])
   @@map("staff_invitations")

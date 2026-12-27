@@ -48,6 +48,13 @@ const base = (businessId: string) =>
 export const inviteStylist = (businessId: string, details: unknown) =>
   call<InvitationSent>(base(businessId), 'POST', details);
 
+/** Give a stylist who was added by name their own sign-in. */
+export const inviteToSignIn = (
+  businessId: string,
+  staffId: string,
+  email: string
+) => call<InvitationSent>(base(businessId), 'POST', { staffId, email });
+
 export const sendInvitationAgain = (businessId: string, id: string) =>
   call<InvitationSent>(`${base(businessId)}/${id}`, 'POST');
 
@@ -62,6 +69,12 @@ export const joinSalon = (join: {
   name?: string;
   password: string;
 }) => call<{ ok: true }>('/api/staff/invite/accept', 'POST', join);
+
+export const addStylist = (
+  businessId: string,
+  stylist: { displayName: string; title: string; everyService: boolean }
+) =>
+  call<{ id: string }>(`/api/businesses/${businessId}/staff`, 'POST', stylist);
 
 export const removeStylist = (businessId: string, staffId: string) =>
   call<{ ok: true }>(

@@ -13,7 +13,6 @@ import { dirname, join } from 'path';
 
 /** Pages with nothing of their own to name, and why. */
 const UNTITLED: Record<string, string> = {
-  'app/dashboard/page.tsx': 'only redirects',
   'app/dashboard/[businessSlug]/payments/page.tsx': 'only redirects',
   'app/dashboard/[businessSlug]/page.tsx':
     'Today: named by its own layout, since a template skips its folder',

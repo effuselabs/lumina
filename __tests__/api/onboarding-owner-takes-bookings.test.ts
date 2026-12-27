@@ -126,13 +126,12 @@ describe('POST /api/business — the owner takes bookings', () => {
     ).not.toHaveProperty('ownerTakesAppointments');
   });
 
-  it('refuses rather than half-creating when the owner already works at another salon', async () => {
-    // Staff.userId is unique: one person, one stylist profile.
+  it('lets someone who already works at another salon open their own (#276)', async () => {
     asMock(prisma.staff.findUnique).mockResolvedValue({ id: 'elsewhere' });
 
     const response = await post({ name: 'Studio Nine' });
 
-    expect(response.status).toBe(409);
-    expect(prisma.business.create).not.toHaveBeenCalled();
+    expect(response.status).toBe(201);
+    expect(prisma.staff.create).toHaveBeenCalledTimes(1);
   });
 });

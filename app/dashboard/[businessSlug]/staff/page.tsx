@@ -66,6 +66,11 @@ export default async function StaffPage(props: {
         services: stylist.services.map(service => service.name),
         week: managing ? editableWeek(stylist.week) : null,
         email: private_ ? stylist.email : null,
+        account: stylist.email !== null,
+        signIn:
+          private_ && !stylist.email && stylist.active
+            ? { invitedAt: stylist.invitedAt }
+            : null,
         pay: private_ ? stylist.pay : null,
         // A manager changes stylists' details, not an owner's or a manager's
         // (`saveStaffDetails` holds the rule).
@@ -73,7 +78,7 @@ export default async function StaffPage(props: {
         leaving:
           role === 'OWNER' &&
           private_ &&
-          stylist.member &&
+          stylist.onTeam &&
           stylist.role !== 'OWNER'
             ? { upcoming: stylist.upcoming }
             : null,

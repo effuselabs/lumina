@@ -45,13 +45,14 @@ export async function saveStaffDetails(
   });
   if (!stylist) return { ok: false, reason: 'not-found' };
 
-  const membershipKey = {
-    businessId_userId: { businessId, userId: stylist.userId },
-  };
-  const membership = await prisma.businessUser.findUnique({
-    where: membershipKey,
-    select: { role: true },
-  });
+  // No account (#276) or no longer a member: a stylist, with no role to give.
+  const membership =
+    stylist.userId === null
+      ? null
+      : await prisma.businessUser.findUnique({
+          where: { businessId_userId: { businessId, userId: stylist.userId } },
+          select: { id: true, role: true },
+        });
   const currentRole = membership?.role ?? 'STAFF';
   const newRole = role !== undefined && role !== currentRole ? role : null;
 
@@ -59,14 +60,16 @@ export async function saveStaffDetails(
     actorRole === 'OWNER'
       ? !(newRole && currentRole === 'OWNER')
       : actorRole === 'MANAGER' && currentRole === 'STAFF' && !newRole;
-  if (!allowed) return { ok: false, reason: 'not-allowed' };
+  if (!allowed || (newRole && !membership)) {
+    return { ok: false, reason: 'not-allowed' };
+  }
 
   await prisma.$transaction([
     prisma.staff.update({ where: { id: staffId }, data: details }),
     ...(newRole && membership
       ? [
           prisma.businessUser.update({
-            where: membershipKey,
+            where: { id: membership.id },
             data: { role: newRole },
           }),
         ]
