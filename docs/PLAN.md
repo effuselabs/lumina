@@ -108,7 +108,6 @@ visit's parts, `lib/services/visit-parts.ts`, never from its own times.
 
 | Work                                         | Issue                                                   | Size |
 | -------------------------------------------- | ------------------------------------------------------- | ---- |
-| Change a visit's services, length and price  | [#271](https://github.com/effuselabs/lumina/issues/271) | M    |
 | Walk-ins by name alone                       | [#272](https://github.com/effuselabs/lumina/issues/272) | S    |
 | Show the name that was booked                | [#273](https://github.com/effuselabs/lumina/issues/273) | S    |
 | Book over a visit on purpose, at the desk    | [#274](https://github.com/effuselabs/lumina/issues/274) | S    |

@@ -16,6 +16,7 @@ import type { CalendarDay, CalendarVisit } from '@/lib/services/calendar-day';
 import { cn } from '@/lib/utils';
 import { Check, Mail, Phone, X } from 'lucide-react';
 import { useState } from 'react';
+import { ChangeForm, type ChangeTo } from './change-form';
 import { hueFor } from './day-grid';
 
 const STATUS: Record<CalendarVisit['status'], string> = {
@@ -48,6 +49,7 @@ export function VisitPanel({
   visit,
   now,
   currency,
+  businessId,
   onClose,
   onCheckIn,
   onUndoCheckIn,
@@ -56,6 +58,7 @@ export function VisitPanel({
   onPay,
   onRebook,
   onMove,
+  onChange,
   onCancel,
 }: {
   day: CalendarDay;
@@ -63,6 +66,7 @@ export function VisitPanel({
   /** Minutes past the salon's midnight, when the day is today. */
   now: number | null;
   currency: string;
+  businessId: string;
   onClose: () => void;
   onCheckIn: (visit: CalendarVisit) => void;
   onUndoCheckIn: (visit: CalendarVisit) => void;
@@ -71,6 +75,7 @@ export function VisitPanel({
   onPay: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
   onMove: (visit: CalendarVisit, to: MoveTo) => void;
+  onChange: (visit: CalendarVisit, to: ChangeTo) => Promise<void>;
   onCancel: (visit: CalendarVisit) => void;
 }) {
   return (
@@ -93,6 +98,7 @@ export function VisitPanel({
             visit={visit}
             now={now}
             currency={currency}
+            businessId={businessId}
             onClose={onClose}
             onCheckIn={onCheckIn}
             onUndoCheckIn={onUndoCheckIn}
@@ -101,6 +107,7 @@ export function VisitPanel({
             onPay={onPay}
             onRebook={onRebook}
             onMove={onMove}
+            onChange={onChange}
             onCancel={onCancel}
           />
         </BottomSheetContent>
@@ -114,6 +121,7 @@ function PanelBody({
   visit,
   now,
   currency,
+  businessId,
   onClose,
   onCheckIn,
   onUndoCheckIn,
@@ -122,12 +130,14 @@ function PanelBody({
   onPay,
   onRebook,
   onMove,
+  onChange,
   onCancel,
 }: {
   day: CalendarDay;
   visit: CalendarVisit;
   now: number | null;
   currency: string;
+  businessId: string;
   onClose: () => void;
   onCheckIn: (visit: CalendarVisit) => void;
   onUndoCheckIn: (visit: CalendarVisit) => void;
@@ -136,6 +146,7 @@ function PanelBody({
   onPay: (visit: CalendarVisit) => void;
   onRebook: (visit: CalendarVisit) => void;
   onMove: (visit: CalendarVisit, to: MoveTo) => void;
+  onChange: (visit: CalendarVisit, to: ChangeTo) => Promise<void>;
   onCancel: (visit: CalendarVisit) => void;
 }) {
   const stylist = day.stylists.find(person => person.id === visit.staffId);
@@ -149,7 +160,7 @@ function PanelBody({
     past || (day.date === day.today && now !== null && now >= visit.start);
   // Nobody checks in to yesterday: say how it went.
   const done = visit.checkedInAt || past;
-  const [moving, setMoving] = useState(false);
+  const [form, setForm] = useState<'move' | 'change' | null>(null);
   const arrivedAt = visit.checkedInAt
     ? new Intl.DateTimeFormat('en-US', {
         timeZone: day.timezone,
@@ -236,11 +247,23 @@ function PanelBody({
           )}
           <Button
             variant="outline"
-            aria-expanded={moving}
+            aria-expanded={form === 'move'}
             aria-controls="visit-move"
-            onClick={() => setMoving(value => !value)}
+            onClick={() =>
+              setForm(current => (current === 'move' ? null : 'move'))
+            }
           >
             Move
+          </Button>
+          <Button
+            variant="outline"
+            aria-expanded={form === 'change'}
+            aria-controls="visit-change"
+            onClick={() =>
+              setForm(current => (current === 'change' ? null : 'change'))
+            }
+          >
+            Change
           </Button>
           <Button variant="outline" onClick={() => onRebook(visit)}>
             Rebook
@@ -271,14 +294,27 @@ function PanelBody({
         </div>
       )}
 
-      {moving && open && (
+      {form === 'move' && open && (
         <MoveForm
           day={day}
           visit={visit}
           onMove={to => {
-            setMoving(false);
+            setForm(null);
             onMove(visit, to);
           }}
+        />
+      )}
+
+      {form === 'change' && open && (
+        <ChangeForm
+          businessId={businessId}
+          visit={visit}
+          currency={currency}
+          onSave={async to => {
+            await onChange(visit, to);
+            setForm(null);
+          }}
+          onClose={() => setForm(null)}
         />
       )}
 

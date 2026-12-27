@@ -3,7 +3,12 @@ import { earliestStart } from '@/lib/booking/booking-rules';
 import { clockMinutes, withinWindows } from '@/lib/calendar/working-hours';
 import { prisma } from '@/lib/prisma';
 import type { AppointmentStatus, Prisma } from '@prisma/client';
-import { businessDayBounds, businessTimeToInstant } from './business-time';
+import {
+  businessDayBounds,
+  businessTimeToInstant,
+  dateKeyIn,
+  minutesIntoBusinessDay,
+} from './business-time';
 import { claimSlot } from './staff-schedule-lock';
 import {
   VISIT_PARTS,
@@ -16,13 +21,14 @@ import { workingDay } from './working-day';
 
 /**
  * What staff do to a booked visit from the calendar (#160): check the client
- * in, move it, cancel it, say how it ended (#266), and undo each. Every function takes a business id
- * the route has already proved the caller belongs to, and finds the
- * appointment inside that business only.
+ * in, move it, change what it is for (#271), cancel it, say how it ended
+ * (#266), and undo each. Every function takes a business id the route has
+ * already proved the caller belongs to, and finds the appointment inside
+ * that business only.
  *
- * A move puts the appointment into a slot, so like every such path it goes
- * through `claimSlot` under the stylist's lock: of two moves into one gap,
- * one lands and the other is told the time is taken.
+ * A move or a longer visit puts the appointment into a slot, so like every
+ * such path it goes through `claimSlot` under the stylist's lock: of two
+ * into one gap, one lands and the other is told the time is taken.
  */
 
 export type VisitErrorType =
@@ -72,7 +78,8 @@ async function findVisit(businessId: string, appointmentId: string) {
       endTime: true,
       status: true,
       checkedInAt: true,
-      services: { select: { serviceId: true } },
+      updatedAt: true,
+      services: { select: { serviceId: true, assignedStaffId: true } },
       parts: VISIT_PARTS,
     },
   });
@@ -119,6 +126,44 @@ export async function undoCheckIn(
   });
 }
 
+/** The stylist a visit goes to, and what they do. */
+async function findStylist(businessId: string, staffId: string) {
+  const stylist = await prisma.staff.findFirst({
+    where: { id: staffId, businessId, isActive: true },
+    select: {
+      displayName: true,
+      services: { select: { serviceId: true } },
+    },
+  });
+  if (!stylist) {
+    throw new VisitError('NOT_FOUND', 'That stylist could not be found.');
+  }
+  return {
+    displayName: stylist.displayName,
+    does: new Set(stylist.services.map(service => service.serviceId)),
+  };
+}
+
+/** Refuse a stretch of `date` the stylist isn't working. */
+async function assertWorking(
+  businessId: string,
+  staff: { id: string; displayName: string },
+  date: string,
+  start: number,
+  minutes: number
+) {
+  const { stylists } = await workingDay(businessId, date, [staff.id]);
+  if (!withinWindows(stylists.get(staff.id) ?? [], start, start + minutes)) {
+    throw new VisitError(
+      'OUTSIDE_HOURS',
+      `${staff.displayName} isn’t working then.`
+    );
+  }
+}
+
+const slotTaken = (displayName: string) =>
+  new VisitError('SLOT_TAKEN', `${displayName} already has someone then.`);
+
 export interface MoveRequest {
   businessId: string;
   appointmentId: string;
@@ -147,19 +192,9 @@ export async function moveVisit(request: MoveRequest) {
       where: { id: businessId },
       select: { timezone: true },
     }),
-    prisma.staff.findFirst({
-      where: { id: staffId, businessId, isActive: true },
-      select: {
-        displayName: true,
-        services: { select: { serviceId: true } },
-      },
-    }),
+    findStylist(businessId, staffId),
   ]);
-  if (!stylist) {
-    throw new VisitError('NOT_FOUND', 'That stylist could not be found.');
-  }
-  const does = new Set(stylist.services.map(service => service.serviceId));
-  if (!visit.services.every(service => does.has(service.serviceId))) {
+  if (!visit.services.every(({ serviceId }) => stylist.does.has(serviceId))) {
     throw new VisitError(
       'CANNOT_DO_SERVICE',
       `${stylist.displayName} doesn’t do this service.`
@@ -174,15 +209,13 @@ export async function moveVisit(request: MoveRequest) {
     throw new VisitError('IN_THE_PAST', 'That time has already passed.');
   }
   if (!request.anyTime) {
-    const { stylists } = await workingDay(businessId, date, [staffId]);
-    const windows = stylists.get(staffId) ?? [];
-    const start = clockMinutes(time);
-    if (!withinWindows(windows, start, start + length / 60000)) {
-      throw new VisitError(
-        'OUTSIDE_HOURS',
-        `${stylist.displayName} isn’t working then.`
-      );
-    }
+    await assertWorking(
+      businessId,
+      { id: staffId, displayName: stylist.displayName },
+      date,
+      clockMinutes(time),
+      length / 60000
+    );
   }
 
   const parts = moveParts(visit.parts, {
@@ -209,18 +242,139 @@ export async function moveVisit(request: MoveRequest) {
     });
     return true;
   });
-  if (!moved) {
-    throw new VisitError(
-      'SLOT_TAKEN',
-      `${stylist.displayName} already has someone then.`
-    );
-  }
+  if (!moved) throw slotTaken(stylist.displayName);
 
   return {
     from: { staffId: visit.staffId, startTime: visit.startTime },
     to: { staffId, startTime, endTime },
   };
 }
+
+export interface ChangeRequest {
+  businessId: string;
+  appointmentId: string;
+  staffId: string;
+  /** In the order they happen. `price` in dollars, `duration` in minutes. */
+  services: { id: string; duration: number; price: number }[];
+  /** Owners and managers may run past a stylist's hours. */
+  anyTime: boolean;
+}
+
+/**
+ * Change what a visit is for: its services, how long each takes and what it
+ * costs, and who does it (#271). It starts when it did. Undo is the same
+ * call with what it had, under the same checks.
+ */
+export async function changeVisit(request: ChangeRequest): Promise<void> {
+  const { businessId, appointmentId, staffId, services } = request;
+  const visit = await findVisit(businessId, appointmentId);
+  assertOpen(visit.status);
+
+  const had = new Map(
+    visit.services.map(service => [service.serviceId, service.assignedStaffId])
+  );
+  const [{ timezone }, stylist, menu] = await Promise.all([
+    prisma.business.findUniqueOrThrow({
+      where: { id: businessId },
+      select: { timezone: true },
+    }),
+    findStylist(businessId, staffId),
+    prisma.service.findMany({
+      where: {
+        id: { in: services.map(service => service.id) },
+        businessId,
+        // What was already booked stays bookable after it leaves the menu.
+        OR: [{ isActive: true }, { id: { in: [...had.keys()] } }],
+      },
+      select: { id: true, name: true },
+    }),
+  ]);
+  const names = new Map(menu.map(service => [service.id, service.name]));
+
+  let offset = 0;
+  const rows = services.map(({ id, duration, price }, index) => {
+    const serviceName = names.get(id);
+    if (serviceName === undefined) {
+      throw new VisitError('NOT_FOUND', 'That service is no longer on offer.');
+    }
+    // A service a second stylist does stays theirs.
+    const other = had.get(id);
+    const assignedStaffId = other && other !== visit.staffId ? other : staffId;
+    if (
+      assignedStaffId === staffId &&
+      !stylist.does.has(id) &&
+      !(staffId === visit.staffId && had.has(id))
+    ) {
+      throw new VisitError(
+        'CANNOT_DO_SERVICE',
+        `${stylist.displayName} doesn’t do ${serviceName}.`
+      );
+    }
+    const row = {
+      appointmentId: visit.id,
+      serviceId: id,
+      serviceName,
+      assignedStaffId,
+      price,
+      duration,
+      serviceOrder: index + 1,
+      startOffset: offset,
+    };
+    offset += duration;
+    return row;
+  });
+
+  const { startTime } = visit;
+  const endTime = new Date(startTime.getTime() + offset * 60_000);
+  // Someone already booked past the hours can still have their price put
+  // right: only a new stylist or a later finish is held to them.
+  if (
+    !request.anyTime &&
+    (staffId !== visit.staffId || endTime > visit.endTime)
+  ) {
+    await assertWorking(
+      businessId,
+      { id: staffId, displayName: stylist.displayName },
+      dateKeyIn(startTime, timezone),
+      minutesIntoBusinessDay(startTime, timezone),
+      offset
+    );
+  }
+
+  const parts = moveParts(visit.parts, {
+    startTime,
+    endTime,
+    from: visit.staffId,
+    to: staffId,
+  });
+  await prisma.$transaction(async tx => {
+    if (!(await claimSlot(tx, { businessId, parts, excludeId: visit.id }))) {
+      throw slotTaken(stylist.displayName);
+    }
+    // Only as it was read: of two people changing it at once, one is told.
+    const { count } = await tx.appointment.updateMany({
+      where: { id: visit.id, businessId, updatedAt: visit.updatedAt },
+      data: {
+        staffId,
+        endTime,
+        totalDuration: offset,
+        totalPrice: rows.reduce((sum, { price }) => sum + price * 100, 0) / 100,
+      },
+    });
+    if (count === 0) throw changedSince();
+    await replaceParts(tx, visit.id, parts);
+    await tx.appointmentService.deleteMany({
+      where: { appointmentId: visit.id },
+    });
+    await tx.appointmentService.createMany({ data: rows });
+  });
+}
+
+const changedSince = () =>
+  new VisitError(
+    'CHANGED',
+    'Someone else just changed this visit. Open it again to see it as it is.'
+  );
 
 /**
  * Move a visit from the status it was read with to another, and say so in
@@ -261,12 +415,7 @@ async function changeStatus(
       cancelledAt: to === 'CANCELLED' || to === 'NO_SHOW' ? now : null,
     },
   });
-  if (count === 0) {
-    throw new VisitError(
-      'CHANGED',
-      'Someone else just changed this visit. Open it again to see it as it is.'
-    );
-  }
+  if (count === 0) throw changedSince();
   await tx.appointmentStatusHistory.create({
     data: {
       appointmentId: visit.id,

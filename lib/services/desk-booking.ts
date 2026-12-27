@@ -66,7 +66,10 @@ export async function deskCatalogue(
         duration: true,
         staff: {
           where: deskStaff,
-          select: { staff: { select: { id: true, displayName: true } } },
+          select: {
+            customPrice: true,
+            staff: { select: { id: true, displayName: true } },
+          },
         },
       },
       orderBy: [{ category: 'asc' }, { name: 'asc' }],
@@ -95,9 +98,10 @@ export async function deskCatalogue(
       category: service.category ? clean(service.category) : 'Services',
       price: Number(service.price),
       duration: service.duration,
-      staff: service.staff.map(({ staff: person }) => ({
+      staff: service.staff.map(({ staff: person, customPrice }) => ({
         id: person.id,
         displayName: clean(person.displayName),
+        price: Number(customPrice ?? service.price),
       })),
     })),
     staff: staff.map(person => ({

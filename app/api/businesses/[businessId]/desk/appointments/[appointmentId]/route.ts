@@ -3,6 +3,7 @@ import { canBookAnyTime } from '@/lib/booking/booking-rules';
 import {
   VisitError,
   cancelVisit,
+  changeVisit,
   checkIn,
   finishVisit,
   moveVisit,
@@ -32,6 +33,34 @@ const action = z.discriminatedUnion('action', [
     anyTime: z.boolean().default(false),
   }),
   z.object({
+    action: z.literal('change'),
+    staffId: z.string().cuid(),
+    services: z
+      .array(
+        z.object({
+          id: z.string().cuid(),
+          duration: z
+            .number()
+            .int()
+            .min(5, 'Each service takes at least 5 minutes')
+            .max(600, 'Each service takes at most 10 hours'),
+          price: z
+            .number()
+            .min(0)
+            .max(10_000, 'Check the prices: one is over $10,000')
+            .multipleOf(0.01),
+        })
+      )
+      .min(1, 'Keep at least one service, or cancel the visit')
+      .max(10)
+      .refine(
+        services =>
+          new Set(services.map(each => each.id)).size === services.length,
+        'Each service can be on a visit once'
+      ),
+    anyTime: z.boolean().default(false),
+  }),
+  z.object({
     action: z.literal('cancel'),
     reason: z.string().trim().max(200).optional(),
   }),
@@ -50,8 +79,8 @@ const refuse = (status: number, userMessage: string, type: string) =>
 
 /**
  * PATCH /api/businesses/[businessId]/desk/appointments/[appointmentId] — what
- * staff do to a visit from the calendar (#160): check in, move, cancel, mark
- * done or a no-show (#266), and undo each. One action per request. Anyone on
+ * staff do to a visit from the calendar (#160): check in, move, change what
+ * it is for (#271), cancel, mark done or a no-show (#266), and undo each. One action per request. Anyone on
  * the team may, as with checking in: whoever is at the desk.
  */
 export async function PATCH(request: NextRequest, props: Params) {
@@ -68,6 +97,14 @@ export async function PATCH(request: NextRequest, props: Params) {
     );
   }
   const body = parsed.data;
+
+  if ('anyTime' in body && body.anyTime && !canBookAnyTime(access.role)) {
+    return refuse(
+      403,
+      'Only owners and managers can put a visit outside hours.',
+      'NOT_ALLOWED'
+    );
+  }
 
   try {
     switch (body.action) {
@@ -93,14 +130,17 @@ export async function PATCH(request: NextRequest, props: Params) {
         return NextResponse.json(
           await reopenVisit(access.businessId, appointmentId, access.userId)
         );
+      case 'change': {
+        await changeVisit({
+          businessId: access.businessId,
+          appointmentId,
+          staffId: body.staffId,
+          services: body.services,
+          anyTime: body.anyTime,
+        });
+        return NextResponse.json({ changed: true });
+      }
       case 'move': {
-        if (body.anyTime && !canBookAnyTime(access.role)) {
-          return refuse(
-            403,
-            'Only owners and managers can move a visit outside hours.',
-            'NOT_ALLOWED'
-          );
-        }
         const { from, to } = await moveVisit({
           businessId: access.businessId,
           appointmentId,

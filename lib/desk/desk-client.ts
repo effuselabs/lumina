@@ -150,6 +150,12 @@ export type VisitAction =
       time: string;
       anyTime: boolean;
     }
+  | {
+      action: 'change';
+      staffId: string;
+      services: { id: string; duration: number; price: number }[];
+      anyTime: boolean;
+    }
   | { action: 'cancel' }
   | { action: 'reinstate'; status: 'SCHEDULED' | 'CONFIRMED' };
 

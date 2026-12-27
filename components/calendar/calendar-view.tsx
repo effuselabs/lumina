@@ -29,6 +29,7 @@ import {
   useState,
 } from 'react';
 import { DayGrid, type Drop } from './day-grid';
+import type { ChangeTo } from './change-form';
 import { type MoveTo, VisitPanel } from './visit-panel';
 
 const AwaySheet = lazy(() => import('@/components/schedule/away-sheet'));
@@ -285,6 +286,40 @@ export function CalendarView({
     });
   };
 
+  /** Said in the form if it can't be saved, so what was typed stays. */
+  const change = async (visit: CalendarVisit, to: ChangeTo) => {
+    const windows =
+      day.stylists.find(person => person.id === to.staffId)?.windows ?? [];
+    const length = to.services.reduce((sum, each) => sum + each.duration, 0);
+    await actOnVisit(businessId, visit.id, {
+      action: 'change',
+      ...to,
+      anyTime:
+        anyTime && !withinWindows(windows, visit.start, visit.start + length),
+    });
+    load(dateRef.current);
+    toastUndo({
+      message: `${visit.client.name}’s visit changed`,
+      onUndo: async () => {
+        try {
+          await actOnVisit(businessId, visit.id, {
+            action: 'change',
+            staffId: visit.staffId,
+            services: visit.services.map(({ id, duration, price }) => ({
+              id,
+              duration,
+              price,
+            })),
+            anyTime,
+          });
+        } catch (error) {
+          toast.error(failed(error));
+        }
+        load(dateRef.current);
+      },
+    });
+  };
+
   const drop = (target: Drop) => {
     const visit = day.visits.find(each => each.id === target.visitId);
     if (!visit) return;
@@ -503,6 +538,7 @@ export function CalendarView({
         visit={visit}
         now={now}
         currency={currency}
+        businessId={businessId}
         onClose={() => setOpenId(null)}
         onCheckIn={checkIn}
         onUndoCheckIn={undoCheckIn}
@@ -511,6 +547,7 @@ export function CalendarView({
         onPay={pay}
         onRebook={rebook}
         onMove={move}
+        onChange={change}
         onCancel={cancel}
       />
       <Suspense fallback={null}>

@@ -5,9 +5,11 @@ import { asMock } from '@/__tests__/utils/prisma-mock-helpers';
 import { prisma } from '@/lib/prisma';
 import { claimSlot } from '@/lib/services/staff-schedule-lock';
 import {
+  type ChangeRequest,
   type MoveRequest,
   VisitError,
   cancelVisit,
+  changeVisit,
   checkIn,
   finishVisit,
   moveVisit,
@@ -31,7 +33,12 @@ jest.mock('@/lib/prisma', () => ({
     },
     appointmentStatusHistory: { create: jest.fn(), findFirst: jest.fn() },
     appointmentPart: { deleteMany: jest.fn(), createMany: jest.fn() },
-    appointmentService: { updateMany: jest.fn() },
+    appointmentService: {
+      updateMany: jest.fn(),
+      deleteMany: jest.fn(),
+      createMany: jest.fn(),
+    },
+    service: { findMany: jest.fn() },
     business: { findUniqueOrThrow: jest.fn() },
     sale: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
@@ -61,7 +68,8 @@ const visit = {
   endTime: new Date('2026-12-08T16:45:00Z'),
   status: 'SCHEDULED',
   checkedInAt: null,
-  services: [{ serviceId: CUT }],
+  updatedAt: new Date('2026-12-01T00:00:00Z'),
+  services: [{ serviceId: CUT, assignedStaffId: MIKE }],
   parts: [
     {
       staffId: MIKE,
@@ -212,6 +220,116 @@ describe('moving a visit', () => {
     expect(asMock(prisma.appointment.findFirst).mock.calls[0][0].where).toEqual(
       { id: VISIT, businessId: SALON }
     );
+  });
+});
+
+describe('changing what a visit is for (#271)', () => {
+  const TRIM = 'cltrimaaaaaaaaaaaaaaaaaaa';
+  const change = (overrides: Partial<ChangeRequest> = {}): ChangeRequest => ({
+    businessId: SALON,
+    appointmentId: VISIT,
+    staffId: MIKE,
+    services: [
+      { id: CUT, duration: 60, price: 65.5 },
+      { id: TRIM, duration: 15, price: 20.1 },
+    ],
+    anyTime: false,
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    asMock(prisma.staff.findFirst).mockResolvedValue({
+      displayName: 'Mike',
+      services: [{ serviceId: CUT }, { serviceId: TRIM }],
+    });
+    asMock(prisma.service.findMany).mockResolvedValue([
+      { id: TRIM, name: 'Beard trim' },
+      { id: CUT, name: 'Cut' },
+    ]);
+    asMock(workingDay).mockResolvedValue({
+      stylists: new Map([
+        [MIKE, [{ start: 540, end: 1020 }]],
+        [EMMA, [{ start: 780, end: 1020 }]],
+      ]),
+    });
+  });
+
+  it('keeps its start, and holds the stylist for as long as it now takes', async () => {
+    await changeVisit(change());
+    const endTime = new Date('2026-12-08T17:15:00Z');
+    const parts = [{ staffId: MIKE, startTime: visit.startTime, endTime }];
+    expect(claimSlot).toHaveBeenCalledWith(prisma, {
+      businessId: SALON,
+      parts,
+      excludeId: VISIT,
+    });
+    expect(prisma.appointment.updateMany).toHaveBeenCalledWith({
+      where: { id: VISIT, businessId: SALON, updatedAt: visit.updatedAt },
+      data: { staffId: MIKE, endTime, totalDuration: 75, totalPrice: 85.6 },
+    });
+    expect(
+      asMock(prisma.appointmentService.createMany).mock.calls[0][0].data
+    ).toEqual([
+      expect.objectContaining({ serviceName: 'Cut', startOffset: 0 }),
+      expect.objectContaining({
+        serviceName: 'Beard trim',
+        serviceOrder: 2,
+        startOffset: 60,
+        price: 20.1,
+        assignedStaffId: MIKE,
+      }),
+    ]);
+  });
+
+  it('refuses to run into the next client, and writes nothing', async () => {
+    asMock(claimSlot).mockResolvedValue(false);
+    expect((await refusal(changeVisit(change()))).type).toBe('SLOT_TAKEN');
+    expect(prisma.appointment.updateMany).not.toHaveBeenCalled();
+    expect(prisma.appointmentService.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('holds a new stylist to their hours, but a price can always be put right', async () => {
+    const toEmma = change({ staffId: EMMA });
+    expect((await refusal(changeVisit(toEmma))).type).toBe('OUTSIDE_HOURS');
+    await changeVisit({ ...toEmma, anyTime: true });
+
+    asMock(workingDay).mockResolvedValue({ stylists: new Map() });
+    await changeVisit(
+      change({ services: [{ id: CUT, duration: 45, price: 40 }] })
+    );
+    expect(prisma.appointment.updateMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a service the stylist doesn’t do, unless it is already theirs', async () => {
+    asMock(prisma.staff.findFirst).mockResolvedValue({
+      displayName: 'Mike',
+      services: [],
+    });
+    const { type, userMessage } = await refusal(changeVisit(change()));
+    expect(type).toBe('CANNOT_DO_SERVICE');
+    expect(userMessage).toBe('Mike doesn’t do Beard trim.');
+    await changeVisit(
+      change({ services: [{ id: CUT, duration: 45, price: 40 }] })
+    );
+  });
+
+  it('tells the second of two people changing it at once', async () => {
+    asMock(prisma.appointment.updateMany).mockResolvedValue({ count: 0 });
+    expect((await refusal(changeVisit(change()))).type).toBe('CHANGED');
+    expect(prisma.appointmentService.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('only reads services of this salon, and leaves a finished visit alone', async () => {
+    asMock(prisma.service.findMany).mockResolvedValue([]);
+    expect((await refusal(changeVisit(change()))).type).toBe('NOT_FOUND');
+    expect(
+      asMock(prisma.service.findMany).mock.calls[0][0].where.businessId
+    ).toBe(SALON);
+    asMock(prisma.appointment.findFirst).mockResolvedValue({
+      ...visit,
+      status: 'COMPLETED',
+    });
+    expect((await refusal(changeVisit(change()))).type).toBe('FINISHED');
   });
 });
 
