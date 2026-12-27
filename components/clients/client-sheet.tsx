@@ -1,5 +1,6 @@
 'use client';
 
+import { ClientRecords } from '@/components/clients/client-records';
 import { HealthNote } from '@/components/clients/health-note';
 import { CONSENT_WORDS } from '@/lib/clients/consent';
 import { useOptionalDesk } from '@/components/desk/desk-context';
@@ -42,6 +43,7 @@ export default function ClientSheet({
   businessId,
   timezone,
   currency,
+  role,
   opening,
   onOpen,
   onClose,
@@ -50,6 +52,7 @@ export default function ClientSheet({
   businessId: string;
   timezone: string;
   currency: string;
+  role: string;
   opening: SheetOpening | null;
   onOpen: (opening: SheetOpening) => void;
   onClose: () => void;
@@ -82,8 +85,13 @@ export default function ClientSheet({
               clientId={opening.clientId}
               timezone={timezone}
               currency={currency}
+              role={role}
               onEdit={card => onOpen({ kind: 'edit', card })}
               onClose={onClose}
+              onDeleted={() => {
+                onSaved();
+                onClose();
+              }}
             />
           ) : (
             <ClientForm
@@ -125,15 +133,19 @@ function CardBody({
   clientId,
   timezone,
   currency,
+  role,
   onEdit,
   onClose,
+  onDeleted,
 }: {
   businessId: string;
   clientId: string;
   timezone: string;
   currency: string;
+  role: string;
   onEdit: (card: ClientCard) => void;
   onClose: () => void;
+  onDeleted: () => void;
 }) {
   const desk = useOptionalDesk();
   const privacy = usePrivacy();
@@ -297,6 +309,15 @@ function CardBody({
             ` Said yes to email ${CONSENT_WORDS[card.emailConsent.from]} on ${onDay(card.emailConsent.at)}.`}
           {!card.emailReminders && ' Turned off reminders.'}
         </p>
+      )}
+
+      {!privacy.shared && role !== 'STAFF' && (
+        <ClientRecords
+          businessId={businessId}
+          card={card}
+          canDelete={role === 'OWNER'}
+          onDeleted={onDeleted}
+        />
       )}
     </div>
   );

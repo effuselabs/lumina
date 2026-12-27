@@ -31,13 +31,19 @@ export class ClientRequestError extends Error {
 const OFFLINE = 'That didn’t go through. Check the connection and try again.';
 const base = (businessId: string) => `/api/businesses/${businessId}/clients`;
 
-async function call<T>(url: string, init?: RequestInit): Promise<T> {
-  let response: Response;
+async function send(url: string, init?: RequestInit): Promise<Response> {
   try {
-    response = await fetch(url, init);
+    return await fetch(url, init);
   } catch {
     throw new ClientRequestError(OFFLINE);
   }
+}
+
+async function call<T>(url: string, init?: RequestInit): Promise<T> {
+  return read<T>(await send(url, init));
+}
+
+async function read<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     throw new ClientRequestError(
@@ -83,6 +89,26 @@ export function importClientList(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
+}
+
+/** What the salon has on one client, as a zip of spreadsheets (#71). */
+export async function downloadClient(
+  businessId: string,
+  clientId: string
+): Promise<Blob> {
+  const response = await send(`${base(businessId)}/${clientId}/export`, {
+    method: 'POST',
+  });
+  if (!response.ok) await read(response);
+  return response.blob();
+}
+
+/** Deletes a client and everything about them (#71). */
+export async function deleteClient(
+  businessId: string,
+  clientId: string
+): Promise<void> {
+  await call(`${base(businessId)}/${clientId}`, { method: 'DELETE' });
 }
 
 /** Adds a client, or changes one when given their id; answers the id. */

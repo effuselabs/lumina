@@ -1,5 +1,4 @@
 import { auth } from '@/auth';
-import type { UserWithRelations } from '@/types/database';
 import type { BusinessRole } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
@@ -7,33 +6,6 @@ import { prisma } from './prisma';
 
 // Re-export auth for use in other modules
 export { auth };
-
-// Get the current session
-async function getSession() {
-  return await auth();
-}
-
-// Get the current user with full relations
-export async function getCurrentUser(): Promise<UserWithRelations | null> {
-  const session = await getSession();
-
-  if (!session?.user?.id) {
-    return null;
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    include: {
-      businesses: {
-        include: {
-          business: true,
-        },
-      },
-    },
-  });
-
-  return user;
-}
 
 /**
  * The signed-in person and the salon at a slug, with their membership of it.

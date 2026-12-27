@@ -1,3 +1,4 @@
+import { forgetOldOrigins } from '@/lib/services/booking-origins';
 import { sendDueNotices } from '@/lib/services/client-notices';
 import { sendDueReminders } from '@/lib/services/reminders';
 import { timingSafeEqual } from 'crypto';
@@ -11,7 +12,8 @@ function isScheduler(request: NextRequest, secret: string): boolean {
 
 /**
  * POST /api/cron/reminders — send the reminders that are due, now (#195), and
- * whatever else a client is waiting to hear (#226).
+ * whatever else a client is waiting to hear (#226). Where bookings came from is
+ * forgotten here too, once it is old (#71).
  *
  * The server does this by itself every ten minutes
  * (`lib/services/reminder-timer.ts`). This is for a deployment that sleeps
@@ -25,7 +27,9 @@ export async function POST(request: NextRequest) {
   }
   try {
     const notices = await sendDueNotices();
-    return NextResponse.json({ ...(await sendDueReminders()), notices });
+    const reminders = await sendDueReminders();
+    await forgetOldOrigins();
+    return NextResponse.json({ ...reminders, notices });
   } catch (error) {
     console.error('Reminders didn’t run:', error);
     return NextResponse.json(
